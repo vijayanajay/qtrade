@@ -124,3 +124,69 @@ def test_dashboard_trades_table_friction_and_excursion():
     # Chan friction modal breakdown keys
     for tax_key in ["stt", "stamp_duty", "exchange_turnover_charges", "sebi_turnover_fees", "gst", "slippage_cost"]:
         assert tax_key in js_content, f"Missing friction key in app.js: {tax_key}"
+
+
+# =====================================================================
+# Scenario 6: Kailash Nadh Production Artifact Non-Empty Invariant Gate
+# =====================================================================
+def test_production_static_api_artifacts_non_empty():
+    """Kailash Nadh Ground-Truth Runtime Law:
+
+    A test passing on mocks while the real committed files are empty is a leak.
+    Asserts that the actual deployed production static API files in data/static/
+    contain real non-empty empirical datasets, not placeholder stubs.
+    """
+    import json
+
+    # 1. Baseline metrics live checks
+    f_baseline = STATIC_DIR / "api" / "v1" / "baseline_metrics.json"
+    assert f_baseline.exists(), "Missing production baseline_metrics.json"
+    baseline_obj = json.loads(f_baseline.read_text(encoding="utf-8"))
+    metrics = baseline_obj.get("metrics", {})
+    assert metrics.get("calmar_ratio") is not None, "calmar_ratio is null in production baseline"
+    assert metrics.get("max_drawdown_pct") is not None, "max_drawdown_pct is null in production baseline"
+    assert metrics.get("sample_trade_count", 0) >= 50, "production baseline must have >= 50 sample trades"
+
+    # 2. Historical trades live checks
+    f_trades = STATIC_DIR / "api" / "v1" / "historical_trades.json"
+    assert f_trades.exists(), "Missing production historical_trades.json"
+    trades_obj = json.loads(f_trades.read_text(encoding="utf-8"))
+    assert trades_obj.get("total_count", 0) >= 50, "historical_trades.json total_count must be >= 50"
+    trades = trades_obj.get("trades", [])
+    assert len(trades) >= 50, f"historical_trades.json has only {len(trades)} trades, expected >= 50"
+
+    # 3. Equity curve live checks
+    f_equity = STATIC_DIR / "api" / "v1" / "equity_curve.json"
+    assert f_equity.exists(), "Missing production equity_curve.json"
+    equity_obj = json.loads(f_equity.read_text(encoding="utf-8"))
+    assert equity_obj.get("point_count", 0) >= 1000, "equity_curve.json point_count must be >= 1000"
+    pts = equity_obj.get("equity_points", [])
+    assert len(pts) >= 1000, f"equity_curve.json has only {len(pts)} points, expected >= 1000"
+
+
+# =====================================================================
+# Scenario 7: Offline Zero-Server / file:/// Protocol Compatibility
+# =====================================================================
+def test_offline_file_protocol_zero_server_support():
+    """Kailash Nadh Frugal Invariant:
+
+    Static dashboards must run directly when opened via file:/// without requiring
+    a web server daemon or failing due to browser CORS fetch restrictions.
+    """
+    preloaded_js = STATIC_DIR / "js" / "preloaded_data.js"
+    assert preloaded_js.exists(), "Missing js/preloaded_data.js for offline file:/// inspection"
+    assert preloaded_js.stat().st_size > 50000, "preloaded_data.js is unexpectedly small (< 50KB)"
+
+    preloaded_content = preloaded_js.read_text(encoding="utf-8")
+    assert "window.__QTRADE_STATIC_DATA__" in preloaded_content
+
+    html_content = HTML_PATH.read_text(encoding="utf-8")
+    # Verify preloaded script is included BEFORE app.js
+    pos_preloaded = html_content.find("js/preloaded_data.js")
+    pos_app = html_content.find("js/app.js")
+    assert pos_preloaded != -1, "index.html missing script tag for js/preloaded_data.js"
+    assert pos_app != -1, "index.html missing script tag for js/app.js"
+    assert pos_preloaded < pos_app, "preloaded_data.js must be loaded BEFORE app.js in index.html"
+
+    js_content = JS_PATH.read_text(encoding="utf-8")
+    assert "__QTRADE_STATIC_DATA__" in js_content, "app.js must support preloaded static data fallback"

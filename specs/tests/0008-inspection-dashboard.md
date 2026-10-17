@@ -95,3 +95,31 @@ Frozen Golden Eval & Behavioral Test Suite: Inspection Dashboard UI
   - Each trade row renders: Symbol, Entry Date, Exit Date, Holding Days, Outcome Badge, and Net PnL in ₹ and ATR units.
   - Renders Sinclair excursion progress bars representing `observed_mfe_atr` and `observed_mae_atr`.
   - Clicking a trade's "Friction Details" button opens `#friction-modal` displaying itemized STT, Stamp Duty, Exchange Charges, SEBI fees, GST, and Slippage down to exact paise.
+
+---
+
+### Scenario 6: Kailash Nadh Production Artifact Non-Empty Invariant Gate
+**Requirement Mapping:** [AGENTS.md §Hard Constraints](file:///d:/Code/qtrade/AGENTS.md)
+
+- **Given:**
+  - Production static data directory `data/static/api/v1/`.
+- **When:**
+  - Production contracts are inspected directly on disk.
+- **Then:**
+  - `baseline_metrics.json` must exist with non-null `calmar_ratio`, `max_drawdown_pct`, and `sample_trade_count >= 50`.
+  - `historical_trades.json` must contain `total_count >= 50` and `len(trades) >= 50`.
+  - `equity_curve.json` must contain `point_count >= 1000` and `len(equity_points) >= 1000`.
+
+---
+
+### Scenario 7: Offline Zero-Server / file:/// Protocol Compatibility
+**Requirement Mapping:** [AGENTS.md §Kailash Nadh Principles](file:///d:/Code/qtrade/AGENTS.md)
+
+- **Given:**
+  - A user opening `data/static/index.html` directly in a browser via the `file:///` protocol without a running web server.
+- **When:**
+  - The browser blocks `fetch()` due to local file CORS restrictions.
+- **Then:**
+  - `data/static/js/preloaded_data.js` must exist and define `window.__QTRADE_STATIC_DATA__` with complete non-empty datasets.
+  - `index.html` must include `preloaded_data.js` before `app.js`.
+  - `app.js` must consume the preloaded dataset, rendering all numbers, canvas charts, and tables without remaining at `--` or throwing uncaught exceptions.

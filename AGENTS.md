@@ -17,6 +17,8 @@ Before starting any task, read and follow this protocol. No exceptions.
 - Boring technology that just works: flat files, Parquet, SQLite, vanilla HTML/JS/Canvas, standard libraries, and simple Python/C/Go scripts.
 - Zero unnecessary cloud bills: Do not use complex cloud infrastructure, Kafka, or Kubernetes when a single small server or SQLite file can handle the workload.
 - Pre-computation over live complexity: Batch-compute data after market hours rather than running expensive ad-hoc calculations in live user requests.
+- **Anti-Vanity Testing & Ground-Truth Runtime Law:** Software must actually work when turned on in its real-world environment. Never test code by inspecting its own source code strings (e.g. asserting `assert "fetch" in js_file` is an illusion). Tests must assert on real runtime execution, actual production disk artifacts, and rendered output.
+- **Zero-Server / Offline Invariant:** Flat-file static dashboards must run natively under `file:///` (double-clicking the file in OS File Explorer) without requiring background web server daemons or dying on browser CORS errors.
 
 ### Ponytail Lazy Senior Dev Ladder
 Before writing any code, stop at the first rung that holds:
@@ -124,6 +126,9 @@ Every feature, capability, or change MUST pass through 4 strict gates in order:
 - **STRICT SEBI SAFE HARBOR PHRASING:** All UI copy, tooltips, and specs must strictly enforce BRD §8.2D descriptive phrasing:
   - Forbidden: "Win Rate", "Target Price", "Stop-Loss", "Forecast", "Signal", "Prediction".
   - Mandatory: "Historical Sample Positive Frequency", "Historical Observed MFE/MAE", "Historical Median Forward Return (p50)".
+- **NO VANITY REGEX / STRING TESTS AS PROOF OF FEATURE COMPLETION:** Agents are strictly forbidden from writing tests that merely inspect `.read_text()` of HTML/JS files for keywords (e.g. `assert "fetch" in js_file` or `assert "getContext" in js_file`) and claiming a feature works. Tests must verify computational correctness, non-empty production disk artifacts, or rendered DOM runtime states.
+- **MANDATORY PRODUCTION ARTIFACT VERIFICATION:** Unit tests on isolated fixtures in `tmp_path` are insufficient. Integration tests must verify the actual production deliverables on disk (`data/static/api/v1/*.json` have `total_count > 0`, `point_count > 0`, non-null metrics).
+- **MANDATORY RUNTIME BROWSER VERIFICATION FOR UI MILESTONES:** For any user-facing UI, dashboard, or HTML deliverable, Gate 3 is strictly INCOMPLETE until the agent executes the page in a live browser (via `browser_subagent`), inspects the live rendered DOM, verifies the absence of placeholder tokens (`--`, `NaN`, `undefined`), and confirms that Canvas/SVG charts actually render.
 
 ---
 
