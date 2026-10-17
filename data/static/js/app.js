@@ -12,19 +12,44 @@ let globalTrades = [];
 let globalEquity = [];
 
 async function initDashboard() {
+  let baselineData = null;
+  let scorecardData = null;
+  let tradesData = null;
+  let equityData = null;
+
+  // 1. Check if preloaded static data is available (for direct file:/// protocol inspection)
+  if (typeof window !== "undefined" && window.__QTRADE_STATIC_DATA__) {
+    const preloaded = window.__QTRADE_STATIC_DATA__;
+    baselineData = preloaded.baseline;
+    scorecardData = preloaded.scorecard;
+    tradesData = preloaded.trades;
+    equityData = preloaded.equity;
+  }
+
+  // 2. If served over HTTP/HTTPS, or if preloaded data not found, fetch frozen JSON contracts
+  if (!baselineData || window.location.protocol.startsWith("http")) {
+    try {
+      const [baselineRes, scorecardRes, tradesRes, equityRes] = await Promise.all([
+        fetch("api/v1/baseline_metrics.json"),
+        fetch("api/v1/experiments_scorecard.json"),
+        fetch("api/v1/historical_trades.json"),
+        fetch("api/v1/equity_curve.json"),
+      ]);
+
+      baselineData = await baselineRes.json();
+      scorecardData = await scorecardRes.json();
+      tradesData = await tradesRes.json();
+      equityData = await equityRes.json();
+    } catch (err) {
+      console.warn("HTTP fetch failed, falling back to preloaded dataset if available:", err);
+      if (!baselineData) {
+        console.error("No data available via fetch or preloaded dataset:", err);
+        return;
+      }
+    }
+  }
+
   try {
-    const [baselineRes, scorecardRes, tradesRes, equityRes] = await Promise.all([
-      fetch("api/v1/baseline_metrics.json"),
-      fetch("api/v1/experiments_scorecard.json"),
-      fetch("api/v1/historical_trades.json"),
-      fetch("api/v1/equity_curve.json"),
-    ]);
-
-    const baselineData = await baselineRes.json();
-    const scorecardData = await scorecardRes.json();
-    const tradesData = await tradesRes.json();
-    const equityData = await equityRes.json();
-
     globalTrades = tradesData.trades || [];
     globalEquity = equityData.equity_points || [];
 
@@ -36,7 +61,7 @@ async function initDashboard() {
     setupSearchFilter();
 
   } catch (err) {
-    console.error("Error loading static API contracts:", err);
+    console.error("Error rendering dashboard components:", err);
   }
 }
 
