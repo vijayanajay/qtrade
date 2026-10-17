@@ -1,0 +1,43 @@
+# src/engine/signals.py
+# Kailash Nadh Radical Simplicity & Dr. Marcos López de Prado Anti-Lookahead Signal Engine
+# Evaluates purely on Day T Close data, sealed at 15:30 IST
+
+from typing import Optional
+import polars as pl
+
+# ponytail: ceiling is fixed 20d Donchian + 1.5x delivery + 5% OI, upgrade path is dynamic parameter surface in Phase 2
+
+
+def generate_baseline_signals(
+    df: pl.DataFrame,
+    delivery_ratio_threshold: float = 1.5,
+    oi_expansion_threshold_pct: float = 5.0,
+) -> pl.DataFrame:
+    """Evaluates the un-optimized Zero-ML baseline breakout conditions on Day T Close.
+    
+    In accordance with Dr. Marcos López de Prado:
+    - Evaluated strictly using finalized historical indicators up to Day T close.
+    - Future bars (Day T+1 open/close) are never referenced in signal logic.
+    - Conditions:
+        1. 20-day Donchian High breakout: close > donchian_high20
+        2. Institutional delivery volume ratio > 1.5x
+        3. Futures 3-day Open Interest expansion > +5.0%
+        4. Dynamic Top 100 liquidity eligibility (is_top100_eligible == True)
+    """
+    oi_col = "futures_change_oi_3d_pct" if "futures_change_oi_3d_pct" in df.columns else "oi_expansion_3d"
+    
+    cond_breakout = pl.col("close") > pl.col("donchian_high20")
+    cond_delivery = pl.col("delivery_ratio") > delivery_ratio_threshold
+    cond_oi = pl.col(oi_col) > oi_expansion_threshold_pct
+    
+    if "is_top100_eligible" in df.columns:
+        cond_eligible = pl.col("is_top100_eligible") == True
+    else:
+        cond_eligible = pl.lit(True)
+        
+    signal_expr = cond_breakout & cond_delivery & cond_oi & cond_eligible
+    
+    df_with_signal = df.with_columns(signal_expr.alias("signal_triggered"))
+    
+    # Return rows where signal is triggered, preserving the signal_triggered column
+    return df_with_signal.filter(pl.col("signal_triggered") == True)

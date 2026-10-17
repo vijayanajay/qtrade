@@ -235,3 +235,8 @@ _update-notifier-last-checked
 # Agent directory symlinks (canonical skills are in .agents/skills)
 agent/
 
+# Data artifacts and Parquet cache
+/data/
+*.parquet
+
+

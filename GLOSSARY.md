@@ -27,6 +27,8 @@ This document defines the canonical domain vocabulary for the `qtrade` quantitat
 | **3-Day OI Expansion** | `oi_expansion_3d` | Net percentage change in futures Open Interest over a 3-day window: $\frac{OI_t - OI_{t-3}}{OI_{t-3}}$. |
 | **Normalized Daily ATR** | `norm_atr` | 14-day Average True Range expressed as a percentage of closing price: $\frac{ATR_{14, t}}{Close_t} \times 100$. |
 | **Institutional OI Regimes** | `oi_regime` | Categorical classification: **Long Buildup** ($P\uparrow, OI\uparrow$), **Short Covering** ($P\uparrow, OI\downarrow$), **Short Buildup** ($P\downarrow, OI\uparrow$), **Long Unwinding** ($P\downarrow, OI\downarrow$). |
+| **Contract Expiry Day** | `is_expiry_day` | Boolean flag indicating the official contract settlement date extracted directly from the F&O Bhavcopy `EXPIRY_DT` (dynamically handling Tuesdays, Thursdays, or holiday-shifted sessions). |
+| **Contract Expiry Roll Window** | `is_roll_window` | Active when trading days to contract expiry (`days_to_expiry`) $\le 3$. During this window, near-month and next-month OI are aggregated to prevent roll-over artifacts. |
 
 ---
 

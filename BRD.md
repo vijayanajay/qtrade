@@ -8,7 +8,7 @@
 - **Timeframe Resolution:** Daily & 75-Minute Interval Bars (5 clean bars per NSE trading day)
 - **Capital Baseline:** ₹5,00,000 (₹5 Lakhs INR)
 - **Asset Universe:** Top 100 Liquid NSE Cash Equities & NIFTY/BANKNIFTY Futures
-- **Historical Data Range:** 5 Years (2020 – 2025)
+- **Historical Data Range:** 5 Years (October 2021 – September 2026)
 
 ---
 
@@ -146,10 +146,10 @@ Entry*─/────\─/──────\/───────────
 
 ---
 
-## 6. The Scientific 2-Phase Research Framework (5 Years: 2020–2025)
+## 6. The Scientific 2-Phase Research Framework (5 Years: Oct 2021 – Sept 2026)
 
 ```
-                    [ 5-YEAR HISTORICAL DATA: 2020 - 2025 ]
+                    [ 5-YEAR HISTORICAL DATA: OCT 2021 - SEPT 2026 ]
                                       │
                                       ▼
              ┌──────────────────────────────────────────────────┐
@@ -181,8 +181,8 @@ Entry*─/────\─/──────\/───────────
              └──────────────────────────────────────────────────┘
 ```
 
-### Phase 1: The Transparent Zero-ML Baseline (Milestone 1)
-Before writing any machine learning code, establish a pure mathematical benchmark across the Top 100 NSE stocks from 2020 to 2025. All benchmark metrics, calibration values, and scorecards are formally specified in [BASELINE.md](./BASELINE.md):
+### Phase 1: The Transparent Zero-ML Baseline (Milestone 2)
+Before writing any machine learning code, establish a pure mathematical benchmark across the Top 100 NSE stocks over the 5-year horizon (Oct 2021 – Sept 2026). All benchmark metrics, calibration values, and scorecards are formally specified in [BASELINE.md](./BASELINE.md):
 - **Baseline Entry Condition:**
   1. $Close_T > \max(High_{T-20} \dots High_{T-1})$ (20-day price breakout).
   2. $\text{Delivery Volume}_T > 1.5 \times SMA_{20}(\text{Delivery Volume})_T$.
