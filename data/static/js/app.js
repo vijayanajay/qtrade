@@ -112,22 +112,35 @@ function renderScorecardTable(experiments) {
 
   tbody.innerHTML = "";
 
-  const expKeys = ["baseline", "meta_labeling", "sector_momentum", "market_regime"];
+  const displayNames = {
+    baseline: "ZERO-ML BASELINE",
+    meta_labeling: "EXP 1: META-LABELING",
+    sector_momentum: "EXP 2: SECTOR MOMENTUM",
+    market_regime: "EXP 3: MARKET REGIME",
+    extended_breakout: "EXP 4: EXTENDED BREAKOUT",
+    institutional_pullback: "EXP 5: INST PULLBACK",
+    regime_breadth: "EXP 6: REGIME BREADTH",
+  };
 
-  expKeys.forEach((key) => {
+  const expKeys = Object.keys(experiments);
+
+  expKeys.forEach((key, idx) => {
     const exp = experiments[key];
     if (!exp) return;
 
     const tr = document.createElement("tr");
 
     let badgeClass = "badge-baseline";
-    let statusText = exp.decision || "BASELINE";
+    let statusText = key === "baseline" ? "BASELINE" : (exp.decision || "REJECT");
     if (statusText.includes("ADOPT")) badgeClass = "badge-adopt";
     else if (statusText.includes("REJECT")) badgeClass = "badge-reject";
 
+    const title = displayNames[key] || exp.experiment_name || key.toUpperCase();
+    const trials = exp.n_trials || (idx + 1);
+
     tr.innerHTML = `
-      <td style="font-weight:600; color:#fff;">${exp.experiment_name || key.toUpperCase()}</td>
-      <td style="font-family:var(--font-mono);">${exp.n_trials || 1}</td>
+      <td style="font-weight:600; color:#fff;">${title}</td>
+      <td style="font-family:var(--font-mono);">${trials}</td>
       <td style="font-family:var(--font-mono);">${exp.calmar_ratio}</td>
       <td style="font-family:var(--font-mono); color:var(--accent-rose);">${exp.max_drawdown_pct}%</td>
       <td style="font-family:var(--font-mono);">${exp.net_expectancy_atr} ATR</td>

@@ -41,3 +41,54 @@ def generate_baseline_signals(
     
     # Return rows where signal is triggered, preserving the signal_triggered column
     return df_with_signal.filter(pl.col("signal_triggered") == True)
+
+
+def generate_pullback_signals(
+    df: pl.DataFrame,
+    delivery_ratio_threshold: float = 1.25,
+) -> pl.DataFrame:
+    """Evaluates institutional dip-buying / mean-reversion conditions on Day T Close.
+    
+    In accordance with Dr. Ernest P. Chan & Euan Sinclair:
+    - Primary trend: Stock is in an established primary uptrend (Close > EMA50).
+    - Pullback into value/support: Close < SMA20 or RSI3 < 40.0.
+    - Institutional absorption: Delivery volume ratio > delivery_ratio_threshold.
+    - Eligibility: is_top100_eligible == True.
+    """
+    cols = df.columns
+    
+    # 1. Primary trend filter
+    if "ema50" in cols:
+        cond_trend = pl.col("close") > pl.col("ema50")
+    elif "sma50" in cols:
+        cond_trend = pl.col("close") > pl.col("sma50")
+    else:
+        cond_trend = pl.lit(True)
+        
+    # 2. Pullback trigger: below 20-day SMA or oversold RSI3
+    if "sma20" in cols and "rsi3" in cols:
+        cond_dip = (pl.col("close") < pl.col("sma20")) | (pl.col("rsi3") < 40.0)
+    elif "sma20" in cols:
+        cond_dip = pl.col("close") < pl.col("sma20")
+    elif "rsi3" in cols:
+        cond_dip = pl.col("rsi3") < 40.0
+    else:
+        cond_dip = pl.lit(True)
+        
+    # 3. Institutional absorption / delivery spike on the dip
+    if "delivery_ratio" in cols:
+        cond_delivery = pl.col("delivery_ratio") > delivery_ratio_threshold
+    else:
+        cond_delivery = pl.lit(True)
+        
+    # 4. Liquidity eligibility
+    if "is_top100_eligible" in cols:
+        cond_eligible = pl.col("is_top100_eligible") == True
+    else:
+        cond_eligible = pl.lit(True)
+        
+    signal_expr = cond_trend & cond_dip & cond_delivery & cond_eligible
+    df_with_signal = df.with_columns(signal_expr.alias("signal_triggered"))
+    
+    return df_with_signal.filter(pl.col("signal_triggered") == True)
+

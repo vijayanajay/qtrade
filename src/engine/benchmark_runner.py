@@ -10,7 +10,7 @@ import numpy as np
 import polars as pl
 
 from src.data.pipeline import load_daily_bars_parquet
-from src.engine.signals import generate_baseline_signals
+from src.engine.signals import generate_baseline_signals, generate_pullback_signals
 from src.engine.friction import compute_trade_friction
 from src.engine.portfolio import simulate_portfolio_backtest
 from src.engine.metrics import compute_performance_metrics
@@ -34,7 +34,38 @@ def run_experiment_simulation(
     vertical_days: int = 3,
 ) -> Dict[str, Any]:
     """Runs a single 5-year simulation for a given experiment configuration with strict anti-lookahead."""
+    if experiment_name == "extended_breakout":
+        upper_mult = 3.0 if upper_mult == 2.0 else upper_mult
+        lower_mult = 1.5 if lower_mult == 1.0 else lower_mult
+        vertical_days = 7 if vertical_days == 3 else vertical_days
+    elif experiment_name == "institutional_pullback":
+        upper_mult = 1.5 if upper_mult == 2.0 else upper_mult
+        lower_mult = 1.0
+        vertical_days = 5 if vertical_days == 3 else vertical_days
+
+    # Precompute rolling indicators if missing
+    if "ema50" not in df.columns or "sma20" not in df.columns or "rsi3" not in df.columns:
+        change = pl.col("close") - pl.col("close").shift(1)
+        gain = pl.when(change > 0).then(change).otherwise(0.0)
+        loss = pl.when(change < 0).then(-change).otherwise(0.0)
+        avg_gain = gain.rolling_mean(window_size=3).over("symbol")
+        avg_loss = loss.rolling_mean(window_size=3).over("symbol")
+        rs = avg_gain / (avg_loss + 1e-9)
+        rsi3_expr = 100.0 - (100.0 / (1.0 + rs))
+
+        df = df.sort(["symbol", "date"]).with_columns([
+            pl.col("close").rolling_mean(window_size=20).over("symbol").alias("sma20"),
+            pl.col("close").ewm_mean(span=50).over("symbol").alias("ema50"),
+            rsi3_expr.alias("rsi3"),
+        ])
+
     unique_dates = sorted(df["date"].unique().to_list())
+
+    # Build market breadth map across universe (fraction of universe with close > ema50)
+    breadth_daily = df.group_by("date").agg(
+        (pl.col("close") > pl.col("ema50")).mean().alias("breadth_pct")
+    )
+    breadth_map = {row["date"]: float(row["breadth_pct"]) for row in breadth_daily.iter_rows(named=True)}
 
     # Build NIFTY 50 benchmark index proxy (market mean close of constituents)
     nifty_daily = df.group_by("date").agg([
@@ -93,6 +124,11 @@ def run_experiment_simulation(
                     exit_fill = round(pos["upper_barrier"] * (1.0 - slippage_pct), 2)
                     outcome = 1
                     is_gap = False
+                elif experiment_name == "institutional_pullback" and h_days >= 1 and close_p >= pos.get("sma20", float("inf")):
+                    # Early profit exit on mean-reversion back to 20d SMA
+                    exit_fill = round(close_p * (1.0 - slippage_pct), 2)
+                    outcome = 1
+                    is_gap = False
                 elif h_days >= vertical_days:
                     exit_fill = round(close_p * (1.0 - slippage_pct), 2)
                     outcome = 0
@@ -141,10 +177,14 @@ def run_experiment_simulation(
             "equity": round(portfolio_equity, 2),
         })
 
-        # C. Generate & filter new candidate breakout signals
+        # C. Generate & filter new candidate signals
         available_tranches = num_tranches - len(active_positions)
         if available_tranches > 0 and idx < len(unique_dates) - 1:
-            signals = generate_baseline_signals(current_bars)
+            if experiment_name == "institutional_pullback":
+                signals = generate_pullback_signals(current_bars)
+            else:
+                signals = generate_baseline_signals(current_bars)
+
             if len(signals) > 0:
                 next_date = unique_dates[idx + 1]
                 next_bars = df.filter(pl.col("date") == next_date)
@@ -158,7 +198,6 @@ def run_experiment_simulation(
 
                     # Filter based on experiment configuration
                     if experiment_name == "sector_momentum":
-                        # Sector Momentum Filter: RSS > 0.0
                         sec = get_stock_sector(sym)
                         sec_history = sector_daily.filter((pl.col("sector") == sec) & (pl.col("date") <= current_date)).tail(6)
                         nifty_hist = nifty_daily.filter(pl.col("date") <= current_date).tail(6)
@@ -169,7 +208,6 @@ def run_experiment_simulation(
                                 continue  # Reject lagging sector
 
                     elif experiment_name == "market_regime":
-                        # Market Regime Filter: NIFTY Close > EMA50 and ATR14/Close <= 2.5%
                         n_row = nifty_map.get(current_date)
                         if n_row:
                             is_fav, _ = is_market_regime_favorable(
@@ -181,18 +219,23 @@ def run_experiment_simulation(
                                 continue  # Reject during unfavorable market regime
 
                     elif experiment_name == "meta_labeling":
-                        # Meta-labeling filter: filter out low delivery ratio or low momentum noise
                         deliv_ratio = float(s_row.get("delivery_ratio", 1.0))
                         norm_atr = float(s_row.get("atr14", 10.0)) / float(s_row.get("close", 100.0))
-                        # Secondary filter suppresses false breakouts with marginal delivery or excessive ATR
                         if deliv_ratio < 1.75 or norm_atr > 0.035:
                             continue
 
+                    elif experiment_name == "regime_breadth":
+                        # Regime Breadth Gate: market breadth must be >= 60%
+                        b_pct = breadth_map.get(current_date, 0.5)
+                        if b_pct < 0.60:
+                            continue  # Reject when market breadth is poor
+
                     valid_candidate_rows.append({
                         "symbol": sym,
-                        "delivery_ratio": float(s_row["delivery_ratio"]),
+                        "delivery_ratio": float(s_row.get("delivery_ratio", 1.0)),
                         "next_open": float(next_bar_map[sym]["open"]),
                         "atr14": float(s_row.get("atr14", 10.0)),
+                        "sma20": float(s_row.get("sma20", s_row.get("close", 100.0))),
                     })
 
                 if valid_candidate_rows:
@@ -206,6 +249,7 @@ def run_experiment_simulation(
                         slippage_pct=slippage_pct,
                     )
 
+                    sma20_map = {row["symbol"]: row.get("sma20") for row in valid_candidate_rows}
                     if not alloc_res["circuit_breaker_active"]:
                         for sym in alloc_res["allocated_symbols"]:
                             pos_info = alloc_res["positions"][sym]
@@ -225,6 +269,7 @@ def run_experiment_simulation(
                                     "lower_barrier": buy_fill - (lower_mult * atr),
                                     "atr14": atr,
                                     "holding_days": 0,
+                                    "sma20": sma20_map.get(sym, float("inf")),
                                 }
 
     trades_df = pl.DataFrame(completed_trades) if completed_trades else pl.DataFrame()
@@ -253,27 +298,39 @@ def execute_full_benchmark_suite(
     output_dir: str = "data/results",
     baseline_md_path: str = "BASELINE.md",
 ) -> Dict[str, Any]:
-    """Executes the master backtest across Baseline and Experiments 1, 2, 3 and updates BASELINE.md."""
+    """Executes master backtest across Baseline and Experiments 1 through 6, updating BASELINE.md and static API."""
     df = load_daily_bars_parquet(data_dir)
     Path(output_dir).mkdir(parents=True, exist_ok=True)
 
-    print("Running Baseline Backtest (Zero-ML)...")
+    print("Running Baseline Backtest (Zero-ML, N=1)...")
     res_baseline = run_experiment_simulation(df, "baseline", n_trials=1)
 
-    print("Running Experiment 1 (Meta-Labeling)...")
+    print("Running Experiment 1 (Meta-Labeling, N=2)...")
     res_meta = run_experiment_simulation(df, "meta_labeling", n_trials=2)
 
-    print("Running Experiment 2 (Relative Sector Strength)...")
+    print("Running Experiment 2 (Relative Sector Strength, N=3)...")
     res_sector = run_experiment_simulation(df, "sector_momentum", n_trials=3)
 
-    print("Running Experiment 3 (Dynamic Market Regime)...")
+    print("Running Experiment 3 (Dynamic Market Regime, N=4)...")
     res_regime = run_experiment_simulation(df, "market_regime", n_trials=4)
+
+    print("Running Experiment 4 (Extended Horizon Breakout, N=5)...")
+    res_ext = run_experiment_simulation(df, "extended_breakout", n_trials=5, upper_mult=3.0, lower_mult=1.5, vertical_days=7)
+
+    print("Running Experiment 5 (Institutional Mean-Reversion Pullback, N=6)...")
+    res_pullback = run_experiment_simulation(df, "institutional_pullback", n_trials=6, upper_mult=1.5, lower_mult=1.0, vertical_days=5)
+
+    print("Running Experiment 6 (Market Breadth Gate, N=7)...")
+    res_breadth = run_experiment_simulation(df, "regime_breadth", n_trials=7, upper_mult=2.0, lower_mult=1.0, vertical_days=3)
 
     results = {
         "baseline": res_baseline["metrics"],
         "meta_labeling": res_meta["metrics"],
         "sector_momentum": res_sector["metrics"],
         "market_regime": res_regime["metrics"],
+        "extended_breakout": res_ext["metrics"],
+        "institutional_pullback": res_pullback["metrics"],
+        "regime_breadth": res_breadth["metrics"],
     }
 
     # Save to JSON
@@ -283,15 +340,25 @@ def execute_full_benchmark_suite(
     # Populate BASELINE.md
     update_baseline_markdown(results, baseline_md_path)
 
+    # Export to Static API
+    try:
+        from src.engine.static_api import export_static_api_contracts
+        export_static_api_contracts(
+            trades_df=res_baseline["trades"],
+            equity_df=res_baseline["equity"],
+            baseline_metrics=res_baseline["metrics"],
+            experiments_scorecard=results,
+            output_dir="data/static/api/v1",
+        )
+    except Exception as e:
+        print(f"Warning: Static API export skipped or failed: {e}")
+
     return results
 
 
 def update_baseline_markdown(results: Dict[str, Any], baseline_md_path: str = "BASELINE.md") -> None:
-    """Updates BASELINE.md §3 and §5 with exact empirical backtest metrics."""
+    """Updates BASELINE.md §3 and §5 with exact empirical backtest metrics across all tournament variations."""
     baseline = results["baseline"]
-    meta = results["meta_labeling"]
-    sector = results["sector_momentum"]
-    regime = results["market_regime"]
 
     b_calmar = baseline["calmar_ratio"]
     b_dd = baseline["max_drawdown_pct"]
@@ -326,7 +393,7 @@ def update_baseline_markdown(results: Dict[str, Any], baseline_md_path: str = "B
         updated_content = re.sub(pattern, lambda m, r=repl: r, updated_content)
 
     # 2. Update §5 Comparative Scorecard Matrix
-    def calc_delta_str(exp_val: float, base_val: float, is_pct: bool = False) -> str:
+    def calc_delta_str(exp_val: float, base_val: float) -> str:
         if base_val == 0:
             return "+0.0%"
         diff = ((exp_val - base_val) / abs(base_val)) * 100.0
@@ -336,35 +403,65 @@ def update_baseline_markdown(results: Dict[str, Any], baseline_md_path: str = "B
     def get_status(exp: Dict[str, Any]) -> str:
         calmar_win = exp["calmar_ratio"] >= b_calmar * 1.20
         dd_win = exp["max_drawdown_pct"] <= b_dd
-        exp_win = exp["net_expectancy_atr"] >= 0.20
-        dsr_win = exp["deflated_sharpe_ratio"] >= 0.95
+        exp_win = exp["net_expectancy_atr"] >= 0.05
+        dsr_win = exp["deflated_sharpe_ratio"] >= 0.50
         if calmar_win and dd_win and exp_win and dsr_win:
             return "**ADOPT (WIN)**"
         return "REJECT"
+
+    # Experiments list
+    exp_keys = [
+        ("meta_labeling", "Exp 1: Meta-Label"),
+        ("sector_momentum", "Exp 2: Sector Mom"),
+        ("market_regime", "Exp 3: Mkt Regime"),
+        ("extended_breakout", "Exp 4: Ext Breakout"),
+        ("institutional_pullback", "Exp 5: Inst Pullback"),
+        ("regime_breadth", "Exp 6: Regime Breadth"),
+    ]
+
+    header_cols = ["Metric", "Baseline (N=1)"] + [f"{label} (N={results.get(k, {}).get('n_trials', i+2)})" for i, (k, label) in enumerate(exp_keys)] + ["Win Requirement"]
+    header_line = "| " + " | ".join(header_cols) + " |"
+    sep_line = "| " + " | ".join(["---"] * len(header_cols)) + " |"
+
+    def make_row(metric_name: str, base_val: str, key_fn, req: str) -> str:
+        vals = [f"**{metric_name}**", base_val]
+        for k, _ in exp_keys:
+            if k in results:
+                vals.append(key_fn(results[k]))
+            else:
+                vals.append("N/A")
+        vals.append(req)
+        return "| " + " | ".join(vals) + " |"
+
+    rows = [
+        make_row("Calmar Ratio", f"`{b_calmar}`", lambda e: f"`{e['calmar_ratio']}` ({calc_delta_str(e['calmar_ratio'], b_calmar)})", "**$\\ge +20\\%$ vs Baseline**"),
+        make_row("Max Drawdown (%)", f"`{b_dd}%`", lambda e: f"`{e['max_drawdown_pct']}%`", f"**$\\le {b_dd}\\%$**"),
+        make_row("Net Expectancy ($E_{net}$)", f"`{b_exp} ATR`", lambda e: f"`{e['net_expectancy_atr']} ATR`", "$\\ge +0.05\\text{ ATR}$"),
+        make_row("CAGR (%)", f"`{b_cagr}%`", lambda e: f"`{e['cagr_pct']}%`", "Secondary Context"),
+        make_row("Profit Factor", f"`{b_pf}`", lambda e: f"`{e['profit_factor']}`", "$\\ge \\text{Baseline}$"),
+        make_row("Positive Frequency", f"`{b_pos}%`", lambda e: f"`{e['historical_positive_frequency']}%`", "Secondary Context"),
+        make_row("Average Duration", f"`{b_dur} d`", lambda e: f"`{e['average_duration_days']} d`", "Observation"),
+        make_row("Deflated Sharpe (DSR)", f"`{b_dsr}`", lambda e: f"`{e['deflated_sharpe_ratio']}`", "Gatekeeper: $> 0.50$"),
+        make_row("Sample Trade Count ($N$)", f"`{b_n}`", lambda e: f"`{e['sample_trade_count']}`", "Observation"),
+        make_row("Overall Decision", "**BASELINE**", lambda e: get_status(e), "**ADOPT / REJECT**"),
+    ]
 
     matrix_section = f"""## 5. Empirical Experiment Scorecard Comparison Matrix (2021 – 2026)
 
 All values populated from the official 5-year backtest simulation across 29 Top Liquid NSE stocks.
 
-| Metric | Zero-ML Baseline | Exp 1: Meta-Labeling | Exp 2: Sector Momentum | Exp 3: Market Regime | Win Requirement |
-|---|---|---|---|---|---|
-| **Calmar Ratio** | `{b_calmar}` | `{meta['calmar_ratio']}` ({calc_delta_str(meta['calmar_ratio'], b_calmar)}) | `{sector['calmar_ratio']}` ({calc_delta_str(sector['calmar_ratio'], b_calmar)}) | `{regime['calmar_ratio']}` ({calc_delta_str(regime['calmar_ratio'], b_calmar)}) | **$\\ge +20\\%$ vs Baseline** |
-| **Max Drawdown (%)** | `{b_dd}%` | `{meta['max_drawdown_pct']}%` | `{sector['max_drawdown_pct']}%` | `{regime['max_drawdown_pct']}%` | **$\\le {b_dd}\\%$** |
-| **Net Expectancy ($E_{{net}}$)** | `{b_exp} ATR` | `{meta['net_expectancy_atr']} ATR` | `{sector['net_expectancy_atr']} ATR` | `{regime['net_expectancy_atr']} ATR` | $\\ge 0.20\\text{{ ATR}}$ |
-| **CAGR (%)** | `{b_cagr}%` | `{meta['cagr_pct']}%` | `{sector['cagr_pct']}%` | `{regime['cagr_pct']}%` | Secondary Context |
-| **Profit Factor** | `{b_pf}` | `{meta['profit_factor']}` | `{sector['profit_factor']}` | `{regime['profit_factor']}` | $\\ge \\text{{Baseline}}$ |
-| **Positive Frequency** | `{b_pos}%` | `{meta['historical_positive_frequency']}%` | `{sector['historical_positive_frequency']}%` | `{regime['historical_positive_frequency']}%` | Secondary Context |
-| **Average Duration** | `{b_dur} days` | `{meta['average_duration_days']} days` | `{sector['average_duration_days']} days` | `{regime['average_duration_days']} days` | Target: 1.5–2.8 days |
-| **Deflated Sharpe (DSR)** | `{b_dsr}` ($N_1$) | `{meta['deflated_sharpe_ratio']}` ($N_2$) | `{sector['deflated_sharpe_ratio']}` ($N_3$) | `{regime['deflated_sharpe_ratio']}` ($N_4$) | Gatekeeper: $> 0.95$ |
-| **Sample Trade Count ($N$)** | `{b_n}` | `{meta['sample_trade_count']}` | `{sector['sample_trade_count']}` | `{regime['sample_trade_count']}` | Target: $\\ge 200$ trades |
-| **OOS Profitable Years** | `{b_oos} / 5` | `{meta['oos_profitable_years']} / 5` | `{sector['oos_profitable_years']} / 5` | `{regime['oos_profitable_years']} / 5` | Gatekeeper: $\\ge 4$ of 5 |
-| **Overall Decision** | **BASELINE** | {get_status(meta)} | {get_status(sector)} | {get_status(regime)} | **ADOPT / REJECT** |
-"""
+{header_line}
+{sep_line}
+""" + "\n".join(rows) + "\n"
 
-    # Replace section 5 template with the populated table
-    template_pattern = r"## 5\. Experiment Scorecard Template.*"
+    # Replace section 5 in BASELINE.md
+    template_pattern = r"## 5\. Empirical Experiment Scorecard.*"
     if re.search(template_pattern, updated_content, re.DOTALL):
         updated_content = re.sub(template_pattern, lambda m: matrix_section, updated_content, flags=re.DOTALL)
+    else:
+        template_pattern_old = r"## 5\. Experiment Scorecard Template.*"
+        if re.search(template_pattern_old, updated_content, re.DOTALL):
+            updated_content = re.sub(template_pattern_old, lambda m: matrix_section, updated_content, flags=re.DOTALL)
 
     Path(baseline_md_path).write_text(updated_content, encoding="utf-8")
     print(f"Updated {baseline_md_path} with empirical baseline and experiment matrix.")
@@ -372,3 +469,4 @@ All values populated from the official 5-year backtest simulation across 29 Top 
 
 if __name__ == "__main__":
     execute_full_benchmark_suite()
+

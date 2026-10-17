@@ -380,31 +380,6 @@
     },
     {
       "trade_id": 15,
-      "symbol": "SUNPHARMA",
-      "entry_date": "2022-06-13",
-      "exit_date": "2022-06-15",
-      "shares": 53,
-      "buy_fill_price": 1858.02,
-      "sell_fill_price": 1718.19,
-      "holding_days": 3,
-      "outcome_label": -1,
-      "is_gap_stop": true,
-      "net_pnl": -7621.97,
-      "net_pnl_in_atr": -2.5987,
-      "observed_mfe_atr": 0.0,
-      "observed_mae_atr": 13.98,
-      "friction_breakdown": {
-        "stt": 189.55,
-        "stamp_duty": 14.79,
-        "exchange_turnover_charges": 5.63,
-        "sebi_turnover_fees": 0.19,
-        "gst": 1.05,
-        "slippage_cost": 189.54,
-        "total_statutory_charges": 211.21
-      }
-    },
-    {
-      "trade_id": 16,
       "symbol": "BAJAJ-AUTO",
       "entry_date": "2022-06-13",
       "exit_date": "2022-06-15",
@@ -426,6 +401,31 @@
         "gst": 1.05,
         "slippage_cost": 190.94,
         "total_statutory_charges": 212.36
+      }
+    },
+    {
+      "trade_id": 16,
+      "symbol": "SUNPHARMA",
+      "entry_date": "2022-06-13",
+      "exit_date": "2022-06-15",
+      "shares": 53,
+      "buy_fill_price": 1858.02,
+      "sell_fill_price": 1718.19,
+      "holding_days": 3,
+      "outcome_label": -1,
+      "is_gap_stop": true,
+      "net_pnl": -7621.97,
+      "net_pnl_in_atr": -2.5987,
+      "observed_mfe_atr": 0.0,
+      "observed_mae_atr": 13.98,
+      "friction_breakdown": {
+        "stt": 189.55,
+        "stamp_duty": 14.79,
+        "exchange_turnover_charges": 5.63,
+        "sebi_turnover_fees": 0.19,
+        "gst": 1.05,
+        "slippage_cost": 189.54,
+        "total_statutory_charges": 211.21
       }
     },
     {
@@ -1780,31 +1780,6 @@
     },
     {
       "trade_id": 71,
-      "symbol": "SBIN",
-      "entry_date": "2024-07-08",
-      "exit_date": "2024-07-09",
-      "shares": 162,
-      "buy_fill_price": 615.64,
-      "sell_fill_price": 588.15,
-      "holding_days": 2,
-      "outcome_label": -1,
-      "is_gap_stop": true,
-      "net_pnl": -4669.61,
-      "net_pnl_in_atr": -2.0487,
-      "observed_mfe_atr": 0.0,
-      "observed_mae_atr": 2.75,
-      "friction_breakdown": {
-        "stt": 195.02,
-        "stamp_duty": 14.98,
-        "exchange_turnover_charges": 5.79,
-        "sebi_turnover_fees": 0.2,
-        "gst": 1.08,
-        "slippage_cost": 195.01,
-        "total_statutory_charges": 217.07
-      }
-    },
-    {
-      "trade_id": 72,
       "symbol": "LT",
       "entry_date": "2024-07-08",
       "exit_date": "2024-07-09",
@@ -1826,6 +1801,31 @@
         "gst": 1.04,
         "slippage_cost": 188.34,
         "total_statutory_charges": 209.69
+      }
+    },
+    {
+      "trade_id": 72,
+      "symbol": "SBIN",
+      "entry_date": "2024-07-08",
+      "exit_date": "2024-07-09",
+      "shares": 162,
+      "buy_fill_price": 615.64,
+      "sell_fill_price": 588.15,
+      "holding_days": 2,
+      "outcome_label": -1,
+      "is_gap_stop": true,
+      "net_pnl": -4669.61,
+      "net_pnl_in_atr": -2.0487,
+      "observed_mfe_atr": 0.0,
+      "observed_mae_atr": 2.75,
+      "friction_breakdown": {
+        "stt": 195.02,
+        "stamp_duty": 14.98,
+        "exchange_turnover_charges": 5.79,
+        "sebi_turnover_fees": 0.2,
+        "gst": 1.08,
+        "slippage_cost": 195.01,
+        "total_statutory_charges": 217.07
       }
     },
     {

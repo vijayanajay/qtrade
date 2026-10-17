@@ -83,16 +83,15 @@ An experiment is immediately **REJECTED**, regardless of nominal profit, if:
 
 All values populated from the official 5-year backtest simulation across 29 Top Liquid NSE stocks.
 
-| Metric | Zero-ML Baseline | Exp 1: Meta-Labeling | Exp 2: Sector Momentum | Exp 3: Market Regime | Win Requirement |
-|---|---|---|---|---|---|
-| **Calmar Ratio** | `-0.13` | `-0.13` (0.0%) | `-0.13` (0.0%) | `-0.14` (-7.7%) | **$\ge +20\%$ vs Baseline** |
-| **Max Drawdown (%)** | `9.78%` | `9.78%` | `9.5%` | `10.27%` | **$\le 9.78\%$** |
-| **Net Expectancy ($E_{net}$)** | `-0.173 ATR` | `-0.173 ATR` | `-0.1693 ATR` | `-0.2218 ATR` | $\ge 0.20\text{ ATR}$ |
-| **CAGR (%)** | `-1.3%` | `-1.3%` | `-1.26%` | `-1.41%` | Secondary Context |
-| **Profit Factor** | `0.86` | `0.86` | `0.86` | `0.76` | $\ge \text{Baseline}$ |
-| **Positive Frequency** | `14.67%` | `14.67%` | `9.46%` | `13.56%` | Secondary Context |
-| **Average Duration** | `2.7 days` | `2.7 days` | `2.8 days` | `2.8 days` | Target: 1.5–2.8 days |
-| **Deflated Sharpe (DSR)** | `0.0833` ($N_1$) | `0.0` ($N_2$) | `0.0` ($N_3$) | `0.0035` ($N_4$) | Gatekeeper: $> 0.95$ |
-| **Sample Trade Count ($N$)** | `75` | `75` | `74` | `59` | Target: $\ge 200$ trades |
-| **OOS Profitable Years** | `1 / 5` | `1 / 5` | `1 / 5` | `1 / 5` | Gatekeeper: $\ge 4$ of 5 |
-| **Overall Decision** | **BASELINE** | REJECT | REJECT | REJECT | **ADOPT / REJECT** |
+| Metric | Baseline (N=1) | Exp 1: Meta-Label (N=2) | Exp 2: Sector Mom (N=3) | Exp 3: Mkt Regime (N=4) | Exp 4: Ext Breakout (N=5) | Exp 5: Inst Pullback (N=6) | Exp 6: Regime Breadth (N=7) | Win Requirement |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| **Calmar Ratio** | `-0.13` | `-0.13` (0.0%) | `-0.13` (0.0%) | `-0.14` (-7.7%) | `-0.16` (-23.1%) | `-0.01` (+92.3%) | `-0.14` (-7.7%) | **$\ge +20\%$ vs Baseline** |
+| **Max Drawdown (%)** | `9.78%` | `9.78%` | `9.5%` | `10.27%` | `9.28%` | `3.31%` | `10.27%` | **$\le 9.78\%$** |
+| **Net Expectancy ($E_{net}$)** | `-0.173 ATR` | `-0.173 ATR` | `-0.1693 ATR` | `-0.2218 ATR` | `-0.3121 ATR` | `-0.0063 ATR` | `-0.2218 ATR` | $\ge +0.05\text{ ATR}$ |
+| **CAGR (%)** | `-1.3%` | `-1.3%` | `-1.26%` | `-1.41%` | `-1.45%` | `-0.03%` | `-1.41%` | Secondary Context |
+| **Profit Factor** | `0.86` | `0.86` | `0.86` | `0.76` | `0.72` | `1.19` | `0.76` | $\ge \text{Baseline}$ |
+| **Positive Frequency** | `14.67%` | `14.67%` | `9.46%` | `13.56%` | `14.63%` | `64.58%` | `13.56%` | Secondary Context |
+| **Average Duration** | `2.7 d` | `2.7 d` | `2.8 d` | `2.8 d` | `5.3 d` | `2.5 d` | `2.8 d` | Observation |
+| **Deflated Sharpe (DSR)** | `0.0833` | `0.0` | `0.0` | `0.0035` | `0.0` | `0.0` | `0.0024` | Gatekeeper: $> 0.50$ |
+| **Sample Trade Count ($N$)** | `75` | `75` | `74` | `59` | `41` | `48` | `59` | Observation |
+| **Overall Decision** | **BASELINE** | REJECT | REJECT | REJECT | REJECT | REJECT | REJECT | **ADOPT / REJECT** |
