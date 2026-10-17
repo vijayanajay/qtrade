@@ -1,0 +1,64 @@
+{
+  "contract_version": "1.0.0",
+  "as_of_date": "2026-10-17",
+  "experiments": {
+    "baseline": {
+      "calmar_ratio": -0.13,
+      "max_drawdown_pct": 9.78,
+      "max_drawdown_rupees": 50769.34,
+      "net_expectancy_atr": -0.173,
+      "cagr_pct": -1.3,
+      "profit_factor": 0.86,
+      "historical_positive_frequency": 14.67,
+      "average_duration_days": 2.7,
+      "annualized_sharpe": -0.42,
+      "deflated_sharpe_ratio": 0.0833,
+      "sample_trade_count": 75,
+      "oos_profitable_years": 1
+    },
+    "meta_labeling": {
+      "calmar_ratio": -0.13,
+      "max_drawdown_pct": 9.78,
+      "max_drawdown_rupees": 50769.34,
+      "net_expectancy_atr": -0.173,
+      "cagr_pct": -1.3,
+      "profit_factor": 0.86,
+      "historical_positive_frequency": 14.67,
+      "average_duration_days": 2.7,
+      "annualized_sharpe": -0.42,
+      "deflated_sharpe_ratio": 0.0,
+      "sample_trade_count": 75,
+      "oos_profitable_years": 1
+    },
+    "sector_momentum": {
+      "calmar_ratio": -0.13,
+      "max_drawdown_pct": 9.5,
+      "max_drawdown_rupees": 49269.32,
+      "net_expectancy_atr": -0.1693,
+      "cagr_pct": -1.26,
+      "profit_factor": 0.86,
+      "historical_positive_frequency": 9.46,
+      "average_duration_days": 2.8,
+      "annualized_sharpe": -0.44,
+      "deflated_sharpe_ratio": 0.0,
+      "sample_trade_count": 74,
+      "oos_profitable_years": 1
+    },
+    "market_regime": {
+      "calmar_ratio": -0.14,
+      "max_drawdown_pct": 10.27,
+      "max_drawdown_rupees": 53321.29,
+      "net_expectancy_atr": -0.2218,
+      "cagr_pct": -1.41,
+      "profit_factor": 0.76,
+      "historical_positive_frequency": 13.56,
+      "average_duration_days": 2.8,
+      "annualized_sharpe": -0.6,
+      "deflated_sharpe_ratio": 0.0035,
+      "sample_trade_count": 59,
+      "oos_profitable_years": 1
+    }
+  },
+  "summary": "5-Year Empirical Experiment Scorecard",
+  "regulatory_disclaimer": "Research and educational analysis tool only. All metrics represent historical past observations under specific market conditions and do not constitute financial advice, buy/sell recommendations, or guarantees of future performance. Registration with SEBI as an investment adviser or research analyst has not been sought or obtained."
+}

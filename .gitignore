@@ -236,7 +236,8 @@ _update-notifier-last-checked
 agent/
 
 # Data artifacts and Parquet cache
-/data/
+/data/*
+!/data/static/
 *.parquet
 
 

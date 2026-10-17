@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>qtrade | Quantitative Historical Inspection & Empirical Research Dashboard</title>
+  <meta name="description" content="Decoupled quantitative research dashboard for NSE equities and benchmark index time-series analysis.">
+  
+  <!-- Modern Google Font: Inter & JetBrains Mono -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+  
+  <link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+
+  <!-- Statutory SEBI Safe-Harbor Disclosure Banner -->
+  <div id="sebi-disclaimer-banner" class="sebi-banner">
+    <span class="badge">Statutory Notice</span>
+    <span>Research and educational historical pattern analysis only. All metrics represent past observations under specific historical regimes. Zero predictive claims or buy/sell recommendations.</span>
+  </div>
+
+  <!-- Header -->
+  <header>
+    <div class="brand">
+      <div class="brand-logo">Q</div>
+      <div>
+        <h1 class="brand-title">qtrade Engine</h1>
+        <p class="brand-subtitle">5-Year Empirical Benchmark & Multi-Trial Research (Oct 2021 – Sep 2026)</p>
+      </div>
+    </div>
+    <div class="header-meta">
+      <span class="meta-tag">Universe: Top NSE Equities</span>
+      <span class="meta-tag">Capital: ₹5,00,000 INR</span>
+      <span class="meta-tag">Static API: v1</span>
+    </div>
+  </header>
+
+  <!-- Main Inspection Dashboard -->
+  <main>
+
+    <!-- Key Baseline Metrics Cards -->
+    <section>
+      <div id="metric-cards-container" class="metrics-grid">
+        <!-- Rendered reactively via app.js -->
+        <div class="metric-card">
+          <span class="metric-title">Calmar Ratio</span>
+          <span id="metric-calmar" class="metric-value val-neutral">--</span>
+          <span class="metric-sub">CAGR / Max Drawdown</span>
+        </div>
+        <div class="metric-card">
+          <span class="metric-title">Max Portfolio Drawdown</span>
+          <span id="metric-drawdown" class="metric-value val-negative">--</span>
+          <span id="metric-drawdown-rupees" class="metric-sub">₹0</span>
+        </div>
+        <div class="metric-card">
+          <span class="metric-title">Net Expectancy</span>
+          <span id="metric-expectancy" class="metric-value">--</span>
+          <span class="metric-sub">Per Trade in ATR Units</span>
+        </div>
+        <div class="metric-card">
+          <span class="metric-title">Positive Frequency</span>
+          <span id="metric-positive-freq" class="metric-value">--</span>
+          <span class="metric-sub">Historical Sample Success %</span>
+        </div>
+        <div class="metric-card">
+          <span class="metric-title">Deflated Sharpe (DSR)</span>
+          <span id="metric-dsr" class="metric-value val-neutral">--</span>
+          <span class="metric-sub">Bailey & López de Prado (2014)</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- Interactive Canvas Chart: Equity Curve & Drawdown Waterfall -->
+    <section class="chart-container">
+      <div class="chart-header">
+        <h2 class="section-title">Portfolio Equity Trajectory & Drawdown Waterfall</h2>
+        <div class="chart-legend">
+          <div class="legend-item"><span class="legend-dot dot-equity"></span> Portfolio Equity</div>
+          <div class="legend-item"><span class="legend-dot dot-cash"></span> Cash Balance</div>
+          <div class="legend-item"><span class="legend-dot dot-drawdown"></span> Drawdown Area</div>
+        </div>
+      </div>
+      <div class="canvas-wrapper">
+        <canvas id="equity-canvas"></canvas>
+        <div id="chart-tooltip"></div>
+      </div>
+    </section>
+
+    <!-- Side-by-Side Experiment Comparison Scorecard -->
+    <section class="table-card">
+      <h2 class="section-title">Empirical Multi-Trial Experiment Scorecard Comparison</h2>
+      <table class="custom-table">
+        <thead>
+          <tr>
+            <th>Strategy Variation</th>
+            <th>Trials ($N$)</th>
+            <th>Calmar Ratio</th>
+            <th>Max Drawdown %</th>
+            <th>Net Expectancy</th>
+            <th>CAGR %</th>
+            <th>Deflated Sharpe</th>
+            <th>Decision Status</th>
+          </tr>
+        </thead>
+        <tbody id="scorecard-table">
+          <!-- Populated reactively via app.js -->
+        </tbody>
+      </table>
+    </section>
+
+    <!-- Closed Trades Inspection Table -->
+    <section class="table-card">
+      <div class="chart-header">
+        <h2 class="section-title">Historical Closed Trades Ledger & Frictional Breakdown</h2>
+        <div class="header-meta">
+          <input type="text" id="trade-search-input" placeholder="Filter by Symbol (e.g. TCS)..." class="meta-tag" style="background:#1e293b; color:#fff; border:1px solid rgba(255,255,255,0.1); padding:6px 12px; outline:none;">
+        </div>
+      </div>
+      <table class="custom-table">
+        <thead>
+          <tr>
+            <th>Trade ID</th>
+            <th>Symbol</th>
+            <th>Entry Date</th>
+            <th>Exit Date</th>
+            <th>Days</th>
+            <th>Net P&L (₹)</th>
+            <th>Net Return (ATR)</th>
+            <th>Sinclair Excursion (MFE / MAE)</th>
+            <th>Statutory Taxes</th>
+          </tr>
+        </thead>
+        <tbody id="trades-table-body">
+          <!-- Populated reactively via app.js -->
+        </tbody>
+      </table>
+    </section>
+
+  </main>
+
+  <!-- Itemized Friction Breakdown Detail Modal -->
+  <div id="friction-modal" class="modal-overlay">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h3 id="modal-trade-title" class="modal-title">Frictional Itemization</h3>
+        <button id="modal-close-btn" class="btn-close">&times;</button>
+      </div>
+      <div id="modal-friction-body" class="friction-list">
+        <!-- Rendered reactively via app.js -->
+      </div>
+    </div>
+  </div>
+
+  <!-- Client Application Engine -->
+  <script src="js/app.js"></script>
+</body>
+</html>
