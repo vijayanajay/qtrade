@@ -84,15 +84,15 @@ An experiment is immediately **REJECTED**, regardless of nominal profit, if:
 
 All values populated from the official 5-year backtest simulation across 29 Top Liquid NSE stocks.
 
-| Metric | Baseline 2.0 (N=1) | Legacy Breakout (Retiring) (N=2) | Exp 1: Meta-Label (N=3) | Exp 2: Sector Mom (N=4) | Exp 3: Mkt Regime (N=5) | Exp 4: Ext Breakout (N=6) | Exp 5: Inst Pullback (N=7) | Exp 6: Regime Breadth (N=8) | Win Requirement |
-| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| **Calmar Ratio** | `0.25` | `-0.13` (-152.0%) | `-0.13` (-152.0%) | `-0.13` (-152.0%) | `-0.14` (-156.0%) | `-0.16` (-164.0%) | `0.08` (-68.0%) | `-0.14` (-156.0%) | **$\ge +20\%$ vs Baseline** |
-| **Max Drawdown (%)** | `1.92%` | `9.78%` | `9.78%` | `9.5%` | `10.27%` | `9.28%` | `2.3%` | `10.27%` | **$\le 1.92\%$** |
-| **Net Expectancy ($E_{net}$)** | `0.0905 ATR` | `-0.173 ATR` | `-0.173 ATR` | `-0.1693 ATR` | `-0.2218 ATR` | `-0.3121 ATR` | `0.036 ATR` | `-0.2218 ATR` | $\ge +0.05\text{ ATR}$ |
-| **CAGR (%)** | `0.49%` | `-1.3%` | `-1.3%` | `-1.26%` | `-1.41%` | `-1.45%` | `0.19%` | `-1.41%` | Secondary Context |
-| **Profit Factor** | `1.49` | `0.86` | `0.86` | `0.86` | `0.76` | `0.72` | `1.33` | `0.76` | $\ge \text{Baseline}$ |
-| **Positive Frequency** | `63.04%` | `14.67%` | `14.67%` | `9.46%` | `13.56%` | `14.63%` | `65.22%` | `13.56%` | Secondary Context |
-| **Average Duration** | `2.6 d` | `2.7 d` | `2.7 d` | `2.8 d` | `2.8 d` | `5.3 d` | `2.5 d` | `2.8 d` | Observation |
-| **Deflated Sharpe (DSR)** | `0.9216` | `0.0833` | `0.0` | `0.0` | `0.0035` | `0.0` | `0.0` | `0.0024` | Gatekeeper: $> 0.50$ |
-| **Sample Trade Count ($N$)** | `46` | `75` | `75` | `74` | `59` | `41` | `46` | `59` | Observation |
-| **Overall Decision** | **BASELINE 2.0** | REJECT | REJECT | REJECT | REJECT | REJECT | REJECT | REJECT | **ADOPT / REJECT** |
+| Metric | Baseline 2.0 (N=1) | Legacy Breakout (Retiring) (N=2) | Exp 1: Meta-Label (N=3) | Exp 2: Sector Mom (N=4) | Exp 3: Mkt Regime (N=5) | Exp 4: Ext Breakout (N=6) | Exp 5: Inst Pullback (N=7) | Exp 6: Regime Breadth (N=8) | Exp 7: Vol Parity (N=9) | Win Requirement |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| **Calmar Ratio** | `0.25` | `-0.13` (-152.0%) | `-0.13` (-152.0%) | `-0.13` (-152.0%) | `-0.14` (-156.0%) | `-0.16` (-164.0%) | `0.08` (-68.0%) | `-0.14` (-156.0%) | `0.3` (+20.0%) | **$\ge +20\%$ vs Baseline** |
+| **Max Drawdown (%)** | `1.92%` | `9.78%` | `9.78%` | `9.5%` | `10.27%` | `9.28%` | `2.3%` | `10.27%` | `2.37%` | **$\le 1.92\%$** |
+| **Net Expectancy ($E_{net}$)** | `0.0905 ATR` | `-0.173 ATR` | `-0.173 ATR` | `-0.1693 ATR` | `-0.2218 ATR` | `-0.3121 ATR` | `0.036 ATR` | `-0.2218 ATR` | `0.0905 ATR` | $\ge +0.05\text{ ATR}$ |
+| **CAGR (%)** | `0.49%` | `-1.3%` | `-1.3%` | `-1.26%` | `-1.41%` | `-1.45%` | `0.19%` | `-1.41%` | `0.72%` | Secondary Context |
+| **Profit Factor** | `1.49` | `0.86` | `0.86` | `0.86` | `0.76` | `0.72` | `1.33` | `0.76` | `1.54` | $\ge \text{Baseline}$ |
+| **Positive Frequency** | `63.04%` | `14.67%` | `14.67%` | `9.46%` | `13.56%` | `14.63%` | `65.22%` | `13.56%` | `63.04%` | Secondary Context |
+| **Average Duration** | `2.6 d` | `2.7 d` | `2.7 d` | `2.8 d` | `2.8 d` | `5.3 d` | `2.5 d` | `2.8 d` | `2.6 d` | Observation |
+| **Deflated Sharpe (DSR)** | `0.9216` | `0.0833` | `0.0` | `0.0` | `0.0035` | `0.0` | `0.0` | `0.0024` | `0.0` | Gatekeeper: $> 0.50$ |
+| **Sample Trade Count ($N$)** | `46` | `75` | `75` | `74` | `59` | `41` | `46` | `59` | `46` | Observation |
+| **Overall Decision** | **BASELINE 2.0** | REJECT | REJECT | REJECT | REJECT | REJECT | REJECT | REJECT | REJECT | **ADOPT / REJECT** |

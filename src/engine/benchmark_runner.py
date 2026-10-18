@@ -32,6 +32,9 @@ def run_experiment_simulation(
     upper_mult: float = 2.0,
     lower_mult: float = 1.0,
     vertical_days: int = 3,
+    sizing_mode: str = "fixed",
+    risk_per_trade_pct: float = 0.01,
+    max_position_equity_pct: Optional[float] = 0.25,
 ) -> Dict[str, Any]:
     """Runs a single 5-year simulation for a given experiment configuration with strict anti-lookahead."""
     if experiment_name == "extended_breakout":
@@ -255,7 +258,11 @@ def run_experiment_simulation(
                         num_tranches=available_tranches,
                         tranche_size=tranche_size,
                         current_equity=portfolio_equity,
+                        available_cash=cash,
                         slippage_pct=slippage_pct,
+                        sizing_mode=sizing_mode,
+                        risk_per_trade_pct=risk_per_trade_pct,
+                        max_position_equity_pct=max_position_equity_pct,
                     )
 
                     sma20_map = {row["symbol"]: row.get("sma20") for row in valid_candidate_rows}
@@ -347,6 +354,19 @@ def execute_full_benchmark_suite(
     print("Running Experiment 6 (Market Breadth Gate, N=7)...")
     res_breadth = run_experiment_simulation(df, "regime_breadth", n_trials=7, upper_mult=2.0, lower_mult=1.0, vertical_days=3)
 
+    print("Running Experiment 7 (Volatility Parity Sizing, N=8)...")
+    res_vp = run_experiment_simulation(
+        df,
+        "baseline_pullback",
+        n_trials=8,
+        upper_mult=2.0,
+        lower_mult=1.0,
+        vertical_days=5,
+        sizing_mode="volatility_parity",
+        risk_per_trade_pct=0.008,
+        max_position_equity_pct=0.25,
+    )
+
     results = {
         "baseline": res_baseline["metrics"],
         "legacy_breakout": res_breakout["metrics"],
@@ -356,6 +376,7 @@ def execute_full_benchmark_suite(
         "extended_breakout": res_ext["metrics"],
         "institutional_pullback": res_pullback["metrics"],
         "regime_breadth": res_breadth["metrics"],
+        "volatility_parity": res_vp["metrics"],
     }
 
     # Save to JSON
@@ -450,6 +471,7 @@ def update_baseline_markdown(results: Dict[str, Any], baseline_md_path: str = "B
         ("extended_breakout", "Exp 4: Ext Breakout"),
         ("institutional_pullback", "Exp 5: Inst Pullback"),
         ("regime_breadth", "Exp 6: Regime Breadth"),
+        ("volatility_parity", "Exp 7: Vol Parity"),
     ]
 
     header_cols = ["Metric", "Baseline 2.0 (N=1)"] + [f"{label} (N={results.get(k, {}).get('n_trials', i+2)})" for i, (k, label) in enumerate(exp_keys)] + ["Win Requirement"]

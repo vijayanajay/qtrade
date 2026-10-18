@@ -113,6 +113,20 @@
       "deflated_sharpe_ratio": 0.0024,
       "sample_trade_count": 59,
       "oos_profitable_years": 1
+    },
+    "volatility_parity": {
+      "calmar_ratio": 0.3,
+      "max_drawdown_pct": 2.37,
+      "max_drawdown_rupees": 12222.57,
+      "net_expectancy_atr": 0.0905,
+      "cagr_pct": 0.72,
+      "profit_factor": 1.54,
+      "historical_positive_frequency": 63.04,
+      "average_duration_days": 2.6,
+      "annualized_sharpe": 0.31,
+      "deflated_sharpe_ratio": 0.0,
+      "sample_trade_count": 46,
+      "oos_profitable_years": 4
     }
   },
   "summary": "5-Year Empirical Experiment Scorecard",
