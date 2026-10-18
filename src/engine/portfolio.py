@@ -89,6 +89,23 @@ def simulate_portfolio_backtest(
 
                 # Cash constraint: cannot exceed available cash
                 shares = min(shares, int(cash // buy_fill))
+            elif sizing_mode == "continuous_meta":
+                # Dr. Marcos López de Prado Continuous Probability Bet Sizing (AFML Ch. 10)
+                # Multiplier scales with model confidence: s = min(2.0, max(0.5, 2.0 * meta_prob))
+                meta_prob = float(row.get("meta_prob", 0.50))
+                conviction_mult = min(2.0, max(0.5, 2.0 * meta_prob))
+                risk_budget = equity * risk_per_trade_pct * conviction_mult
+                stop_dist = atr14 if atr14 > 0 else (next_open * 0.02)
+                target_shares = int(risk_budget // stop_dist) if stop_dist > 0 else int(tranche_size // buy_fill)
+
+                if max_position_equity_pct is not None:
+                    max_position_cost = equity * max_position_equity_pct
+                    shares_cap = int(max_position_cost // buy_fill)
+                    shares = min(target_shares, shares_cap)
+                else:
+                    shares = target_shares
+
+                shares = min(shares, int(cash // buy_fill))
             else:
                 # Fixed tranche sizing
                 shares = int(tranche_size // buy_fill)

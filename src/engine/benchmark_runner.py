@@ -329,17 +329,21 @@ def run_experiment_simulation(
                             ret5 = float(s_row.get("ret_5d_pct", 0.0))
 
                             f_vec = np.array([[d_ema, d_sma, n_atr, deliv, r3, ret5]])
-                            prob = meta_pullback_model.predict_proba(f_vec)[0, 1]
-                            if prob < 0.60:
+                            prob = float(meta_pullback_model.predict_proba(f_vec)[0, 1])
+                            prob_cutoff = 0.50 if sizing_mode == "continuous_meta" else 0.60
+                            if prob < prob_cutoff:
                                 continue
 
-                    valid_candidate_rows.append({
+                    cand = {
                         "symbol": sym,
                         "delivery_ratio": float(s_row.get("delivery_ratio", 1.0)),
                         "next_open": float(next_bar_map[sym]["open"]),
                         "atr14": float(s_row.get("atr14", 10.0)),
                         "sma20": float(s_row.get("sma20", s_row.get("close", 100.0))),
-                    })
+                    }
+                    if experiment_name == "meta_pullback" and meta_pullback_model is not None:
+                        cand["meta_prob"] = prob
+                    valid_candidate_rows.append(cand)
 
                 if valid_candidate_rows:
                     candidates_df = pl.DataFrame(valid_candidate_rows)
@@ -422,6 +426,21 @@ def execute_full_benchmark_suite(
         )
         print("Running Legacy Breakout Baseline for historical comparison (N=1)...")
         res_breakout = run_experiment_simulation(df, "baseline", n_trials=1)
+    elif baseline_name == "meta_pullback":
+        print("Running Baseline 2.1 Backtest (Meta-Pullback Engine with Continuous Sizing, N=1)...")
+        res_baseline = run_experiment_simulation(
+            df,
+            "meta_pullback",
+            n_trials=1,
+            upper_mult=2.0,
+            lower_mult=1.0,
+            vertical_days=5,
+            sizing_mode="continuous_meta",
+            risk_per_trade_pct=0.004,
+            max_position_equity_pct=0.10,
+        )
+        print("Running Legacy Breakout Baseline for historical comparison (N=1)...")
+        res_breakout = run_experiment_simulation(df, "baseline", n_trials=1)
     else:
         print("Running Baseline Backtest (Zero-ML Breakout, N=1)...")
         res_baseline = run_experiment_simulation(df, "baseline", n_trials=1)
@@ -459,14 +478,27 @@ def execute_full_benchmark_suite(
     )
 
     print("Running Experiment 8 (Meta-Label Pullback, N=9)...")
-    res_meta_pullback = run_experiment_simulation(
-        df,
-        "meta_pullback",
-        n_trials=9,
-        upper_mult=2.0,
-        lower_mult=1.0,
-        vertical_days=5,
-    )
+    if baseline_name == "meta_pullback":
+        res_meta_pullback = run_experiment_simulation(
+            df,
+            "meta_pullback",
+            n_trials=9,
+            upper_mult=2.0,
+            lower_mult=1.0,
+            vertical_days=5,
+            sizing_mode="continuous_meta",
+            risk_per_trade_pct=0.004,
+            max_position_equity_pct=0.10,
+        )
+    else:
+        res_meta_pullback = run_experiment_simulation(
+            df,
+            "meta_pullback",
+            n_trials=9,
+            upper_mult=2.0,
+            lower_mult=1.0,
+            vertical_days=5,
+        )
 
     results = {
         "baseline": res_baseline["metrics"],
@@ -577,7 +609,9 @@ def update_baseline_markdown(results: Dict[str, Any], baseline_md_path: str = "B
         ("meta_pullback", "Exp 8: Meta-Pullback"),
     ]
 
-    header_cols = ["Metric", "Baseline 2.0 (N=1)"] + [f"{label} (N={results.get(k, {}).get('n_trials', i+2)})" for i, (k, label) in enumerate(exp_keys)] + ["Win Requirement"]
+    baseline_label = "Baseline 2.1 (N=1)" if b_cagr >= 10.0 else "Baseline 2.0 (N=1)"
+    overall_label = "**BASELINE 2.1**" if b_cagr >= 10.0 else "**BASELINE 2.0**"
+    header_cols = ["Metric", baseline_label] + [f"{label} (N={results.get(k, {}).get('n_trials', i+2)})" for i, (k, label) in enumerate(exp_keys)] + ["Win Requirement"]
     header_line = "| " + " | ".join(header_cols) + " |"
     sep_line = "| " + " | ".join(["---"] * len(header_cols)) + " |"
 
@@ -601,12 +635,12 @@ def update_baseline_markdown(results: Dict[str, Any], baseline_md_path: str = "B
         make_row("Average Duration", f"`{b_dur} d`", lambda e: f"`{e['average_duration_days']} d`", "Observation"),
         make_row("Deflated Sharpe (DSR)", f"`{b_dsr}`", lambda e: f"`{e['deflated_sharpe_ratio']}`", "Gatekeeper: $> 0.50$"),
         make_row("Sample Trade Count ($N$)", f"`{b_n}`", lambda e: f"`{e['sample_trade_count']}`", "Observation"),
-        make_row("Overall Decision", "**BASELINE 2.0**", lambda e: get_status(e), "**ADOPT / REJECT**"),
+        make_row("Overall Decision", overall_label, lambda e: get_status(e), "**ADOPT / REJECT**"),
     ]
 
     matrix_section = f"""## 5. Empirical Experiment Scorecard Comparison Matrix (2021 – 2026)
 
-All values populated from the official 5-year backtest simulation across 29 Top Liquid NSE stocks.
+All values populated from the official 5-year backtest simulation across the complete official NSE F&O-linked stock universe (~185 liquid securities).
 
 {header_line}
 {sep_line}
