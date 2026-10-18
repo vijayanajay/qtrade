@@ -7,7 +7,7 @@
 - **Primary Holding Period:** 1 to 3 Trading Days (Multi-Day Swing)
 - **Timeframe Resolution:** Daily & 75-Minute Interval Bars (5 clean bars per NSE trading day)
 - **Capital Baseline:** ₹5,00,000 (₹5 Lakhs INR)
-- **Asset Universe:** Top 100 Liquid NSE Cash Equities & NIFTY/BANKNIFTY Futures
+- **Asset Universe:** Liquid NSE Stocks with Linked Active Futures (NSE Permitted F&O Universe Only) & NIFTY/BANKNIFTY Futures
 - **Historical Data Range:** 5 Years (October 2021 – September 2026)
 
 ---
@@ -65,8 +65,9 @@ The system relies on verifiable, accessible primary data covering 2020–2025:
    - *75-minute Partition:* Five 75-minute candles cleanly partition the NSE trading day (09:15 to 15:30 = 375 minutes: 09:15–10:30, 10:30–11:45, 11:45–13:00, 13:00–14:15, 14:15–15:30) with zero fractional orphan bars.
 
 ### 3.2 Universe Definition & Anti-Survivorship Bias
-- **Universe:** Top 100 liquid NSE stocks by trailing 6-month average daily turnover (ADT).
-- **Dynamic Rebalancing:** Re-evaluated semi-annually. A stock is only eligible for trades in year $Y$ if it met the liquidity threshold at that time, preventing survivorship bias.
+- **Universe:** Liquid NSE stocks with linked active Stock Futures contracts (NSE F&O Permitted Universe).
+- **Strict F&O Linkage Invariant:** The universe is strictly constrained to stocks that have an active, linked NSE Stock Futures contract. Stocks where futures cannot be bought or traded are strictly excluded from research, backtesting, and execution.
+- **Dynamic Rebalancing:** Re-evaluated semi-annually. A stock is only eligible for trades in year $Y$ if it met the liquidity and F&O inclusion threshold at that time, preventing survivorship bias.
 - **Index Trading:** NIFTY 50 and BANKNIFTY continuous futures / ETF equivalents.
 
 ---
@@ -228,6 +229,7 @@ $$\text{WIN} \iff \Delta \text{Calmar Ratio} \ge +20\% \quad \text{AND} \quad \t
 | **Single-Stock Futures Rule** | **Prohibited on ₹5L capital** | Margin concentration and overnight gap risk violates Kelly criterion. |
 | **Index Futures Rule** | **Max 1 lot NIFTY** | Margin $\approx ₹1.3\text{L}$; only permitted when cash equity exposure is $< 50\%$. |
 | **Portfolio Stop Cutoff** | **Pause trading if account drawdown exceeds 6% (₹30,000)** | Circuit breaker to review model regime drift. |
+| **Idle Cash Policy** | **Strictly 0.0% Uninvested Cash (Zero Sweep Invariant)** | Moving unallocated cash to external yield vehicles (Liquid funds, TREPS, LiquidBees, overnight cash parking) is strictly PROHIBITED in system design, specifications, and code. All returns must originate 100% from genuine trading alpha. |
 
 ---
 
