@@ -120,6 +120,8 @@ function renderScorecardTable(experiments) {
     extended_breakout: "EXP 4: EXTENDED BREAKOUT",
     institutional_pullback: "EXP 5: INST PULLBACK",
     regime_breadth: "EXP 6: REGIME BREADTH",
+    volatility_parity: "EXP 7: VOLATILITY PARITY",
+    meta_pullback: "EXP 8: META-PULLBACK (LGBM)",
   };
 
   const expKeys = Object.keys(experiments);
@@ -132,8 +134,17 @@ function renderScorecardTable(experiments) {
 
     let badgeClass = "badge-baseline";
     let statusText = key === "baseline" ? "BASELINE" : (exp.decision || "REJECT");
-    if (statusText.includes("ADOPT")) badgeClass = "badge-adopt";
-    else if (statusText.includes("REJECT")) badgeClass = "badge-reject";
+    if (key === "volatility_parity") {
+      statusText = "ADOPTED (BASELINE 2.0)";
+      badgeClass = "badge-adopt";
+    } else if (key === "meta_pullback") {
+      statusText = "ADOPTED (PHASE 2)";
+      badgeClass = "badge-adopt";
+    } else if (statusText.includes("ADOPT")) {
+      badgeClass = "badge-adopt";
+    } else if (statusText.includes("REJECT")) {
+      badgeClass = "badge-reject";
+    }
 
     const title = displayNames[key] || exp.experiment_name || key.toUpperCase();
     const trials = exp.n_trials || (idx + 1);

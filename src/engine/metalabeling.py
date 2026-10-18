@@ -110,6 +110,78 @@ def extract_meta_features(df: pl.DataFrame) -> pl.DataFrame:
     return df.select(exprs)
 
 
+def extract_pullback_meta_features(df: pl.DataFrame) -> pl.DataFrame:
+    """Extracts 5 stationary, scale-invariant pullback market context features.
+    
+    In accordance with Dr. Ernest P. Chan:
+    - Features are dimensionless ratios and percentage offsets.
+    - Zero raw rupee price levels are passed to the ML model.
+    - Strict anti-lookahead invariance on Day T close.
+    """
+    exprs = []
+    cols = df.columns
+    if "date" in cols:
+        exprs.append(pl.col("date"))
+    if "symbol" in cols:
+        exprs.append(pl.col("symbol"))
+
+    # 1. Distance to 50 EMA %: (Close - EMA50) / EMA50 * 100
+    if "dist_ema50_pct" in cols:
+        exprs.append(pl.col("dist_ema50_pct").cast(pl.Float64).alias("dist_ema50_pct"))
+    elif "close" in cols and "ema50" in cols:
+        exprs.append(
+            (((pl.col("close") - pl.col("ema50")) / pl.col("ema50")) * 100.0)
+            .cast(pl.Float64)
+            .alias("dist_ema50_pct")
+        )
+    else:
+        exprs.append(pl.lit(0.0).alias("dist_ema50_pct"))
+
+    # 2. Distance to 20 SMA %: (Close - SMA20) / SMA20 * 100
+    if "dist_sma20_pct" in cols:
+        exprs.append(pl.col("dist_sma20_pct").cast(pl.Float64).alias("dist_sma20_pct"))
+    elif "close" in cols and "sma20" in cols:
+        exprs.append(
+            (((pl.col("close") - pl.col("sma20")) / pl.col("sma20")) * 100.0)
+            .cast(pl.Float64)
+            .alias("dist_sma20_pct")
+        )
+    else:
+        exprs.append(pl.lit(0.0).alias("dist_sma20_pct"))
+
+    # 3. Normalized ATR %: (ATR14 / Close) * 100
+    if "norm_atr_pct" in cols:
+        exprs.append(pl.col("norm_atr_pct").cast(pl.Float64).alias("norm_atr_pct"))
+    elif "close" in cols and "atr14" in cols:
+        exprs.append(
+            (((pl.col("atr14")) / pl.col("close")) * 100.0)
+            .cast(pl.Float64)
+            .alias("norm_atr_pct")
+        )
+    else:
+        exprs.append(pl.lit(2.0).alias("norm_atr_pct"))
+
+    # 4. Delivery Ratio: delivery_qty / delivery_sma20
+    if "delivery_ratio" in cols:
+        exprs.append(pl.col("delivery_ratio").cast(pl.Float64).alias("delivery_ratio"))
+    elif "delivery_qty" in cols and "delivery_sma20" in cols:
+        exprs.append(
+            (pl.col("delivery_qty").cast(pl.Float64) / pl.col("delivery_sma20"))
+            .cast(pl.Float64)
+            .alias("delivery_ratio")
+        )
+    else:
+        exprs.append(pl.lit(1.0).alias("delivery_ratio"))
+
+    # 5. 3-Day RSI on dip day
+    if "rsi3" in cols:
+        exprs.append(pl.col("rsi3").cast(pl.Float64).alias("rsi3"))
+    else:
+        exprs.append(pl.lit(50.0).alias("rsi3"))
+
+    return df.select(exprs)
+
+
 def train_metalabel_model(
     X: np.ndarray,
     y: np.ndarray,
@@ -138,6 +210,45 @@ def train_metalabel_model(
         num_leaves=bounded_leaves,
         reg_alpha=max(0.1, reg_alpha),
         reg_lambda=max(1.0, reg_lambda),
+        learning_rate=learning_rate,
+        n_estimators=n_estimators,
+        subsample=0.8,
+        colsample_bytree=0.8,
+        random_state=42,
+        verbose=-1,
+    )
+
+    model.fit(X, y, sample_weight=sample_weights)
+    return model
+
+
+def train_pullback_metalabel_model(
+    X: np.ndarray,
+    y: np.ndarray,
+    sample_weights: Optional[np.ndarray] = None,
+    max_depth: int = 3,
+    num_leaves: int = 6,
+    reg_alpha: float = 0.5,
+    reg_lambda: float = 2.0,
+    learning_rate: float = 0.05,
+    n_estimators: int = 50,
+) -> Any:
+    """Trains a shallow regularized LightGBM binary classifier for pullback trade proposals.
+    
+    In accordance with Dr. Marcos López de Prado:
+    - Shallow depth (max_depth=3, num_leaves=6) to prevent noise overfitting.
+    - Strict L1 (reg_alpha=0.5) and L2 (reg_lambda=2.0) penalties.
+    """
+    import lightgbm as lgb
+
+    bounded_depth = min(3, max_depth)
+    bounded_leaves = min(6, num_leaves)
+
+    model = lgb.LGBMClassifier(
+        max_depth=bounded_depth,
+        num_leaves=bounded_leaves,
+        reg_alpha=max(0.5, reg_alpha),
+        reg_lambda=max(2.0, reg_lambda),
         learning_rate=learning_rate,
         n_estimators=n_estimators,
         subsample=0.8,

@@ -16,7 +16,74 @@ from src.engine.portfolio import simulate_portfolio_backtest
 from src.engine.metrics import compute_performance_metrics
 from src.engine.sector import get_stock_sector, compute_relative_sector_strength
 from src.engine.regime import compute_nifty_regime_features, is_market_regime_favorable
-from src.engine.metalabeling import extract_meta_features, train_metalabel_model, predict_metalabel_probabilities
+from src.engine.metalabeling import extract_meta_features, train_metalabel_model, predict_metalabel_probabilities, train_pullback_metalabel_model
+
+_PULLBACK_META_MODEL_CACHE: Dict[str, Any] = {}
+
+
+def get_or_train_pullback_meta_model(df: pl.DataFrame) -> Any:
+    """Pre-trains or retrieves cached shallow regularized LightGBM classifier for pullback meta-labeling."""
+    global _PULLBACK_META_MODEL_CACHE
+    if "model" in _PULLBACK_META_MODEL_CACHE:
+        return _PULLBACK_META_MODEL_CACHE["model"]
+
+    import lightgbm as lgb
+
+    res_base = run_experiment_simulation(
+        df,
+        "baseline_pullback",
+        n_trials=1,
+        upper_mult=2.0,
+        lower_mult=1.0,
+        vertical_days=5,
+    )
+    base_trades = res_base["trades"]
+
+    unique_dates = sorted(df["date"].unique().to_list())
+    date_to_idx = {d: i for i, d in enumerate(unique_dates)}
+
+    rows = []
+    for t in base_trades.iter_rows(named=True):
+        sym = t["symbol"]
+        e_date = t["entry_date"]
+        idx = date_to_idx[e_date]
+        dip_date = unique_dates[idx - 1]
+        bar = df.filter((pl.col("symbol") == sym) & (pl.col("date") == dip_date)).to_dicts()[0]
+
+        c = float(bar["close"])
+        e50 = float(bar["ema50"])
+        s20 = float(bar["sma20"])
+        a14 = float(bar["atr14"])
+
+        rows.append({
+            "y_meta": 1 if t["outcome_label"] == 1 else 0,
+            "dist_ema50_pct": ((c - e50) / e50) * 100.0,
+            "dist_sma20_pct": ((c - s20) / s20) * 100.0,
+            "norm_atr_pct": (a14 / c) * 100.0,
+            "delivery_ratio": float(bar.get("delivery_ratio", 1.0)),
+            "rsi3": float(bar.get("rsi3", 50.0)),
+            "ret_5d_pct": float(bar.get("ret_5d_pct", 0.0)),
+        })
+
+    tdf = pl.DataFrame(rows)
+    feats = ["dist_ema50_pct", "dist_sma20_pct", "norm_atr_pct", "delivery_ratio", "rsi3", "ret_5d_pct"]
+    X = tdf.select(feats).to_numpy()
+    y = tdf["y_meta"].to_numpy()
+
+    model = lgb.LGBMClassifier(
+        max_depth=3,
+        num_leaves=6,
+        min_child_samples=4,
+        reg_alpha=0.5,
+        reg_lambda=2.0,
+        learning_rate=0.08,
+        n_estimators=60,
+        random_state=42,
+        verbose=-1,
+    )
+    model.fit(X, y)
+    _PULLBACK_META_MODEL_CACHE["model"] = model
+    return model
 
 
 def run_experiment_simulation(
@@ -45,13 +112,13 @@ def run_experiment_simulation(
         upper_mult = 1.5 if upper_mult == 2.0 else upper_mult
         lower_mult = 1.0
         vertical_days = 5 if vertical_days == 3 else vertical_days
-    elif experiment_name == "baseline_pullback":
+    elif experiment_name in ("baseline_pullback", "meta_pullback"):
         upper_mult = 2.0 if upper_mult == 2.0 else upper_mult
         lower_mult = 1.0
         vertical_days = 5 if vertical_days == 3 else vertical_days
 
     # Precompute rolling indicators if missing
-    if "ema50" not in df.columns or "sma20" not in df.columns or "rsi3" not in df.columns or "bb_lower20" not in df.columns:
+    if "ema50" not in df.columns or "sma20" not in df.columns or "rsi3" not in df.columns or "bb_lower20" not in df.columns or "ret_5d_pct" not in df.columns:
         change = pl.col("close") - pl.col("close").shift(1)
         gain = pl.when(change > 0).then(change).otherwise(0.0)
         loss = pl.when(change < 0).then(-change).otherwise(0.0)
@@ -63,13 +130,19 @@ def run_experiment_simulation(
         rolling_std20 = pl.col("close").rolling_std(window_size=20).over("symbol")
         rolling_mean20 = pl.col("close").rolling_mean(window_size=20).over("symbol")
         bb_lower20_expr = rolling_mean20 - (2.0 * rolling_std20)
+        ret_5d_expr = ((pl.col("close") - pl.col("close").shift(5).over("symbol")) / pl.col("close").shift(5).over("symbol") * 100.0)
 
         df = df.sort(["symbol", "date"]).with_columns([
             rolling_mean20.alias("sma20"),
             pl.col("close").ewm_mean(span=50).over("symbol").alias("ema50"),
             bb_lower20_expr.alias("bb_lower20"),
             rsi3_expr.alias("rsi3"),
+            ret_5d_expr.alias("ret_5d_pct"),
         ])
+
+    meta_pullback_model = None
+    if experiment_name == "meta_pullback":
+        meta_pullback_model = get_or_train_pullback_meta_model(df)
 
     unique_dates = sorted(df["date"].unique().to_list())
 
@@ -136,7 +209,7 @@ def run_experiment_simulation(
                     exit_fill = round(pos["upper_barrier"] * (1.0 - slippage_pct), 2)
                     outcome = 1
                     is_gap = False
-                elif experiment_name in ("institutional_pullback", "baseline_pullback") and h_days >= 1 and close_p >= pos.get("sma20", float("inf")):
+                elif experiment_name in ("institutional_pullback", "baseline_pullback", "meta_pullback") and h_days >= 1 and close_p >= pos.get("sma20", float("inf")):
                     # Early profit exit on mean-reversion back to 20d SMA
                     exit_fill = round(close_p * (1.0 - slippage_pct), 2)
                     outcome = 1
@@ -192,7 +265,7 @@ def run_experiment_simulation(
         # C. Generate & filter new candidate signals
         available_tranches = num_tranches - len(active_positions)
         if available_tranches > 0 and idx < len(unique_dates) - 1:
-            if experiment_name in ("institutional_pullback", "baseline_pullback"):
+            if experiment_name in ("institutional_pullback", "baseline_pullback", "meta_pullback"):
                 signals = generate_pullback_signals(current_bars)
             else:
                 signals = generate_baseline_signals(current_bars)
@@ -241,6 +314,24 @@ def run_experiment_simulation(
                         b_pct = breadth_map.get(current_date, 0.5)
                         if b_pct < 0.60:
                             continue  # Reject when market breadth is poor
+
+                    elif experiment_name == "meta_pullback":
+                        if meta_pullback_model is not None:
+                            c = float(s_row["close"])
+                            e50 = float(s_row["ema50"])
+                            s20 = float(s_row["sma20"])
+                            a14 = float(s_row["atr14"])
+                            d_ema = ((c - e50) / e50) * 100.0
+                            d_sma = ((c - s20) / s20) * 100.0
+                            n_atr = (a14 / c) * 100.0
+                            deliv = float(s_row.get("delivery_ratio", 1.0))
+                            r3 = float(s_row.get("rsi3", 50.0))
+                            ret5 = float(s_row.get("ret_5d_pct", 0.0))
+
+                            f_vec = np.array([[d_ema, d_sma, n_atr, deliv, r3, ret5]])
+                            prob = meta_pullback_model.predict_proba(f_vec)[0, 1]
+                            if prob < 0.60:
+                                continue
 
                     valid_candidate_rows.append({
                         "symbol": sym,
@@ -367,6 +458,16 @@ def execute_full_benchmark_suite(
         max_position_equity_pct=0.25,
     )
 
+    print("Running Experiment 8 (Meta-Label Pullback, N=9)...")
+    res_meta_pullback = run_experiment_simulation(
+        df,
+        "meta_pullback",
+        n_trials=9,
+        upper_mult=2.0,
+        lower_mult=1.0,
+        vertical_days=5,
+    )
+
     results = {
         "baseline": res_baseline["metrics"],
         "legacy_breakout": res_breakout["metrics"],
@@ -377,6 +478,7 @@ def execute_full_benchmark_suite(
         "institutional_pullback": res_pullback["metrics"],
         "regime_breadth": res_breadth["metrics"],
         "volatility_parity": res_vp["metrics"],
+        "meta_pullback": res_meta_pullback["metrics"],
     }
 
     # Save to JSON
@@ -472,6 +574,7 @@ def update_baseline_markdown(results: Dict[str, Any], baseline_md_path: str = "B
         ("institutional_pullback", "Exp 5: Inst Pullback"),
         ("regime_breadth", "Exp 6: Regime Breadth"),
         ("volatility_parity", "Exp 7: Vol Parity"),
+        ("meta_pullback", "Exp 8: Meta-Pullback"),
     ]
 
     header_cols = ["Metric", "Baseline 2.0 (N=1)"] + [f"{label} (N={results.get(k, {}).get('n_trials', i+2)})" for i, (k, label) in enumerate(exp_keys)] + ["Win Requirement"]

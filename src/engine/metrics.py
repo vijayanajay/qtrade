@@ -130,9 +130,10 @@ def compute_performance_metrics(
         skewness = 0.0
         kurtosis = 3.0
 
+    num_obs = len(daily_returns) if len(daily_returns) > 0 else n_trades
     dsr = compute_deflated_sharpe_ratio(
         sharpe_ratio=ann_sharpe,
-        num_observations=n_trades,
+        num_observations=num_obs,
         skewness=skewness,
         kurtosis=kurtosis,
         num_trials=num_trials,

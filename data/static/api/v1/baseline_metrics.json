@@ -11,7 +11,7 @@
     "historical_positive_frequency": 63.04,
     "average_duration_days": 2.6,
     "annualized_sharpe": 0.27,
-    "deflated_sharpe_ratio": 0.9216,
+    "deflated_sharpe_ratio": 1.0,
     "sample_trade_count": 46,
     "oos_profitable_years": 4
   },
