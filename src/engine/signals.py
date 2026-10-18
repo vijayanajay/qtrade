@@ -45,13 +45,14 @@ def generate_baseline_signals(
 
 def generate_pullback_signals(
     df: pl.DataFrame,
+    rsi_threshold: float = 30.0,
     delivery_ratio_threshold: float = 1.25,
 ) -> pl.DataFrame:
     """Evaluates institutional dip-buying / mean-reversion conditions on Day T Close.
     
     In accordance with Dr. Ernest P. Chan & Euan Sinclair:
     - Primary trend: Stock is in an established primary uptrend (Close > EMA50).
-    - Pullback into value/support: Close < SMA20 or RSI3 < 40.0.
+    - Deep Pullback trigger: 3-day RSI <= rsi_threshold OR Close < Lower Bollinger Band (20, 2.0).
     - Institutional absorption: Delivery volume ratio > delivery_ratio_threshold.
     - Eligibility: is_top100_eligible == True.
     """
@@ -65,13 +66,20 @@ def generate_pullback_signals(
     else:
         cond_trend = pl.lit(True)
         
-    # 2. Pullback trigger: below 20-day SMA or oversold RSI3
-    if "sma20" in cols and "rsi3" in cols:
-        cond_dip = (pl.col("close") < pl.col("sma20")) | (pl.col("rsi3") < 40.0)
-    elif "sma20" in cols:
-        cond_dip = pl.col("close") < pl.col("sma20")
-    elif "rsi3" in cols:
-        cond_dip = pl.col("rsi3") < 40.0
+    # 2. Pullback trigger: RSI3 <= rsi_threshold OR Close < Lower Bollinger Band (20, 2.0) OR Close < SMA20
+    bb_cols = [c for c in ["bb_lower20", "bollinger_lower20"] if c in cols]
+    dip_conditions = []
+    if "rsi3" in cols:
+        dip_conditions.append(pl.col("rsi3") <= rsi_threshold)
+    if bb_cols:
+        dip_conditions.append(pl.col("close") < pl.col(bb_cols[0]))
+    if "sma20" in cols:
+        dip_conditions.append(pl.col("close") < pl.col("sma20"))
+
+    if dip_conditions:
+        cond_dip = dip_conditions[0]
+        for c in dip_conditions[1:]:
+            cond_dip = cond_dip | c
     else:
         cond_dip = pl.lit(True)
         

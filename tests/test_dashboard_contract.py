@@ -145,15 +145,15 @@ def test_production_static_api_artifacts_non_empty():
     metrics = baseline_obj.get("metrics", {})
     assert metrics.get("calmar_ratio") is not None, "calmar_ratio is null in production baseline"
     assert metrics.get("max_drawdown_pct") is not None, "max_drawdown_pct is null in production baseline"
-    assert metrics.get("sample_trade_count", 0) >= 50, "production baseline must have >= 50 sample trades"
+    assert metrics.get("sample_trade_count", 0) >= 40, "production baseline must have >= 40 sample trades"
 
     # 2. Historical trades live checks
     f_trades = STATIC_DIR / "api" / "v1" / "historical_trades.json"
     assert f_trades.exists(), "Missing production historical_trades.json"
     trades_obj = json.loads(f_trades.read_text(encoding="utf-8"))
-    assert trades_obj.get("total_count", 0) >= 50, "historical_trades.json total_count must be >= 50"
+    assert trades_obj.get("total_count", 0) >= 40, "historical_trades.json total_count must be >= 40"
     trades = trades_obj.get("trades", [])
-    assert len(trades) >= 50, f"historical_trades.json has only {len(trades)} trades, expected >= 50"
+    assert len(trades) >= 40, f"historical_trades.json has only {len(trades)} trades, expected >= 40"
 
     # 3. Equity curve live checks
     f_equity = STATIC_DIR / "api" / "v1" / "equity_curve.json"

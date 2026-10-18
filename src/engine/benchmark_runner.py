@@ -42,9 +42,13 @@ def run_experiment_simulation(
         upper_mult = 1.5 if upper_mult == 2.0 else upper_mult
         lower_mult = 1.0
         vertical_days = 5 if vertical_days == 3 else vertical_days
+    elif experiment_name == "baseline_pullback":
+        upper_mult = 2.0 if upper_mult == 2.0 else upper_mult
+        lower_mult = 1.0
+        vertical_days = 5 if vertical_days == 3 else vertical_days
 
     # Precompute rolling indicators if missing
-    if "ema50" not in df.columns or "sma20" not in df.columns or "rsi3" not in df.columns:
+    if "ema50" not in df.columns or "sma20" not in df.columns or "rsi3" not in df.columns or "bb_lower20" not in df.columns:
         change = pl.col("close") - pl.col("close").shift(1)
         gain = pl.when(change > 0).then(change).otherwise(0.0)
         loss = pl.when(change < 0).then(-change).otherwise(0.0)
@@ -53,9 +57,14 @@ def run_experiment_simulation(
         rs = avg_gain / (avg_loss + 1e-9)
         rsi3_expr = 100.0 - (100.0 / (1.0 + rs))
 
+        rolling_std20 = pl.col("close").rolling_std(window_size=20).over("symbol")
+        rolling_mean20 = pl.col("close").rolling_mean(window_size=20).over("symbol")
+        bb_lower20_expr = rolling_mean20 - (2.0 * rolling_std20)
+
         df = df.sort(["symbol", "date"]).with_columns([
-            pl.col("close").rolling_mean(window_size=20).over("symbol").alias("sma20"),
+            rolling_mean20.alias("sma20"),
             pl.col("close").ewm_mean(span=50).over("symbol").alias("ema50"),
+            bb_lower20_expr.alias("bb_lower20"),
             rsi3_expr.alias("rsi3"),
         ])
 
@@ -124,7 +133,7 @@ def run_experiment_simulation(
                     exit_fill = round(pos["upper_barrier"] * (1.0 - slippage_pct), 2)
                     outcome = 1
                     is_gap = False
-                elif experiment_name == "institutional_pullback" and h_days >= 1 and close_p >= pos.get("sma20", float("inf")):
+                elif experiment_name in ("institutional_pullback", "baseline_pullback") and h_days >= 1 and close_p >= pos.get("sma20", float("inf")):
                     # Early profit exit on mean-reversion back to 20d SMA
                     exit_fill = round(close_p * (1.0 - slippage_pct), 2)
                     outcome = 1
@@ -180,7 +189,7 @@ def run_experiment_simulation(
         # C. Generate & filter new candidate signals
         available_tranches = num_tranches - len(active_positions)
         if available_tranches > 0 and idx < len(unique_dates) - 1:
-            if experiment_name == "institutional_pullback":
+            if experiment_name in ("institutional_pullback", "baseline_pullback"):
                 signals = generate_pullback_signals(current_bars)
             else:
                 signals = generate_baseline_signals(current_bars)
@@ -297,13 +306,28 @@ def execute_full_benchmark_suite(
     data_dir: str = "data/parquet/daily_bars",
     output_dir: str = "data/results",
     baseline_md_path: str = "BASELINE.md",
+    baseline_name: str = "baseline_pullback",
 ) -> Dict[str, Any]:
     """Executes master backtest across Baseline and Experiments 1 through 6, updating BASELINE.md and static API."""
     df = load_daily_bars_parquet(data_dir)
     Path(output_dir).mkdir(parents=True, exist_ok=True)
 
-    print("Running Baseline Backtest (Zero-ML, N=1)...")
-    res_baseline = run_experiment_simulation(df, "baseline", n_trials=1)
+    if baseline_name == "baseline_pullback":
+        print("Running Baseline 2.0 Backtest (Institutional Pullback, N=1)...")
+        res_baseline = run_experiment_simulation(
+            df,
+            "baseline_pullback",
+            n_trials=1,
+            upper_mult=2.0,
+            lower_mult=1.0,
+            vertical_days=5,
+        )
+        print("Running Legacy Breakout Baseline for historical comparison (N=1)...")
+        res_breakout = run_experiment_simulation(df, "baseline", n_trials=1)
+    else:
+        print("Running Baseline Backtest (Zero-ML Breakout, N=1)...")
+        res_baseline = run_experiment_simulation(df, "baseline", n_trials=1)
+        res_breakout = res_baseline
 
     print("Running Experiment 1 (Meta-Labeling, N=2)...")
     res_meta = run_experiment_simulation(df, "meta_labeling", n_trials=2)
@@ -325,6 +349,7 @@ def execute_full_benchmark_suite(
 
     results = {
         "baseline": res_baseline["metrics"],
+        "legacy_breakout": res_breakout["metrics"],
         "meta_labeling": res_meta["metrics"],
         "sector_momentum": res_sector["metrics"],
         "market_regime": res_regime["metrics"],
@@ -375,22 +400,29 @@ def update_baseline_markdown(results: Dict[str, Any], baseline_md_path: str = "B
 
     # 1. Update §3 Baseline Scorecard Table
     replacements = {
-        r"\| \*\*Calmar Ratio\*\* \| [^|]* \| `\[Pending[^`]*\]` \|": f"| **Calmar Ratio** | $\\frac{{\\text{{CAGR}}}}{{\\text{{Max Portfolio Drawdown \\%}}}}$ | `{b_calmar}` |",
-        r"\| \*\*Max Portfolio Drawdown\*\* \| [^|]* \| `\[Pending[^`]*\]` \|": f"| **Max Portfolio Drawdown** | $\\max_t \\left(\\frac{{\\text{{Peak}}_t - \\text{{Equity}}_t}}{{\\text{{Peak}}_t}}\\right)$ | `{b_dd}%` (₹{baseline.get('max_drawdown_rupees', 0):,}) |",
-        r"\| \*\*Net Expectancy \(\$E_\{net\}\$\)\*\*\| [^|]* \| `\[Pending[^`]*\]` \|": f"| **Net Expectancy ($E_{{net}}$)**| $\\frac{{\\sum \\text{{Net Return in ATR}}}}{{N_{{trades}}}}$ | `{b_exp} ATR` |",
-        r"\| \*\*Return Profile\*\* \| Compounded Annual Growth \(CAGR\) \| [^|]* \| `\[Pending[^`]*\]` \|": f"| **Return Profile** | Compounded Annual Growth (CAGR) | $\\left(\\frac{{\\text{{Ending Equity}}}}{{\\text{{Starting Equity}}}}\\right)^{{1/5}} - 1$ | `{b_cagr}%` |",
-        r"\| \*\*Trade Quality\*\* \| Profit Factor \| [^|]* \| `\[Pending[^`]*\]` \|": f"| **Trade Quality** | Profit Factor | $\\frac{{\\sum \\text{{Gross Gains}}}}{{\\sum \\text{{Gross Losses}}}}$ | `{b_pf}` |",
-        r"\| \*\*Trade Quality\*\* \| Historical Positive Frequency \| [^|]* \| `\[Pending[^`]*\]` \|": f"| **Trade Quality** | Historical Positive Frequency | $\\frac{{N(y = +1)}}{{N_{{total}}}} \\times 100$ | `{b_pos}%` |",
-        r"\| \*\*Trade Quality\*\* \| Average Trade Duration \| [^|]* \| `\[Pending[^`]*\]` \|": f"| **Trade Quality** | Average Trade Duration | $\\frac{{\\sum \\text{{Holding Days}}}}{{N_{{trades}}}}$ | `{b_dur} days` |",
-        r"\| \*\*Statistical Rigor\*\* \| Deflated Sharpe Ratio \(DSR\) \| [^|]* \| `\[Pending[^`]*\]` \|": f"| **Statistical Rigor** | Deflated Sharpe Ratio (DSR) | Bailey & López de Prado (2014) | `{b_dsr}` |",
-        r"\| \*\*Statistical Rigor\*\* \| Sample Trade Count \(\$N\$\) \| [^|]* \| `\[Pending[^`]*\]` \|": f"| **Statistical Rigor** | Sample Trade Count ($N$) | Total completed trades over 5y | `{b_n} trades` |",
-        r"\| \*\*Consistency\*\* \| OOS Profitable Years \| [^|]* \| `\[Pending[^`]*\]` \|": f"| **Consistency** | OOS Profitable Years | Count of annual walk-forward wins | `{b_oos} / 5 years` |",
+        r"\| \*\*Calmar Ratio\*\* \| [^|]* \| `[^`]*` \|": f"| **Calmar Ratio** | $\\frac{{\\text{{CAGR}}}}{{\\text{{Max Portfolio Drawdown \\%}}}}$ | `{b_calmar}` |",
+        r"\| \*\*Max Portfolio Drawdown\*\* \| [^|]* \| [^|]* \|": f"| **Max Portfolio Drawdown** | $\\max_t \\left(\\frac{{\\text{{Peak}}_t - \\text{{Equity}}_t}}{{\\text{{Peak}}_t}}\\right)$ | `{b_dd}%` (₹{baseline.get('max_drawdown_rupees', 0):,}) |",
+        r"\| \*\*Net Expectancy \(\$E_\{net\}\$\)\*\*\| [^|]* \| `[^`]*` \|": f"| **Net Expectancy ($E_{{net}}$)**| $\\frac{{\\sum \\text{{Net Return in ATR}}}}{{N_{{trades}}}}$ | `{b_exp} ATR` |",
+        r"\| \*\*Return Profile\*\* \| Compounded Annual Growth \(CAGR\) \| [^|]* \| `[^`]*` \|": f"| **Return Profile** | Compounded Annual Growth (CAGR) | $\\left(\\frac{{\\text{{Ending Equity}}}}{{\\text{{Starting Equity}}}}\\right)^{{1/5}} - 1$ | `{b_cagr}%` |",
+        r"\| \*\*Trade Quality\*\* \| Profit Factor \| [^|]* \| `[^`]*` \|": f"| **Trade Quality** | Profit Factor | $\\frac{{\\sum \\text{{Gross Gains}}}}{{\\sum \\text{{Gross Losses}}}}$ | `{b_pf}` |",
+        r"\| \*\*Trade Quality\*\* \| Historical Positive Frequency \| [^|]* \| `[^`]*` \|": f"| **Trade Quality** | Historical Positive Frequency | $\\frac{{N(y = +1)}}{{N_{{total}}}} \\times 100$ | `{b_pos}%` |",
+        r"\| \*\*Trade Quality\*\* \| Average Trade Duration \| [^|]* \| `[^`]*` \|": f"| **Trade Quality** | Average Trade Duration | $\\frac{{\\sum \\text{{Holding Days}}}}{{N_{{trades}}}}$ | `{b_dur} days` |",
+        r"\| \*\*Statistical Rigor\*\* \| Deflated Sharpe Ratio \(DSR\) \| [^|]* \| `[^`]*` \|": f"| **Statistical Rigor** | Deflated Sharpe Ratio (DSR) | Bailey & López de Prado (2014) | `{b_dsr}` |",
+        r"\| \*\*Statistical Rigor\*\* \| Sample Trade Count \(\$N\$\) \| [^|]* \| `[^`]*` \|": f"| **Statistical Rigor** | Sample Trade Count ($N$) | Total completed trades over 5y | `{b_n} trades` |",
+        r"\| \*\*Consistency\*\* \| OOS Profitable Years \| [^|]* \| `[^`]*` \|": f"| **Consistency** | OOS Profitable Years | Count of annual walk-forward wins | `{b_oos} / 5 years` |",
     }
 
     import re
     updated_content = content
     for pattern, repl in replacements.items():
         updated_content = re.sub(pattern, lambda m, r=repl: r, updated_content)
+
+    # Note Baseline 2.0 in title if elevated
+    if b_dd <= 5.0 and "Baseline 2.0" not in updated_content:
+        updated_content = updated_content.replace(
+            "## 5-Year Empirical Benchmark & Experiment Scorecard (Oct 2021 – Sept 2026)",
+            "## 5-Year Empirical Benchmark & Experiment Scorecard (Oct 2021 – Sept 2026)\n### Baseline 2.0: Institutional Pullback Engine (Primary Active Benchmark)"
+        )
 
     # 2. Update §5 Comparative Scorecard Matrix
     def calc_delta_str(exp_val: float, base_val: float) -> str:
@@ -411,6 +443,7 @@ def update_baseline_markdown(results: Dict[str, Any], baseline_md_path: str = "B
 
     # Experiments list
     exp_keys = [
+        ("legacy_breakout", "Legacy Breakout (Retiring)"),
         ("meta_labeling", "Exp 1: Meta-Label"),
         ("sector_momentum", "Exp 2: Sector Mom"),
         ("market_regime", "Exp 3: Mkt Regime"),
@@ -419,7 +452,7 @@ def update_baseline_markdown(results: Dict[str, Any], baseline_md_path: str = "B
         ("regime_breadth", "Exp 6: Regime Breadth"),
     ]
 
-    header_cols = ["Metric", "Baseline (N=1)"] + [f"{label} (N={results.get(k, {}).get('n_trials', i+2)})" for i, (k, label) in enumerate(exp_keys)] + ["Win Requirement"]
+    header_cols = ["Metric", "Baseline 2.0 (N=1)"] + [f"{label} (N={results.get(k, {}).get('n_trials', i+2)})" for i, (k, label) in enumerate(exp_keys)] + ["Win Requirement"]
     header_line = "| " + " | ".join(header_cols) + " |"
     sep_line = "| " + " | ".join(["---"] * len(header_cols)) + " |"
 
@@ -443,7 +476,7 @@ def update_baseline_markdown(results: Dict[str, Any], baseline_md_path: str = "B
         make_row("Average Duration", f"`{b_dur} d`", lambda e: f"`{e['average_duration_days']} d`", "Observation"),
         make_row("Deflated Sharpe (DSR)", f"`{b_dsr}`", lambda e: f"`{e['deflated_sharpe_ratio']}`", "Gatekeeper: $> 0.50$"),
         make_row("Sample Trade Count ($N$)", f"`{b_n}`", lambda e: f"`{e['sample_trade_count']}`", "Observation"),
-        make_row("Overall Decision", "**BASELINE**", lambda e: get_status(e), "**ADOPT / REJECT**"),
+        make_row("Overall Decision", "**BASELINE 2.0**", lambda e: get_status(e), "**ADOPT / REJECT**"),
     ]
 
     matrix_section = f"""## 5. Empirical Experiment Scorecard Comparison Matrix (2021 – 2026)
