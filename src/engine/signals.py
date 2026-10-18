@@ -2,7 +2,7 @@
 # Kailash Nadh Radical Simplicity & Dr. Marcos López de Prado Anti-Lookahead Signal Engine
 # Evaluates purely on Day T Close data, sealed at 15:30 IST
 
-from typing import Optional
+from typing import Any, Optional
 import polars as pl
 
 # ponytail: ceiling is fixed 20d Donchian + 1.5x delivery + 5% OI, upgrade path is dynamic parameter surface in Phase 2
@@ -99,4 +99,33 @@ def generate_pullback_signals(
     df_with_signal = df.with_columns(signal_expr.alias("signal_triggered"))
     
     return df_with_signal.filter(pl.col("signal_triggered") == True)
+
+
+def generate_meta_pullback_signals(
+    df: pl.DataFrame,
+    meta_model: Optional[Any] = None,
+    prob_threshold: float = 0.50,
+    rsi_threshold: float = 30.0,
+    delivery_ratio_threshold: float = 1.25,
+) -> pl.DataFrame:
+    """Evaluates Baseline 2.1 institutional pullback signals filtered through the LightGBM meta-model.
+    
+    In accordance with Dr. Marcos López de Prado:
+    1. Primary signal: generate_pullback_signals evaluates trend, dip, delivery absorption on Day T close.
+    2. Secondary meta-filter: 6 stationary pre-trade meta-features are evaluated with shallow LightGBM.
+    3. Retains candidates strictly where P(Success) >= prob_threshold (default 0.50).
+    """
+    primary_signals = generate_pullback_signals(
+        df,
+        rsi_threshold=rsi_threshold,
+        delivery_ratio_threshold=delivery_ratio_threshold,
+    )
+    if len(primary_signals) == 0 or meta_model is None:
+        return primary_signals
+
+    from src.engine.metalabeling import extract_pullback_meta_features
+    X_meta = extract_pullback_meta_features(primary_signals)
+    probs = meta_model.predict_proba(X_meta)[:, 1]
+    
+    return primary_signals.filter(pl.Series("meta_prob", probs) >= prob_threshold)
 

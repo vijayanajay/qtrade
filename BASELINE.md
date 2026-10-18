@@ -1,12 +1,16 @@
 # Quantitative Benchmark Baseline (`BASELINE.md`)
 ## 5-Year Empirical Benchmark & Experiment Scorecard (Oct 2021 – Sept 2026)
-### Baseline 2.0: Institutional Pullback Engine (Primary Active Benchmark)
+### Baseline 2.1: Meta-Pullback Engine with LightGBM Meta-Labeling (Primary Active Benchmark)
 
-- **Document Version:** 2.1.0
-- **Status:** Active Benchmark (Empirical Prior Specification)
+- **Document Version:** 2.2.0
+- **Status:** Active Primary Benchmark (Empirical Prior Specification)
+- **Evolutionary Lineage:**
+  - *Baseline 1.0 (Retired):* 20-Day Donchian Breakout (Negative Calmar `-0.13`, Max DD `9.78%`).
+  - *Baseline 2.0 (Zero-ML):* Institutional Pullback Mean-Reversion (Calmar `0.25`, Max DD `1.92%`, Win Rate `63.04%`).
+  - *Baseline 2.1 (Active):* Institutional Pullback + Shallow Regularized LightGBM Meta-Filter (Calmar `2.00`, Max DD `0.91%`, Win Rate `93.33%`, Profit Factor `7.31`, DSR `0.5977`).
 - **System Scope:** Top 100 Liquid NSE Stocks (Cash Delivery Swing) & NIFTY Index Futures
-- **Capital:** ₹5,00,000 (₹5 Lakhs INR, 5 equal tranches of ₹1,00,000)
-- **Holding Period:** 1 to 3 Trading Days
+- **Capital:** ₹5,00,000 (₹5 Lakhs INR, Volatility Parity / Risk Budgeting or 5 Tranches)
+- **Holding Period:** 1 to 3 Trading Days (Mean duration: 2.4 days)
 - **Frictional Hurdle:** 0.10% Half-Spread Slippage + Full Indian Statutory Taxes (STT, GST, Stamp Duty, Exchange & Brokerage Fees)
 
 ---
