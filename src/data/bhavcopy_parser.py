@@ -17,23 +17,28 @@ def parse_cash_bhavcopy(source: Union[str, io.StringIO]) -> pl.DataFrame:
     [date, symbol, open, high, low, close, volume]
     """
     df = pl.read_csv(source)
-    cols = df.columns
+    cols = {c.strip(): c for c in df.columns}
     
-    if "TradgS symb" in cols or "TradgS_symb" in cols:
-        # Modern 2024 unified format
-        sym_col = "TradgS symb" if "TradgS symb" in cols else "TradgS_symb"
-        srs_col = "SctySrs" if "SctySrs" in cols else "Scty_Srs"
-        date_col = "TradDt" if "TradDt" in cols else "Trad_Dt"
+    if "SctySrs" in cols or "Scty_Srs" in cols or "TckrSymb" in cols or "TradgS symb" in cols or "TradgS_symb" in cols:
+        # Modern 2024+ unified UDR format
+        sym_col = cols.get("TckrSymb", cols.get("TradgS symb", cols.get("TradgS_symb", "SYMBOL")))
+        srs_col = cols.get("SctySrs", cols.get("Scty_Srs", "SERIES"))
+        date_col = cols.get("TradDt", cols.get("Trad_Dt", "TIMESTAMP"))
+        open_col = cols.get("OpnPric", "OPEN")
+        high_col = cols.get("HghPric", "HIGH")
+        low_col = cols.get("LwPric", "LOW")
+        close_col = cols.get("ClsPric", "CLOSE")
+        vol_col = cols.get("TtlTradgVol", "TOTTRDQTY")
         
         filtered = df.filter(pl.col(srs_col).str.strip_chars() == "EQ")
         result = filtered.select([
             pl.col(date_col).str.to_date("%Y-%m-%d").alias("date"),
             pl.col(sym_col).str.strip_chars().str.to_uppercase().alias("symbol"),
-            pl.col("OpnPric").cast(pl.Float64).alias("open"),
-            pl.col("HghPric").cast(pl.Float64).alias("high"),
-            pl.col("LwPric").cast(pl.Float64).alias("low"),
-            pl.col("ClsPric").cast(pl.Float64).alias("close"),
-            pl.col("TtlTradgVol").cast(pl.Int64).alias("volume"),
+            pl.col(open_col).cast(pl.Float64).alias("open"),
+            pl.col(high_col).cast(pl.Float64).alias("high"),
+            pl.col(low_col).cast(pl.Float64).alias("low"),
+            pl.col(close_col).cast(pl.Float64).alias("close"),
+            pl.col(vol_col).cast(pl.Int64).alias("volume"),
         ])
     else:
         # Legacy 2020 format
@@ -75,9 +80,9 @@ def parse_delivery_bhavcopy(
     if not lines:
         return pl.DataFrame(schema={"date": pl.Date, "symbol": pl.Utf8, "delivery_qty": pl.Int64, "delivery_pct": pl.Float64})
 
-    first_line = lines[0]
+    is_mto_dat = any(l.startswith("10,MTO") or l.startswith("20,") for l in lines[:10])
     
-    if first_line.startswith("10,MTO") or first_line.startswith("20,"):
+    if is_mto_dat:
         # Legacy MTO DAT format (Record type 20: 20,SrNo,Symbol,Series,TradedQty,DeliverableQty,DeliveryPct)
         rows = []
         parsed_date = date_hint or datetime.date(2020, 1, 1)
@@ -98,31 +103,44 @@ def parse_delivery_bhavcopy(
                         "delivery_qty": int(parts[5]),
                         "delivery_pct": float(parts[6]),
                     })
-        return pl.DataFrame(rows)
+        return pl.DataFrame(
+            rows,
+            schema={
+                "date": pl.Date,
+                "symbol": pl.Utf8,
+                "delivery_qty": pl.Int64,
+                "delivery_pct": pl.Float64,
+            },
+        )
     else:
         # CSV format (modern sec_bhavdata_full or standardized delivery CSV)
         df = pl.read_csv(io.StringIO(content))
         cols = {c.strip(): c for c in df.columns}
         
-        srs_col = cols.get("SERIES", cols.get("SctySrs", "SERIES"))
-        sym_col = cols.get("SYMBOL", cols.get("TradgS symb", "SYMBOL"))
-        qty_col = cols.get("DELIV_QTY", cols.get("DlvryQty", "DELIV_QTY"))
-        pct_col = cols.get("DELIV_PER", cols.get("DlvryPer", "DELIV_PER"))
-        date_col = cols.get("DATE", cols.get("TradDt", "DATE"))
+        srs_col = cols.get("SERIES", cols.get("SctySrs", cols.get("Scty_Srs", "SERIES")))
+        sym_col = cols.get("SYMBOL", cols.get("TradgS symb", cols.get("TradgS_symb", cols.get("TckrSymb", "SYMBOL"))))
+        qty_col = cols.get("DELIV_QTY", cols.get("DlvryQty", cols.get("Dlvry_Qty", "DELIV_QTY")))
+        pct_col = cols.get("DELIV_PER", cols.get("DlvryPer", cols.get("Dlvry_Per", "DELIV_PER")))
+        date_col = cols.get("DATE", cols.get("TradDt", cols.get("Trad_Dt", cols.get("DATE1", "DATE"))))
         
         filtered = df.filter(pl.col(srs_col).str.strip_chars() == "EQ")
         
         if date_col in filtered.columns:
-            date_expr = pl.col(date_col).str.to_date("%Y-%m-%d")
+            date_sample = str(filtered[date_col][0]).strip()
+            date_fmt = "%d-%b-%Y" if "-" in date_sample and any(c.isalpha() for c in date_sample) else "%Y-%m-%d"
+            date_expr = pl.col(date_col).str.strip_chars().str.to_date(date_fmt)
         else:
             date_val = date_hint or datetime.date(2024, 1, 1)
             date_expr = pl.lit(date_val)
+
+        qty_expr = pl.col(qty_col).cast(pl.Utf8).str.strip_chars().cast(pl.Int64, strict=False).fill_null(0)
+        pct_expr = pl.col(pct_col).cast(pl.Utf8).str.strip_chars().cast(pl.Float64, strict=False).fill_null(0.0)
             
         result = filtered.select([
             date_expr.alias("date"),
             pl.col(sym_col).str.strip_chars().str.to_uppercase().alias("symbol"),
-            pl.col(qty_col).cast(pl.Int64).alias("delivery_qty"),
-            pl.col(pct_col).cast(pl.Float64).alias("delivery_pct"),
+            qty_expr.alias("delivery_qty"),
+            pct_expr.alias("delivery_pct"),
         ])
         return result
 
@@ -132,8 +150,17 @@ def parse_fo_bhavcopy(source: Union[str, io.StringIO]) -> pl.DataFrame:
     
     Standardized schema: [date, symbol, expiry_date, futures_close, futures_oi, futures_change_oi]
     """
-    df = pl.read_csv(source)
-    cols = df.columns
+    df = pl.read_csv(
+        source,
+        schema_overrides={
+            "STRIKE_PR": pl.Float64,
+            "Strike_Pr": pl.Float64,
+            "StrikPric": pl.Float64,
+            "StrkPric": pl.Float64,
+        },
+        infer_schema_length=10000,
+    )
+    cols = {c.strip(): c for c in df.columns}
     
     if "INSTRUMENT" in cols:
         # Legacy F&O schema: INSTRUMENT, SYMBOL, EXPIRY_DT, STRIKE_PR, OPTION_TYP, CLOSE, OPEN_INT, CHG_IN_OI, TIMESTAMP
@@ -154,16 +181,17 @@ def parse_fo_bhavcopy(source: Union[str, io.StringIO]) -> pl.DataFrame:
             pl.col("CHG_IN_OI").cast(pl.Int64).alias("futures_change_oi"),
         ])
     else:
-        # Modern 2024 F&O schema
-        sym_col = "TradgS symb" if "TradgS symb" in cols else "TradgS_symb"
-        date_col = "TradDt" if "TradDt" in cols else "Trad_Dt"
-        exp_col = "XpryDt" if "XpryDt" in cols else "Xpry_Dt"
-        cls_col = "ClsPric" if "ClsPric" in cols else "Close"
-        oi_col = "OpnIntrst" if "OpnIntrst" in cols else "OPEN_INT"
-        chg_oi_col = "ChngInOpnIntrst" if "ChngInOpnIntrst" in cols else "CHG_IN_OI"
-        inst_col = "Instrmnt" if "Instrmnt" in cols else "INSTRUMENT"
+        # Modern 2024+ unified UDR format
+        inst_col = cols.get("FinInstrmTp", cols.get("Instrmnt", "INSTRUMENT"))
+        sym_col = cols.get("TckrSymb", cols.get("TradgS symb", cols.get("TradgS_symb", "SYMBOL")))
+        date_col = cols.get("TradDt", cols.get("Trad_Dt", "DATE"))
+        exp_col = cols.get("XpryDt", cols.get("Xpry_Dt", "EXPIRY_DT"))
+        cls_col = cols.get("ClsPric", cols.get("Close", "CLOSE"))
+        oi_col = cols.get("OpnIntrst", cols.get("OPEN_INT", "OPEN_INT"))
+        chg_oi_col = cols.get("ChngInOpnIntrst", cols.get("CHG_IN_OI", "CHG_IN_OI"))
         
-        filtered = df.filter(pl.col(inst_col).str.strip_chars().is_in(["FUTSTK", "FUTIDX"]))
+        # In modern format: STF = Stock Futures, IDF = Index Futures, FUTSTK, FUTIDX
+        filtered = df.filter(pl.col(inst_col).str.strip_chars().is_in(["STF", "IDF", "FUTSTK", "FUTIDX"]))
         result = filtered.select([
             pl.col(date_col).str.to_date("%Y-%m-%d").alias("date"),
             pl.col(sym_col).str.strip_chars().str.to_uppercase().alias("symbol"),

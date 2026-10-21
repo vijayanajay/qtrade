@@ -34,6 +34,7 @@ def simulate_portfolio_backtest(
     sizing_mode: str = "fixed",
     risk_per_trade_pct: float = 0.01,
     max_position_equity_pct: Optional[float] = None,
+    in_cooloff_regime: Optional[bool] = None,
 ) -> Dict[str, Any]:
     """Allocates capital tranches to candidate signals using fixed or volatility parity sizing.
     
@@ -42,14 +43,15 @@ def simulate_portfolio_backtest(
     - Volatility Parity Sizing: floor(risk_budget / stop_loss_distance) where risk_budget = equity * risk_per_trade_pct.
       Enforces exposure caps (when specified) and zero leverage.
     - Priority tie-breaker: When candidates > available tranches, rank by descending delivery_ratio.
-    - Circuit Breaker: If current equity drawdown > 6.0%, halt all new entries.
+    - Dynamic Risk Protocol: If drawdown > max_drawdown_circuit_breaker, halts during cool-off;
+      resumes under de-leveraged active regime (50% risk per trade) post-cool-off.
     """
     equity = current_equity if current_equity is not None else initial_capital
     cash = available_cash if available_cash is not None else equity
     drawdown = (initial_capital - equity) / initial_capital if initial_capital > 0 else 0.0
 
-    # 1. Circuit breaker check
-    if drawdown > max_drawdown_circuit_breaker:
+    # 1. Circuit breaker / Cool-off check
+    if in_cooloff_regime is True or (in_cooloff_regime is None and drawdown > max_drawdown_circuit_breaker):
         all_candidates = candidate_signals["symbol"].to_list() if len(candidate_signals) > 0 else []
         return {
             "circuit_breaker_active": True,
@@ -58,6 +60,10 @@ def simulate_portfolio_backtest(
             "rejection_reason": f"Circuit breaker active: drawdown exceeds {max_drawdown_circuit_breaker * 100:.1f}%",
             "positions": {},
         }
+
+    # De-leverage risk by 50% if in drawdown recovery regime
+    effective_risk_pct = risk_per_trade_pct * 0.50 if (drawdown > max_drawdown_circuit_breaker and in_cooloff_regime is False) else risk_per_trade_pct
+    effective_tranche_size = tranche_size * 0.50 if (drawdown > max_drawdown_circuit_breaker and in_cooloff_regime is False) else tranche_size
 
     # 2. Sort candidate signals by descending institutional accumulation (delivery_ratio)
     sorted_signals = candidate_signals.sort("delivery_ratio", descending=True)
@@ -75,9 +81,9 @@ def simulate_portfolio_backtest(
 
             if sizing_mode == "volatility_parity":
                 # Volatility parity: equal dollar risk per trade
-                risk_budget = equity * risk_per_trade_pct
+                risk_budget = equity * effective_risk_pct
                 stop_dist = atr14 if atr14 > 0 else (next_open * 0.02)
-                target_shares = int(risk_budget // stop_dist) if stop_dist > 0 else int(tranche_size // buy_fill)
+                target_shares = int(risk_budget // stop_dist) if stop_dist > 0 else int(effective_tranche_size // buy_fill)
 
                 # Cap single position exposure when max_position_equity_pct is specified
                 if max_position_equity_pct is not None:
@@ -94,9 +100,9 @@ def simulate_portfolio_backtest(
                 # Multiplier scales with model confidence: s = min(2.0, max(0.5, 2.0 * meta_prob))
                 meta_prob = float(row.get("meta_prob", 0.50))
                 conviction_mult = min(2.0, max(0.5, 2.0 * meta_prob))
-                risk_budget = equity * risk_per_trade_pct * conviction_mult
+                risk_budget = equity * effective_risk_pct * conviction_mult
                 stop_dist = atr14 if atr14 > 0 else (next_open * 0.02)
-                target_shares = int(risk_budget // stop_dist) if stop_dist > 0 else int(tranche_size // buy_fill)
+                target_shares = int(risk_budget // stop_dist) if stop_dist > 0 else int(effective_tranche_size // buy_fill)
 
                 if max_position_equity_pct is not None:
                     max_position_cost = equity * max_position_equity_pct
@@ -108,7 +114,7 @@ def simulate_portfolio_backtest(
                 shares = min(shares, int(cash // buy_fill))
             else:
                 # Fixed tranche sizing
-                shares = int(tranche_size // buy_fill)
+                shares = int(effective_tranche_size // buy_fill)
                 if available_cash is not None:
                     shares = min(shares, int(cash // buy_fill))
 

@@ -113,32 +113,43 @@ def run_experiment_simulation(
         lower_mult = 1.0
         vertical_days = 5 if vertical_days == 3 else vertical_days
     elif experiment_name in ("baseline_pullback", "meta_pullback"):
-        upper_mult = 2.0 if upper_mult == 2.0 else upper_mult
+        upper_mult = 1.75 if upper_mult == 2.0 else upper_mult
         lower_mult = 1.0
         vertical_days = 5 if vertical_days == 3 else vertical_days
 
-    # Precompute rolling indicators if missing
-    if "ema50" not in df.columns or "sma20" not in df.columns or "rsi3" not in df.columns or "bb_lower20" not in df.columns or "ret_5d_pct" not in df.columns:
-        change = pl.col("close") - pl.col("close").shift(1)
+    # Precompute rolling indicators only if missing
+    new_cols = []
+    if "rsi3" not in df.columns:
+        change = pl.col("close") - pl.col("close").shift(1).over("symbol")
         gain = pl.when(change > 0).then(change).otherwise(0.0)
         loss = pl.when(change < 0).then(-change).otherwise(0.0)
         avg_gain = gain.rolling_mean(window_size=3).over("symbol")
         avg_loss = loss.rolling_mean(window_size=3).over("symbol")
         rs = avg_gain / (avg_loss + 1e-9)
-        rsi3_expr = 100.0 - (100.0 / (1.0 + rs))
+        new_cols.append((100.0 - (100.0 / (1.0 + rs))).alias("rsi3"))
 
+    if "sma20" not in df.columns:
+        new_cols.append(pl.col("close").rolling_mean(window_size=20).over("symbol").alias("sma20"))
+
+    if "bb_lower20" not in df.columns:
         rolling_std20 = pl.col("close").rolling_std(window_size=20).over("symbol")
         rolling_mean20 = pl.col("close").rolling_mean(window_size=20).over("symbol")
-        bb_lower20_expr = rolling_mean20 - (2.0 * rolling_std20)
-        ret_5d_expr = ((pl.col("close") - pl.col("close").shift(5).over("symbol")) / pl.col("close").shift(5).over("symbol") * 100.0)
+        new_cols.append((rolling_mean20 - (2.0 * rolling_std20)).alias("bb_lower20"))
 
-        df = df.sort(["symbol", "date"]).with_columns([
-            rolling_mean20.alias("sma20"),
-            pl.col("close").ewm_mean(span=50).over("symbol").alias("ema50"),
-            bb_lower20_expr.alias("bb_lower20"),
-            rsi3_expr.alias("rsi3"),
-            ret_5d_expr.alias("ret_5d_pct"),
-        ])
+    if "ema50" not in df.columns:
+        new_cols.append(pl.col("close").ewm_mean(span=50).over("symbol").alias("ema50"))
+
+    if "ret_5d_pct" not in df.columns:
+        ret_5d_expr = ((pl.col("close") - pl.col("close").shift(5).over("symbol")) / pl.col("close").shift(5).over("symbol") * 100.0)
+        new_cols.append(ret_5d_expr.alias("ret_5d_pct"))
+
+    if "futures_oi" in df.columns and "futures_change_oi_3d_pct" not in df.columns:
+        oi_prev3 = pl.col("futures_oi").shift(3).over("symbol")
+        oi_3d_pct = pl.when(oi_prev3 > 0).then(((pl.col("futures_oi") - oi_prev3) / oi_prev3) * 100.0).otherwise(0.0)
+        new_cols.append(oi_3d_pct.alias("futures_change_oi_3d_pct"))
+
+    if new_cols:
+        df = df.sort(["symbol", "date"]).with_columns(new_cols)
 
     meta_pullback_model = None
     if experiment_name == "meta_pullback":
@@ -172,6 +183,9 @@ def run_experiment_simulation(
     
     cash = initial_capital
     portfolio_equity = initial_capital
+    peak_equity = initial_capital
+    cooloff_remaining = 0
+    was_in_dd = False
     trade_id = 0
 
     for idx, current_date in enumerate(unique_dates):
@@ -194,31 +208,33 @@ def run_experiment_simulation(
                 # Gap stop handling
                 if h_days >= 2 and open_p < pos["lower_barrier"]:
                     exit_fill = round(open_p * (1.0 - slippage_pct), 2)
-                    outcome = -1
+                    outcome = 1 if pos.get("is_ratcheted") else -1
                     is_gap = True
                 elif high_p >= pos["upper_barrier"] and low_p <= pos["lower_barrier"]:
                     # Pessimistic dual-touch
                     exit_fill = round(pos["lower_barrier"] * (1.0 - slippage_pct), 2)
-                    outcome = -1
+                    outcome = 1 if pos.get("is_ratcheted") else -1
                     is_gap = False
                 elif low_p <= pos["lower_barrier"]:
                     exit_fill = round(pos["lower_barrier"] * (1.0 - slippage_pct), 2)
-                    outcome = -1
+                    outcome = 1 if pos.get("is_ratcheted") else -1
                     is_gap = False
                 elif high_p >= pos["upper_barrier"]:
                     exit_fill = round(pos["upper_barrier"] * (1.0 - slippage_pct), 2)
                     outcome = 1
                     is_gap = False
-                elif experiment_name in ("institutional_pullback", "baseline_pullback", "meta_pullback") and h_days >= 1 and close_p >= pos.get("sma20", float("inf")):
-                    # Early profit exit on mean-reversion back to 20d SMA
-                    exit_fill = round(close_p * (1.0 - slippage_pct), 2)
-                    outcome = 1
-                    is_gap = False
                 elif h_days >= vertical_days:
                     exit_fill = round(close_p * (1.0 - slippage_pct), 2)
-                    outcome = 0
+                    outcome = 1 if close_p > pos["buy_fill_price"] else (0 if pos.get("is_ratcheted") else -1)
                     is_gap = False
                 else:
+                    # Check Breakeven Stop Ratchet for subsequent bars (Sinclair Lens)
+                    ratchet_threshold = pos["buy_fill_price"] + (1.0 * pos["atr14"])
+                    if high_p >= ratchet_threshold:
+                        breakeven_floor = round(pos["buy_fill_price"] * 1.0050, 2)
+                        if breakeven_floor > pos["lower_barrier"]:
+                            pos["lower_barrier"] = breakeven_floor
+                            pos["is_ratcheted"] = True
                     continue  # Still open
 
                 friction = compute_trade_friction(
@@ -261,6 +277,29 @@ def run_experiment_simulation(
             "date": current_date,
             "equity": round(portfolio_equity, 2),
         })
+
+        if portfolio_equity > peak_equity:
+            peak_equity = portfolio_equity
+            cooloff_remaining = 0
+            was_in_dd = False
+
+        current_dd = (peak_equity - portfolio_equity) / peak_equity if peak_equity > 0 else 0.0
+        b_pct = breadth_map.get(current_date, 0.5)
+        if current_dd > 0.06:
+            if not was_in_dd:
+                cooloff_remaining = 15
+                was_in_dd = True
+            elif cooloff_remaining == 0 and b_pct < 0.50:
+                cooloff_remaining = 1
+        else:
+            was_in_dd = False
+            cooloff_remaining = 0
+
+        if cooloff_remaining > 0:
+            cooloff_remaining -= 1
+            in_cooloff = True
+        else:
+            in_cooloff = False
 
         # C. Generate & filter new candidate signals
         available_tranches = num_tranches - len(active_positions)
@@ -358,6 +397,8 @@ def run_experiment_simulation(
                         sizing_mode=sizing_mode,
                         risk_per_trade_pct=risk_per_trade_pct,
                         max_position_equity_pct=max_position_equity_pct,
+                        max_drawdown_circuit_breaker=0.06,
+                        in_cooloff_regime=in_cooloff,
                     )
 
                     sma20_map = {row["symbol"]: row.get("sma20") for row in valid_candidate_rows}
