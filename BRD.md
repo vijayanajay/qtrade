@@ -230,6 +230,7 @@ $$\text{WIN} \iff \Delta \text{Calmar Ratio} \ge +20\% \quad \text{AND} \quad \t
 | **Index Futures Rule** | **Max 1 lot NIFTY** | Margin $\approx ₹1.3\text{L}$; only permitted when cash equity exposure is $< 50\%$. |
 | **Portfolio Stop Cutoff** | **Pause trading if account drawdown exceeds 6% (₹30,000)** | Circuit breaker to review model regime drift. |
 | **Idle Cash Policy** | **Strictly 0.0% Uninvested Cash (Zero Sweep Invariant)** | Moving unallocated cash to external yield vehicles (Liquid funds, TREPS, LiquidBees, overnight cash parking) is strictly PROHIBITED in system design, specifications, and code. All returns must originate 100% from genuine trading alpha. |
+| **Data Integrity Policy** | **Strictly 100% Real Exchange Bhavcopy (No Synthetic Data)** | Generating or using synthetic price series (such as geometric Brownian motion with injected setups) to claim strategy performance, win rates, CAGR, or Sharpe ratios is strictly and permanently PROHIBITED. All baselines, tournaments, and scorecards must strictly execute against actual parsed NSE Bhavcopy archives in `data/parquet/fo_daily_bars/`. |
 
 ---
 
