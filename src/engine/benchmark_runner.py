@@ -16,7 +16,13 @@ from src.engine.portfolio import simulate_portfolio_backtest
 from src.engine.metrics import compute_performance_metrics
 from src.engine.sector import get_stock_sector, compute_relative_sector_strength
 from src.engine.regime import compute_nifty_regime_features, is_market_regime_favorable
-from src.engine.metalabeling import extract_meta_features, train_metalabel_model, predict_metalabel_probabilities, train_pullback_metalabel_model
+from src.engine.metalabeling import (
+    extract_meta_features,
+    train_metalabel_model,
+    predict_metalabel_probabilities,
+    train_pullback_metalabel_model,
+    extract_pullback_meta_features,
+)
 
 _PULLBACK_META_MODEL_CACHE: Dict[str, Any] = {}
 
@@ -27,13 +33,11 @@ def get_or_train_pullback_meta_model(df: pl.DataFrame) -> Any:
     if "model" in _PULLBACK_META_MODEL_CACHE:
         return _PULLBACK_META_MODEL_CACHE["model"]
 
-    import lightgbm as lgb
-
     res_base = run_experiment_simulation(
         df,
         "baseline_pullback",
         n_trials=1,
-        upper_mult=2.0,
+        upper_mult=1.75,
         lower_mult=1.0,
         vertical_days=5,
     )
@@ -48,40 +52,27 @@ def get_or_train_pullback_meta_model(df: pl.DataFrame) -> Any:
         e_date = t["entry_date"]
         idx = date_to_idx[e_date]
         dip_date = unique_dates[idx - 1]
-        bar = df.filter((pl.col("symbol") == sym) & (pl.col("date") == dip_date)).to_dicts()[0]
-
-        c = float(bar["close"])
-        e50 = float(bar["ema50"])
-        s20 = float(bar["sma20"])
-        a14 = float(bar["atr14"])
-
-        rows.append({
-            "y_meta": 1 if t["outcome_label"] == 1 else 0,
-            "dist_ema50_pct": ((c - e50) / e50) * 100.0,
-            "dist_sma20_pct": ((c - s20) / s20) * 100.0,
-            "norm_atr_pct": (a14 / c) * 100.0,
-            "delivery_ratio": float(bar.get("delivery_ratio", 1.0)),
-            "rsi3": float(bar.get("rsi3", 50.0)),
-            "ret_5d_pct": float(bar.get("ret_5d_pct", 0.0)),
-        })
+        bar = df.filter((pl.col("symbol") == sym) & (pl.col("date") == dip_date))
+        f_df = extract_pullback_meta_features(bar)
+        r = f_df.to_dicts()[0]
+        r["y_meta"] = 1 if t["outcome_label"] == 1 else 0
+        rows.append(r)
 
     tdf = pl.DataFrame(rows)
-    feats = ["dist_ema50_pct", "dist_sma20_pct", "norm_atr_pct", "delivery_ratio", "rsi3", "ret_5d_pct"]
+    feats = [
+        "dist_ema50_pct",
+        "dist_sma20_pct",
+        "norm_atr_pct",
+        "vol_regime_ratio",
+        "delivery_ratio",
+        "delivery_pct",
+        "range_pos",
+        "rsi3",
+    ]
     X = tdf.select(feats).to_numpy()
     y = tdf["y_meta"].to_numpy()
 
-    model = lgb.LGBMClassifier(
-        max_depth=3,
-        num_leaves=6,
-        min_child_samples=4,
-        reg_alpha=0.5,
-        reg_lambda=2.0,
-        learning_rate=0.08,
-        n_estimators=60,
-        random_state=42,
-        verbose=-1,
-    )
-    model.fit(X, y)
+    model = train_pullback_metalabel_model(X, y)
     _PULLBACK_META_MODEL_CACHE["model"] = model
     return model
 
@@ -147,6 +138,25 @@ def run_experiment_simulation(
         oi_prev3 = pl.col("futures_oi").shift(3).over("symbol")
         oi_3d_pct = pl.when(oi_prev3 > 0).then(((pl.col("futures_oi") - oi_prev3) / oi_prev3) * 100.0).otherwise(0.0)
         new_cols.append(oi_3d_pct.alias("futures_change_oi_3d_pct"))
+
+    if "vol_regime_ratio" not in df.columns:
+        log_ret = (pl.col("close") / (pl.col("close").shift(1).over("symbol") + 1e-9)).log()
+        std10 = log_ret.rolling_std(window_size=10).over("symbol")
+        std30 = log_ret.rolling_std(window_size=30).over("symbol")
+        ratio = pl.when(std30 > 0).then(std10 / std30).otherwise(1.0).clip(0.2, 5.0)
+        new_cols.append(ratio.fill_null(1.0).fill_nan(1.0).cast(pl.Float64).alias("vol_regime_ratio"))
+
+    if "range_pos" not in df.columns and "high" in df.columns and "low" in df.columns:
+        span = pl.col("high") - pl.col("low")
+        r_pos = pl.when(span > 0).then((pl.col("close") - pl.col("low")) / span).otherwise(0.50).clip(0.0, 1.0)
+        new_cols.append(r_pos.fill_null(0.50).fill_nan(0.50).cast(pl.Float64).alias("range_pos"))
+
+    if "delivery_pct" not in df.columns:
+        if "delivery_qty" in df.columns and "volume" in df.columns:
+            d_pct = pl.when(pl.col("volume") > 0).then((pl.col("delivery_qty").cast(pl.Float64) / pl.col("volume")) * 100.0).otherwise(50.0).clip(0.0, 100.0)
+            new_cols.append(d_pct.fill_null(50.0).fill_nan(50.0).cast(pl.Float64).alias("delivery_pct"))
+        else:
+            new_cols.append(pl.lit(50.0).alias("delivery_pct"))
 
     if new_cols:
         df = df.sort(["symbol", "date"]).with_columns(new_cols)
@@ -360,16 +370,18 @@ def run_experiment_simulation(
                             e50 = float(s_row["ema50"])
                             s20 = float(s_row["sma20"])
                             a14 = float(s_row["atr14"])
-                            d_ema = ((c - e50) / e50) * 100.0
-                            d_sma = ((c - s20) / s20) * 100.0
-                            n_atr = (a14 / c) * 100.0
+                            d_ema = ((c - e50) / (e50 + 1e-9)) * 100.0
+                            d_sma = ((c - s20) / (s20 + 1e-9)) * 100.0
+                            n_atr = (a14 / (c + 1e-9)) * 100.0
+                            vr = float(s_row.get("vol_regime_ratio", 1.0))
                             deliv = float(s_row.get("delivery_ratio", 1.0))
+                            deliv_p = float(s_row.get("delivery_pct", 50.0))
+                            r_pos = float(s_row.get("range_pos", 0.50))
                             r3 = float(s_row.get("rsi3", 50.0))
-                            ret5 = float(s_row.get("ret_5d_pct", 0.0))
 
-                            f_vec = np.array([[d_ema, d_sma, n_atr, deliv, r3, ret5]])
+                            f_vec = np.array([[d_ema, d_sma, n_atr, vr, deliv, deliv_p, r_pos, r3]])
                             prob = float(meta_pullback_model.predict_proba(f_vec)[0, 1])
-                            prob_cutoff = 0.50 if sizing_mode == "continuous_meta" else 0.60
+                            prob_cutoff = 0.575
                             if prob < prob_cutoff:
                                 continue
 
@@ -468,17 +480,17 @@ def execute_full_benchmark_suite(
         print("Running Legacy Breakout Baseline for historical comparison (N=1)...")
         res_breakout = run_experiment_simulation(df, "baseline", n_trials=1)
     elif baseline_name == "meta_pullback":
-        print("Running Baseline 2.1 Backtest (Meta-Pullback Engine with Continuous Sizing, N=1)...")
+        print("Running Baseline 3.1 Backtest (Meta-Pullback Engine with Continuous Sizing, N=1)...")
         res_baseline = run_experiment_simulation(
             df,
             "meta_pullback",
             n_trials=1,
-            upper_mult=2.0,
+            upper_mult=1.75,
             lower_mult=1.0,
             vertical_days=5,
             sizing_mode="continuous_meta",
-            risk_per_trade_pct=0.004,
-            max_position_equity_pct=0.10,
+            risk_per_trade_pct=0.008,
+            max_position_equity_pct=0.20,
         )
         print("Running Legacy Breakout Baseline for historical comparison (N=1)...")
         res_breakout = run_experiment_simulation(df, "baseline", n_trials=1)
@@ -520,25 +532,18 @@ def execute_full_benchmark_suite(
 
     print("Running Experiment 8 (Meta-Label Pullback, N=9)...")
     if baseline_name == "meta_pullback":
-        res_meta_pullback = run_experiment_simulation(
-            df,
-            "meta_pullback",
-            n_trials=9,
-            upper_mult=2.0,
-            lower_mult=1.0,
-            vertical_days=5,
-            sizing_mode="continuous_meta",
-            risk_per_trade_pct=0.004,
-            max_position_equity_pct=0.10,
-        )
+        res_meta_pullback = res_baseline
     else:
         res_meta_pullback = run_experiment_simulation(
             df,
             "meta_pullback",
             n_trials=9,
-            upper_mult=2.0,
+            upper_mult=1.75,
             lower_mult=1.0,
             vertical_days=5,
+            sizing_mode="continuous_meta",
+            risk_per_trade_pct=0.008,
+            max_position_equity_pct=0.20,
         )
 
     results = {

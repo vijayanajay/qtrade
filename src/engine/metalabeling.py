@@ -111,26 +111,25 @@ def extract_meta_features(df: pl.DataFrame) -> pl.DataFrame:
 
 
 def extract_pullback_meta_features(df: pl.DataFrame) -> pl.DataFrame:
-    """Extracts 5 stationary, scale-invariant pullback market context features.
+    """Extracts 8 stationary, scale-invariant pullback market context features.
     
-    In accordance with Dr. Ernest P. Chan:
+    In accordance with Dr. Ernest P. Chan & Euan Sinclair:
     - Features are dimensionless ratios and percentage offsets.
     - Zero raw rupee price levels are passed to the ML model.
     - Strict anti-lookahead invariance on Day T close.
+    - Complete fill_null / fill_nan safety for initial indicator warm-up bars.
     """
     exprs = []
     cols = df.columns
-    if "date" in cols:
-        exprs.append(pl.col("date"))
-    if "symbol" in cols:
-        exprs.append(pl.col("symbol"))
 
     # 1. Distance to 50 EMA %: (Close - EMA50) / EMA50 * 100
     if "dist_ema50_pct" in cols:
-        exprs.append(pl.col("dist_ema50_pct").cast(pl.Float64).alias("dist_ema50_pct"))
+        exprs.append(pl.col("dist_ema50_pct").fill_null(0.0).fill_nan(0.0).cast(pl.Float64).alias("dist_ema50_pct"))
     elif "close" in cols and "ema50" in cols:
         exprs.append(
-            (((pl.col("close") - pl.col("ema50")) / pl.col("ema50")) * 100.0)
+            (((pl.col("close") - pl.col("ema50")) / (pl.col("ema50") + 1e-9)) * 100.0)
+            .fill_null(0.0)
+            .fill_nan(0.0)
             .cast(pl.Float64)
             .alias("dist_ema50_pct")
         )
@@ -139,10 +138,12 @@ def extract_pullback_meta_features(df: pl.DataFrame) -> pl.DataFrame:
 
     # 2. Distance to 20 SMA %: (Close - SMA20) / SMA20 * 100
     if "dist_sma20_pct" in cols:
-        exprs.append(pl.col("dist_sma20_pct").cast(pl.Float64).alias("dist_sma20_pct"))
+        exprs.append(pl.col("dist_sma20_pct").fill_null(0.0).fill_nan(0.0).cast(pl.Float64).alias("dist_sma20_pct"))
     elif "close" in cols and "sma20" in cols:
         exprs.append(
-            (((pl.col("close") - pl.col("sma20")) / pl.col("sma20")) * 100.0)
+            (((pl.col("close") - pl.col("sma20")) / (pl.col("sma20") + 1e-9)) * 100.0)
+            .fill_null(0.0)
+            .fill_nan(0.0)
             .cast(pl.Float64)
             .alias("dist_sma20_pct")
         )
@@ -151,31 +152,84 @@ def extract_pullback_meta_features(df: pl.DataFrame) -> pl.DataFrame:
 
     # 3. Normalized ATR %: (ATR14 / Close) * 100
     if "norm_atr_pct" in cols:
-        exprs.append(pl.col("norm_atr_pct").cast(pl.Float64).alias("norm_atr_pct"))
+        exprs.append(pl.col("norm_atr_pct").fill_null(2.0).fill_nan(2.0).cast(pl.Float64).alias("norm_atr_pct"))
     elif "close" in cols and "atr14" in cols:
         exprs.append(
-            (((pl.col("atr14")) / pl.col("close")) * 100.0)
+            (((pl.col("atr14")) / (pl.col("close") + 1e-9)) * 100.0)
+            .fill_null(2.0)
+            .fill_nan(2.0)
             .cast(pl.Float64)
             .alias("norm_atr_pct")
         )
     else:
         exprs.append(pl.lit(2.0).alias("norm_atr_pct"))
 
-    # 4. Delivery Ratio: delivery_qty / delivery_sma20
+    # 4. Volatility Regime Ratio: HV10 / HV30
+    if "vol_regime_ratio" in cols:
+        exprs.append(pl.col("vol_regime_ratio").fill_null(1.0).fill_nan(1.0).cast(pl.Float64).alias("vol_regime_ratio"))
+    elif "close" in cols:
+        over_expr = pl.col("close").shift(1).over("symbol") if "symbol" in cols else pl.col("close").shift(1)
+        log_ret = (pl.col("close") / (over_expr + 1e-9)).log()
+        std10 = log_ret.rolling_std(window_size=10).over("symbol") if "symbol" in cols else log_ret.rolling_std(window_size=10)
+        std30 = log_ret.rolling_std(window_size=30).over("symbol") if "symbol" in cols else log_ret.rolling_std(window_size=30)
+        ratio = pl.when(std30 > 0).then(std10 / std30).otherwise(1.0).clip(0.2, 5.0)
+        exprs.append(ratio.fill_null(1.0).fill_nan(1.0).cast(pl.Float64).alias("vol_regime_ratio"))
+    else:
+        exprs.append(pl.lit(1.0).alias("vol_regime_ratio"))
+
+    # 5. Delivery Ratio: delivery_qty / delivery_sma20
     if "delivery_ratio" in cols:
-        exprs.append(pl.col("delivery_ratio").cast(pl.Float64).alias("delivery_ratio"))
+        exprs.append(pl.col("delivery_ratio").fill_null(1.0).fill_nan(1.0).clip(0.1, 10.0).cast(pl.Float64).alias("delivery_ratio"))
     elif "delivery_qty" in cols and "delivery_sma20" in cols:
         exprs.append(
-            (pl.col("delivery_qty").cast(pl.Float64) / pl.col("delivery_sma20"))
+            (pl.col("delivery_qty").cast(pl.Float64) / (pl.col("delivery_sma20") + 1e-9))
+            .fill_null(1.0)
+            .fill_nan(1.0)
+            .clip(0.1, 10.0)
             .cast(pl.Float64)
             .alias("delivery_ratio")
         )
     else:
         exprs.append(pl.lit(1.0).alias("delivery_ratio"))
 
-    # 5. 3-Day RSI on dip day
+    # 6. Delivery %: (delivery_qty / volume) * 100
+    if "delivery_pct" in cols:
+        exprs.append(pl.col("delivery_pct").fill_null(50.0).fill_nan(50.0).clip(0.0, 100.0).cast(pl.Float64).alias("delivery_pct"))
+    elif "delivery_qty" in cols and "volume" in cols:
+        exprs.append(
+            pl.when(pl.col("volume") > 0)
+            .then((pl.col("delivery_qty").cast(pl.Float64) / pl.col("volume")) * 100.0)
+            .otherwise(50.0)
+            .fill_null(50.0)
+            .fill_nan(50.0)
+            .clip(0.0, 100.0)
+            .cast(pl.Float64)
+            .alias("delivery_pct")
+        )
+    else:
+        exprs.append(pl.lit(50.0).alias("delivery_pct"))
+
+    # 7. Range Position: (close - low) / (high - low)
+    if "range_pos" in cols:
+        exprs.append(pl.col("range_pos").fill_null(0.50).fill_nan(0.50).clip(0.0, 1.0).cast(pl.Float64).alias("range_pos"))
+    elif "close" in cols and "high" in cols and "low" in cols:
+        span = pl.col("high") - pl.col("low")
+        exprs.append(
+            pl.when(span > 0)
+            .then((pl.col("close") - pl.col("low")) / span)
+            .otherwise(0.50)
+            .fill_null(0.50)
+            .fill_nan(0.50)
+            .clip(0.0, 1.0)
+            .cast(pl.Float64)
+            .alias("range_pos")
+        )
+    else:
+        exprs.append(pl.lit(0.50).alias("range_pos"))
+
+    # 8. 3-Day RSI on dip day
     if "rsi3" in cols:
-        exprs.append(pl.col("rsi3").cast(pl.Float64).alias("rsi3"))
+        exprs.append(pl.col("rsi3").fill_null(50.0).fill_nan(50.0).clip(0.0, 100.0).cast(pl.Float64).alias("rsi3"))
     else:
         exprs.append(pl.lit(50.0).alias("rsi3"))
 
