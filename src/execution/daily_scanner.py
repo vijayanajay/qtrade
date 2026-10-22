@@ -137,6 +137,8 @@ def run_daily_conviction_scan(
     latest_df = df.filter(pl.col("date") == latest_date)
 
     tier1: List[Dict[str, Any]] = []
+    tier1a: List[Dict[str, Any]] = []
+    tier1b: List[Dict[str, Any]] = []
     tier2: List[Dict[str, Any]] = []
     tier3: List[Dict[str, Any]] = []
     tier4: List[Dict[str, Any]] = []
@@ -177,15 +179,15 @@ def run_daily_conviction_scan(
             f_vec = np.array([[d_ema50, d_sma20, n_atr, v_reg, deliv_q, deliv_p, r_pos, r3, r_rs, n_dist]])
             prob = float(meta_model.predict_proba(f_vec)[0, 1])
 
-            if prob >= 0.540:
-                # Tier 1: Actionable Buy (Baseline 4.0 Hurdle)
+            if prob >= 0.510:
+                # Tier 1A: Sleeve A Swing Pullback Core
                 m = compute_afml_bet_size(prob)
-                base_risk = 0.015
+                base_risk = 0.016
                 risk_budget = portfolio_equity * base_risk * (1.0 + m)
-                shares = int(risk_budget // (1.0 * atr14_val)) if atr14_val > 0 else 1
+                shares = int(risk_budget // (1.00 * atr14_val)) if atr14_val > 0 else 1
 
-                # Cap single position at 50% equity
-                max_cost = portfolio_equity * 0.50
+                # Cap single position at 36.5% equity (Sleeve A)
+                max_cost = portfolio_equity * 0.365
                 if shares * close_p > max_cost:
                     shares = int(max_cost // close_p)
 
@@ -193,9 +195,10 @@ def run_daily_conviction_scan(
                     target_p = round(close_p + (2.50 * atr14_val), 2)
                     stop_p = round(close_p - (1.00 * atr14_val), 2)
 
-                    tier1.append({
+                    item = {
                         "symbol": sym,
-                        "tier": "TIER_1_ACTIONABLE_BUY",
+                        "sleeve": "sleeve_a_swing",
+                        "tier": "TIER_1A_SLEEVE_A_SWING",
                         "meta_prob": round(prob, 4),
                         "entry_price": close_p,
                         "shares": shares,
@@ -206,19 +209,53 @@ def run_daily_conviction_scan(
                         "risk_budget": round(risk_budget, 2),
                         "expected_holding_days": 6,
                         "gtt_guidance": f"Place GTT/SL order at Rs.{stop_p} immediately upon entry.",
-                    })
+                    }
+                    tier1a.append(item)
+                    tier1.append(item)
                     continue
                 else:
-                    # Single share exceeds 50% equity cap (e.g. Rs.2.5L)
                     tier4.append({
                         "symbol": sym,
                         "tier": "TIER_4_DORMANT",
                         "close": close_p,
                         "dist_ema20_pct": round(dist_ema20, 2),
-                        "status_note": f"Setup qualified (prob={round(prob, 4)}), but single share price Rs.{close_p} exceeds 50% equity cap.",
+                        "status_note": f"Setup qualified (prob={round(prob, 4)}), but single share price Rs.{close_p} exceeds equity cap.",
                     })
                     continue
-            elif 0.520 <= prob < 0.540:
+            elif 0.495 <= prob < 0.510:
+                # Tier 1B: Sleeve B Tactical Quick Exit
+                base_risk = 0.009
+                risk_budget = portfolio_equity * base_risk
+                shares = int(risk_budget // (0.80 * atr14_val)) if atr14_val > 0 else 1
+
+                # Cap single position at 20% equity (Sleeve B)
+                max_cost = portfolio_equity * 0.20
+                if shares * close_p > max_cost:
+                    shares = int(max_cost // close_p)
+
+                if shares > 0:
+                    target_p = round(close_p + (1.75 * atr14_val), 2)
+                    stop_p = round(close_p - (0.80 * atr14_val), 2)
+
+                    item = {
+                        "symbol": sym,
+                        "sleeve": "sleeve_b_tactical",
+                        "tier": "TIER_1B_SLEEVE_B_TACTICAL",
+                        "meta_prob": round(prob, 4),
+                        "entry_price": close_p,
+                        "shares": shares,
+                        "invested_amount": round(shares * close_p, 2),
+                        "atr14": round(atr14_val, 2),
+                        "target_price": target_p,
+                        "initial_stop_price": stop_p,
+                        "risk_budget": round(risk_budget, 2),
+                        "expected_holding_days": 3,
+                        "gtt_guidance": f"Place GTT/SL order at Rs.{stop_p} immediately upon entry.",
+                    }
+                    tier1b.append(item)
+                    tier1.append(item)
+                    continue
+            elif 0.480 <= prob < 0.495:
                 # Tier 2: Conviction Radar Near-Miss
                 tier2.append({
                     "symbol": sym,
@@ -226,7 +263,7 @@ def run_daily_conviction_scan(
                     "meta_prob": round(prob, 4),
                     "entry_price": close_p,
                     "atr14": round(atr14_val, 2),
-                    "status_note": "Qualified as near-miss setup (0.520 <= prob < 0.540), monitoring for breakout confirmation.",
+                    "status_note": "Qualified as near-miss setup (0.480 <= prob < 0.495), monitoring for breakout confirmation.",
                 })
                 continue
 
@@ -259,12 +296,16 @@ def run_daily_conviction_scan(
 
     # Sort actionable buys by conviction descending
     tier1.sort(key=lambda x: x["meta_prob"], reverse=True)
+    tier1a.sort(key=lambda x: x["meta_prob"], reverse=True)
+    tier1b.sort(key=lambda x: x["meta_prob"], reverse=True)
     tier2.sort(key=lambda x: x["meta_prob"], reverse=True)
 
     scan_result = {
         "scan_date": str(latest_date),
         "total_universe_scanned": len(latest_df),
         "tier1_actionable_buys": tier1,
+        "tier1a_sleeve_a_swing": tier1a,
+        "tier1b_sleeve_b_tactical": tier1b,
         "tier2_conviction_radar": tier2,
         "tier3_coiling_watchlist": tier3,
         "tier4_dormant": tier4,
@@ -349,8 +390,8 @@ def main():
         return
 
     print("=" * 70)
-    print("  QTRADE BASELINE 4.0 DAILY PAPER-TRADING SCANNER & CONVICTION RADAR")
-    print("  NIFTY 50 Liquid F&O Universe | 3 Tranches @ 50% Cap | SEBI Safe Harbor")
+    print("  QTRADE BASELINE 5.0 DUAL-SLEEVE MULTI-HORIZON SCANNER & COCKPIT")
+    print("  NIFTY 50 Liquid F&O Universe | Sleeve A (6d Swing) + Sleeve B (3d Quick)")
     print("=" * 70)
 
     # 2. Load latest ground-truth daily market bars (official NSE Bhavcopy)
@@ -363,7 +404,7 @@ def main():
     print(f"[2/4] Paper Portfolio Loaded: Equity = Rs.{ledger.total_equity:,.2f} | Cash = Rs.{ledger.cash:,.2f} | Open Positions = {len(ledger.open_positions)}/3")
 
     # 4. Run Conviction Scan
-    print(f"[3/4] Evaluating NIFTY 50 Liquid F&O Stocks against Baseline 4.0 LightGBM Meta-Model (0.540 Hurdle)...")
+    print(f"[3/4] Evaluating NIFTY 50 Stocks against Baseline 5.0 Dual-Sleeve Multi-Horizon Engine...")
     scan_result = run_daily_conviction_scan(df, portfolio_equity=ledger.total_equity)
 
     # 5. Export Dashboard Contracts (JSON + Preloaded JS)
@@ -388,23 +429,34 @@ def main():
             return
 
     # 7. Display Formatted Radar Output
-    t1 = scan_result["tier1_actionable_buys"]
+    t1a = scan_result.get("tier1a_sleeve_a_swing", [])
+    t1b = scan_result.get("tier1b_sleeve_b_tactical", [])
     t2 = scan_result["tier2_conviction_radar"]
     t3 = scan_result["tier3_coiling_watchlist"]
     t4 = scan_result["tier4_dormant"]
 
     print("\n" + "=" * 70)
-    print(f"  TIER 1: ACTIONABLE BUYS (Baseline 4.0 Hurdle P >= 0.540) - Count: {len(t1)}")
+    print(f"  TIER 1A: SLEEVE A SWING PULLBACK CORE (P >= 0.510, 6d Horizon) - Count: {len(t1a)}")
     print("=" * 70)
-    if not t1:
-        print("  No setups triggered today at the 0.540 conviction hurdle. Capital stays 100% safe in cash.")
-    for item in t1:
+    if not t1a:
+        print("  No Tier 1A swing setups triggered today. Sizing capacity stays protected.")
+    for item in t1a:
         print(f"  * {item['symbol']}: Conviction {item['meta_prob']:.4f} | Entry ~Rs.{item['entry_price']} | Shares: {item['shares']} (Rs.{item['invested_amount']:,.2f})")
-        print(f"    Target: Rs.{item['target_price']} (+2.50 ATR) | Initial Stop: Rs.{item['initial_stop_price']} (-1.0 ATR)")
+        print(f"    Target: Rs.{item['target_price']} (+2.50 ATR) | Initial Stop: Rs.{item['initial_stop_price']} (-1.0 ATR) | 6-Day Horizon")
+        print(f"    GTT Guidance: {item['gtt_guidance']}")
+
+    print("\n" + "=" * 70)
+    print(f"  TIER 1B: SLEEVE B TACTICAL QUICK EXIT (0.495 <= P < 0.510, 3d Horizon) - Count: {len(t1b)}")
+    print("=" * 70)
+    if not t1b:
+        print("  No Tier 1B tactical setups triggered today.")
+    for item in t1b:
+        print(f"  * {item['symbol']}: Conviction {item['meta_prob']:.4f} | Entry ~Rs.{item['entry_price']} | Shares: {item['shares']} (Rs.{item['invested_amount']:,.2f})")
+        print(f"    Target: Rs.{item['target_price']} (+1.75 ATR) | Initial Stop: Rs.{item['initial_stop_price']} (-0.80 ATR) | 3-Day Horizon")
         print(f"    GTT Guidance: {item['gtt_guidance']}")
 
     print("\n" + "-" * 70)
-    print(f"  TIER 2: CONVICTION RADAR (Near-Miss 0.520 <= P < 0.540) - Count: {len(t2)}")
+    print(f"  TIER 2: CONVICTION RADAR (Near-Miss 0.480 <= P < 0.495) - Count: {len(t2)}")
     print("-" * 70)
     if not t2:
         print("  None.")
@@ -422,7 +474,8 @@ def main():
     print("\n" + "-" * 70)
     print(f"  TIER 4: DORMANT / INELIGIBLE - Count: {len(t4)} stocks")
     print("-" * 70)
-    print(f"  Partition Check: {len(t1)} + {len(t2)} + {len(t3)} + {len(t4)} = {len(t1)+len(t2)+len(t3)+len(t4)} universe stocks evaluated.")
+    total_eval = len(t1a) + len(t1b) + len(t2) + len(t3) + len(t4)
+    print(f"  Partition Check: {total_eval} universe stocks evaluated.")
     print("=" * 70)
     print("  Offline Paper Cockpit: double-click file:///D:/Code/qtrade/data/static/papertrade.html")
     print("  Historical Research:   double-click file:///D:/Code/qtrade/data/static/index.html")

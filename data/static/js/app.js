@@ -18,12 +18,19 @@ async function initDashboard() {
   let equityData = null;
 
   // 1. Check if preloaded static data is available (for direct file:/// protocol inspection)
-  if (typeof window !== "undefined" && window.__QTRADE_STATIC_DATA__) {
-    const preloaded = window.__QTRADE_STATIC_DATA__;
-    baselineData = preloaded.baseline;
-    scorecardData = preloaded.scorecard;
-    tradesData = preloaded.trades;
-    equityData = preloaded.equity;
+  if (typeof window !== "undefined") {
+    if (window.__QTRADE_STATIC_DATA__) {
+      const preloaded = window.__QTRADE_STATIC_DATA__;
+      baselineData = preloaded.baseline;
+      scorecardData = preloaded.scorecard;
+      tradesData = preloaded.trades;
+      equityData = preloaded.equity;
+    } else if (window.PRELOADED_EXPERIMENTS) {
+      baselineData = { metrics: window.PRELOADED_EXPERIMENTS.baseline };
+      scorecardData = window.PRELOADED_EXPERIMENTS;
+      tradesData = { trades: window.PRELOADED_TRADES || [] };
+      equityData = { equity_points: window.PRELOADED_EQUITY || [] };
+    }
   }
 
   // 2. If served over HTTP/HTTPS, or if preloaded data not found, fetch frozen JSON contracts
@@ -50,8 +57,8 @@ async function initDashboard() {
   }
 
   try {
-    globalTrades = tradesData.trades || [];
-    globalEquity = equityData.equity_points || [];
+    globalTrades = tradesData.trades || (Array.isArray(tradesData) ? tradesData : []);
+    globalEquity = equityData.equity_points || (Array.isArray(equityData) ? equityData : []);
 
     renderMetricCards(baselineData.metrics || baselineData);
     renderScorecardTable(scorecardData.experiments || scorecardData);
