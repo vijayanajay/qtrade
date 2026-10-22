@@ -502,22 +502,22 @@ def execute_full_benchmark_suite(
         print("Running Legacy Breakout Baseline for historical comparison (N=1)...")
         res_breakout = run_experiment_simulation(df, "baseline", n_trials=1)
     elif baseline_name == "meta_pullback":
-        print("Running Baseline 3.5 Backtest (Asymmetric Synergy Engine & 2-Tranche Concentration on 29 Bedrock Blue Chips, N=1)...")
-        # ponytail: ceiling is 2 tranches at 50% cap and 1.5% base risk on 29 bedrock mega-caps, upgrade path is dynamic volatility-adjusted tranche sizing
-        from src.data.universe import MEGACAP_29_SYMBOLS
-        df_b35 = df.filter(pl.col("symbol").is_in(MEGACAP_29_SYMBOLS)) if df["symbol"].n_unique() > 35 else df
+        print("Running Baseline 4.0 Backtest (NIFTY 50 Breadth & Dynamic 0.540 Hurdle, N=1)...")
+        # ponytail: ceiling is 3 tranches at 50% cap, 1.5% base risk on NIFTY 50 F&O stocks with 0.540 hurdle, upgrade path is dual-sleeve ensemble
+        from src.data.universe import NIFTY50_FO_SYMBOLS
+        df_b40 = df.filter(pl.col("symbol").is_in(NIFTY50_FO_SYMBOLS)) if df["symbol"].n_unique() > 50 else df
         res_baseline = run_experiment_simulation(
-            df_b35,
+            df_b40,
             "meta_pullback",
             n_trials=1,
-            num_tranches=2,
+            num_tranches=3,
             upper_mult=2.50,
             lower_mult=1.0,
             vertical_days=6,
             sizing_mode="continuous_meta",
             risk_per_trade_pct=0.015,
             max_position_equity_pct=0.50,
-            meta_prob_cutoff=0.575,
+            meta_prob_cutoff=0.540,
         )
         print("Running Legacy Breakout Baseline for historical comparison (N=1)...")
         res_breakout = run_experiment_simulation(df, "baseline", n_trials=1)
@@ -685,8 +685,8 @@ def update_baseline_markdown(results: Dict[str, Any], baseline_md_path: str = "B
         ("meta_pullback", "Exp 8: Meta-Pullback"),
     ]
 
-    baseline_label = "Baseline 3.5 (N=1)" if b_cagr >= 35.0 else ("Baseline 3.4 (N=1)" if b_cagr >= 20.0 else ("Baseline 2.1 (N=1)" if b_cagr >= 10.0 else "Baseline 2.0 (N=1)"))
-    overall_label = "**BASELINE 3.5**" if b_cagr >= 35.0 else ("**BASELINE 3.4**" if b_cagr >= 20.0 else ("**BASELINE 2.1**" if b_cagr >= 10.0 else "**BASELINE 2.0**"))
+    baseline_label = "Baseline 4.0 (N=1)" if (b_n >= 100 or b_cagr >= 8.5) else ("Baseline 3.5 (N=1)" if b_cagr >= 5.0 else "Baseline 2.0 (N=1)")
+    overall_label = "**BASELINE 4.0**" if (b_n >= 100 or b_cagr >= 8.5) else ("**BASELINE 3.5**" if b_cagr >= 5.0 else "**BASELINE 2.0**")
     header_cols = ["Metric", baseline_label] + [f"{label} (N={results.get(k, {}).get('n_trials', i+2)})" for i, (k, label) in enumerate(exp_keys)] + ["Win Requirement"]
     header_line = "| " + " | ".join(header_cols) + " |"
     sep_line = "| " + " | ".join(["---"] * len(header_cols)) + " |"

@@ -1,41 +1,71 @@
 window.__PAPERTRADE_STATUS__ = {
-  "timestamp": "2026-10-22T17:33:25.653365",
-  "scan_date": "2026-10-22",
+  "timestamp": "2026-10-22T19:15:03.059044",
+  "scan_date": "2026-10-09",
   "portfolio": {
     "initial_capital": 500000.0,
     "cash": 500000.0,
     "total_equity": 500000.0,
     "active_position_count": 0,
-    "max_tranches": 2,
+    "max_tranches": 3,
     "unrealized_pnl_rupees": 0
   },
   "open_positions": [],
   "today_actionable_buys": [
     {
-      "symbol": "INFY",
-      "meta_prob": 0.65,
-      "entry_price": 1500.0,
-      "shares": 140,
-      "atr14": 25.0,
-      "target_price": 1562.5,
-      "initial_stop_price": 1475.0
-    }
-  ],
-  "conviction_radar_near_misses": [
+      "symbol": "POWERGRID",
+      "tier": "TIER_1_ACTIONABLE_BUY",
+      "meta_prob": 0.6223,
+      "entry_price": 249.15,
+      "shares": 1003,
+      "invested_amount": 249897.45,
+      "atr14": 5.51,
+      "target_price": 262.94,
+      "initial_stop_price": 243.64,
+      "risk_budget": 8993.86,
+      "expected_holding_days": 6,
+      "gtt_guidance": "Place GTT/SL order at Rs.243.64 immediately upon entry."
+    },
     {
-      "symbol": "HDFCBANK",
-      "meta_prob": 0.56,
-      "entry_price": 1520.0,
-      "atr14": 22.0
+      "symbol": "ADANIPORTS",
+      "tier": "TIER_1_ACTIONABLE_BUY",
+      "meta_prob": 0.5736,
+      "entry_price": 1761.0,
+      "shares": 141,
+      "invested_amount": 248301.0,
+      "atr14": 49.41,
+      "target_price": 1884.52,
+      "initial_stop_price": 1711.59,
+      "risk_budget": 8386.89,
+      "expected_holding_days": 6,
+      "gtt_guidance": "Place GTT/SL order at Rs.1711.59 immediately upon entry."
+    },
+    {
+      "symbol": "BEL",
+      "tier": "TIER_1_ACTIONABLE_BUY",
+      "meta_prob": 0.5529,
+      "entry_price": 368.15,
+      "shares": 679,
+      "invested_amount": 249973.85,
+      "atr14": 7.36,
+      "target_price": 386.55,
+      "initial_stop_price": 360.79,
+      "risk_budget": 8136.02,
+      "expected_holding_days": 6,
+      "gtt_guidance": "Place GTT/SL order at Rs.360.79 immediately upon entry."
     }
   ],
+  "conviction_radar_near_misses": [],
   "coiling_watchlist": [
     {
-      "symbol": "TATAMOTORS",
-      "dist_ema20_pct": 0.35,
-      "rsi3": 38.0,
-      "rank_rs_63": 0.72
+      "symbol": "DRREDDY",
+      "tier": "TIER_3_COILING_WATCHLIST",
+      "dist_ema20_pct": 0.05,
+      "rsi3": 37.78,
+      "rank_rs_63": 0.7872,
+      "close": 1197.0,
+      "atr14": 26.08,
+      "status_note": "Coiling near 20 EMA support with compressed RSI3. Watch for bounce trigger."
     }
   ],
-  "dormant_count": 1
+  "dormant_count": 44
 };

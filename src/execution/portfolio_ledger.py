@@ -16,7 +16,7 @@ class PortfolioLedger:
         self,
         data_dir: str = "data/papertrade",
         initial_capital: float = 500000.0,
-        num_tranches: int = 2,
+        num_tranches: int = 3,
         max_position_equity_pct: float = 0.50,
     ):
         self.data_dir = Path(data_dir)

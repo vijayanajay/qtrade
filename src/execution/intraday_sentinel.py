@@ -7,10 +7,16 @@ from datetime import datetime, date
 import json
 import os
 from pathlib import Path
+import sys
 import time
 from typing import Any, Callable, Dict, List, Optional
 import urllib.request
 import urllib.error
+
+# Kailash Nadh Zero-Server Simplicity: bootstrap repo root to sys.path
+_REPO_ROOT = Path(__file__).resolve().parent.parent.parent
+if str(_REPO_ROOT) not in sys.path:
+    sys.path.insert(0, str(_REPO_ROOT))
 
 from src.execution.portfolio_ledger import PortfolioLedger
 

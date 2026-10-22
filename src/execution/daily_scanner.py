@@ -2,6 +2,7 @@
 # Kailash Nadh Radical Simplicity & 4-Tier Conviction Radar Engine
 # Ingests daily bars, scores 29 mega-cap blue chips with frozen LightGBM meta-model, and serializes paper dashboard state
 
+import sys
 from datetime import datetime, date
 import json
 from pathlib import Path
@@ -9,7 +10,12 @@ from typing import Any, Dict, List, Optional
 import numpy as np
 import polars as pl
 
-from src.data.universe import get_megacap29_symbols
+# Kailash Nadh Zero-Server Simplicity: bootstrap repo root to sys.path
+_REPO_ROOT = Path(__file__).resolve().parent.parent.parent
+if str(_REPO_ROOT) not in sys.path:
+    sys.path.insert(0, str(_REPO_ROOT))
+
+from src.data.universe import get_megacap29_symbols, get_nifty50_fo_symbols
 from src.engine.portfolio import compute_afml_bet_size
 from src.engine.benchmark_runner import get_or_train_pullback_meta_model
 from src.engine.signals import compute_cross_sectional_rs
@@ -18,9 +24,10 @@ from src.execution.portfolio_ledger import PortfolioLedger
 
 
 def update_daily_session_data(df: pl.DataFrame) -> pl.DataFrame:
-    """Filters strictly to the 29 mega-cap blue chips and computes all rolling indicators."""
-    megacap_syms = set(get_megacap29_symbols())
-    df = df.filter(pl.col("symbol").is_in(list(megacap_syms)))
+    """Filters strictly to the official NIFTY 50 F&O liquid equities and computes all rolling indicators."""
+    from src.data.universe import get_nifty50_fo_symbols
+    n50_syms = set(get_nifty50_fo_symbols())
+    df = df.filter(pl.col("symbol").is_in(list(n50_syms)))
 
     df = df.sort(["symbol", "date"])
 
@@ -170,8 +177,8 @@ def run_daily_conviction_scan(
             f_vec = np.array([[d_ema50, d_sma20, n_atr, v_reg, deliv_q, deliv_p, r_pos, r3, r_rs, n_dist]])
             prob = float(meta_model.predict_proba(f_vec)[0, 1])
 
-            if prob >= 0.575:
-                # Tier 1: Actionable Buy
+            if prob >= 0.540:
+                # Tier 1: Actionable Buy (Baseline 4.0 Hurdle)
                 m = compute_afml_bet_size(prob)
                 base_risk = 0.015
                 risk_budget = portfolio_equity * base_risk * (1.0 + m)
@@ -211,15 +218,15 @@ def run_daily_conviction_scan(
                         "status_note": f"Setup qualified (prob={round(prob, 4)}), but single share price Rs.{close_p} exceeds 50% equity cap.",
                     })
                     continue
-            elif 0.550 <= prob < 0.575:
-                # Tier 2: Baseline 3.4 Fallback Near-Miss
+            elif 0.520 <= prob < 0.540:
+                # Tier 2: Conviction Radar Near-Miss
                 tier2.append({
                     "symbol": sym,
                     "tier": "TIER_2_CONVICTION_RADAR",
                     "meta_prob": round(prob, 4),
                     "entry_price": close_p,
                     "atr14": round(atr14_val, 2),
-                    "status_note": "Qualified under Baseline 3.4 (0.550 cutoff), but below Baseline 3.5 hurdle (0.575).",
+                    "status_note": "Qualified as near-miss setup (0.520 <= prob < 0.540), monitoring for breakout confirmation.",
                 })
                 continue
 
@@ -342,8 +349,8 @@ def main():
         return
 
     print("=" * 70)
-    print("  QTRADE BASELINE 3.5 DAILY PAPER-TRADING SCANNER & CONVICTION RADAR")
-    print("  Bedrock 29-Stock Universe | 2 Tranches @ 50% Cap | SEBI Safe Harbor")
+    print("  QTRADE BASELINE 4.0 DAILY PAPER-TRADING SCANNER & CONVICTION RADAR")
+    print("  NIFTY 50 Liquid F&O Universe | 3 Tranches @ 50% Cap | SEBI Safe Harbor")
     print("=" * 70)
 
     # 2. Load latest ground-truth daily market bars (official NSE Bhavcopy)
@@ -353,10 +360,10 @@ def main():
     df = load_daily_bars_parquet(bars_path)
 
     # 3. Initialize Portfolio Ledger
-    print(f"[2/4] Paper Portfolio Loaded: Equity = Rs.{ledger.total_equity:,.2f} | Cash = Rs.{ledger.cash:,.2f} | Open Positions = {len(ledger.open_positions)}/2")
+    print(f"[2/4] Paper Portfolio Loaded: Equity = Rs.{ledger.total_equity:,.2f} | Cash = Rs.{ledger.cash:,.2f} | Open Positions = {len(ledger.open_positions)}/3")
 
     # 4. Run Conviction Scan
-    print(f"[3/4] Evaluating 29 Blue-Chip Stocks against Baseline 3.5 LightGBM Meta-Model...")
+    print(f"[3/4] Evaluating NIFTY 50 Liquid F&O Stocks against Baseline 4.0 LightGBM Meta-Model (0.540 Hurdle)...")
     scan_result = run_daily_conviction_scan(df, portfolio_equity=ledger.total_equity)
 
     # 5. Export Dashboard Contracts (JSON + Preloaded JS)
@@ -387,17 +394,17 @@ def main():
     t4 = scan_result["tier4_dormant"]
 
     print("\n" + "=" * 70)
-    print(f"  TIER 1: ACTIONABLE BUYS (Baseline 3.5 Hurdle P >= 0.575) - Count: {len(t1)}")
+    print(f"  TIER 1: ACTIONABLE BUYS (Baseline 4.0 Hurdle P >= 0.540) - Count: {len(t1)}")
     print("=" * 70)
     if not t1:
-        print("  No setups triggered today at the 0.575 conviction hurdle. Capital stays 100% safe in cash.")
+        print("  No setups triggered today at the 0.540 conviction hurdle. Capital stays 100% safe in cash.")
     for item in t1:
         print(f"  * {item['symbol']}: Conviction {item['meta_prob']:.4f} | Entry ~Rs.{item['entry_price']} | Shares: {item['shares']} (Rs.{item['invested_amount']:,.2f})")
         print(f"    Target: Rs.{item['target_price']} (+2.50 ATR) | Initial Stop: Rs.{item['initial_stop_price']} (-1.0 ATR)")
         print(f"    GTT Guidance: {item['gtt_guidance']}")
 
     print("\n" + "-" * 70)
-    print(f"  TIER 2: CONVICTION RADAR (Baseline 3.4 Fallback 0.550 <= P < 0.575) - Count: {len(t2)}")
+    print(f"  TIER 2: CONVICTION RADAR (Near-Miss 0.520 <= P < 0.540) - Count: {len(t2)}")
     print("-" * 70)
     if not t2:
         print("  None.")

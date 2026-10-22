@@ -3,18 +3,18 @@
   "as_of_date": "2026-10-22",
   "experiments": {
     "baseline": {
-      "calmar_ratio": 1.11,
-      "max_drawdown_pct": 4.57,
-      "max_drawdown_rupees": 29880.76,
-      "net_expectancy_atr": 0.4413,
-      "cagr_pct": 5.08,
-      "profit_factor": 3.26,
-      "historical_positive_frequency": 80.0,
-      "average_duration_days": 4.0,
-      "annualized_sharpe": 1.06,
+      "calmar_ratio": 1.36,
+      "max_drawdown_pct": 6.93,
+      "max_drawdown_rupees": 56362.09,
+      "net_expectancy_atr": 0.3535,
+      "cagr_pct": 9.44,
+      "profit_factor": 2.44,
+      "historical_positive_frequency": 70.43,
+      "average_duration_days": 3.9,
+      "annualized_sharpe": 1.24,
       "deflated_sharpe_ratio": 1.0,
-      "sample_trade_count": 50,
-      "oos_profitable_years": 4
+      "sample_trade_count": 115,
+      "oos_profitable_years": 3
     },
     "legacy_breakout": {
       "calmar_ratio": -0.25,
@@ -129,18 +129,18 @@
       "oos_profitable_years": 0
     },
     "meta_pullback": {
-      "calmar_ratio": 1.11,
-      "max_drawdown_pct": 4.57,
-      "max_drawdown_rupees": 29880.76,
-      "net_expectancy_atr": 0.4413,
-      "cagr_pct": 5.08,
-      "profit_factor": 3.26,
-      "historical_positive_frequency": 80.0,
-      "average_duration_days": 4.0,
-      "annualized_sharpe": 1.06,
+      "calmar_ratio": 1.36,
+      "max_drawdown_pct": 6.93,
+      "max_drawdown_rupees": 56362.09,
+      "net_expectancy_atr": 0.3535,
+      "cagr_pct": 9.44,
+      "profit_factor": 2.44,
+      "historical_positive_frequency": 70.43,
+      "average_duration_days": 3.9,
+      "annualized_sharpe": 1.24,
       "deflated_sharpe_ratio": 1.0,
-      "sample_trade_count": 50,
-      "oos_profitable_years": 4
+      "sample_trade_count": 115,
+      "oos_profitable_years": 3
     }
   },
   "summary": "5-Year Empirical Experiment Scorecard",
