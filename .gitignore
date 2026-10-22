@@ -3,6 +3,12 @@ __pycache__/
 *.py[codz]
 *$py.class
 
+# Environment variables & Broker API secrets
+.env
+.env.local
+*.env
+
+
 # C extensions
 *.so
 

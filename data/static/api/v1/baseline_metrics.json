@@ -1,19 +1,19 @@
 {
   "contract_version": "1.0.0",
-  "as_of_date": "2026-10-21",
+  "as_of_date": "2026-10-22",
   "metrics": {
-    "calmar_ratio": 3.21,
-    "max_drawdown_pct": 3.26,
-    "max_drawdown_rupees": 21654.06,
-    "net_expectancy_atr": 0.7088,
-    "cagr_pct": 10.49,
-    "profit_factor": 3.62,
-    "historical_positive_frequency": 82.46,
-    "average_duration_days": 2.8,
-    "annualized_sharpe": 2.21,
+    "calmar_ratio": 1.11,
+    "max_drawdown_pct": 4.57,
+    "max_drawdown_rupees": 29880.76,
+    "net_expectancy_atr": 0.4413,
+    "cagr_pct": 5.08,
+    "profit_factor": 3.26,
+    "historical_positive_frequency": 80.0,
+    "average_duration_days": 4.0,
+    "annualized_sharpe": 1.06,
     "deflated_sharpe_ratio": 1.0,
-    "sample_trade_count": 171,
-    "oos_profitable_years": 5
+    "sample_trade_count": 50,
+    "oos_profitable_years": 4
   },
   "historical_sample_positive_frequency": 0.0,
   "regulatory_disclaimer": "Research and educational analysis tool only. All metrics represent historical past observations under specific market conditions and do not constitute financial advice, buy/sell recommendations, or guarantees of future performance. Registration with SEBI as an investment adviser or research analyst has not been sought or obtained."

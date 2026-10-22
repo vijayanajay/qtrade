@@ -45,7 +45,7 @@ BASE_PRICES = {
 def generate_5year_market_dataset(
     start_date: datetime.date = datetime.date(2021, 10, 1),
     end_date: datetime.date = datetime.date(2026, 9, 30),
-    output_dir: str = "data/parquet/daily_bars",
+    output_dir: str = "data/parquet/mock_daily_bars",
     seed: int = 42,
     symbols: Optional[List[str]] = None,
 ) -> pl.DataFrame:
@@ -250,9 +250,5 @@ def generate_5year_market_dataset(
 
 
 if __name__ == "__main__":
-    df_29 = generate_5year_market_dataset(output_dir="data/parquet/daily_bars")
-    print(f"Generated {len(df_29):,} daily bars across {len(SYMBOLS)} stocks in data/parquet/daily_bars.")
-    from src.data.universe import NSE_FO_UNIVERSE_SYMBOLS
-    df_fo = generate_5year_market_dataset(output_dir="data/parquet/fo_daily_bars")
-    print(f"Generated {len(df_fo):,} daily bars across {len(NSE_FO_UNIVERSE_SYMBOLS)} stocks in data/parquet/fo_daily_bars.")
+    print("Synthetic dataset generator is restricted strictly to unit-test fixtures.")
 

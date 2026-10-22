@@ -233,6 +233,18 @@ def extract_pullback_meta_features(df: pl.DataFrame) -> pl.DataFrame:
     else:
         exprs.append(pl.lit(50.0).alias("rsi3"))
 
+    # 9. Cross-Sectional Relative Strength Rank (RS63): rank_rs_63
+    if "rank_rs_63" in cols:
+        exprs.append(pl.col("rank_rs_63").fill_null(0.50).fill_nan(0.50).clip(0.0, 1.0).cast(pl.Float64).alias("rank_rs_63"))
+    else:
+        exprs.append(pl.lit(0.50).alias("rank_rs_63"))
+
+    # 10. NIFTY Benchmark Distance to 20 EMA %
+    if "nifty_dist_ema20_pct" in cols:
+        exprs.append(pl.col("nifty_dist_ema20_pct").fill_null(0.0).fill_nan(0.0).cast(pl.Float64).alias("nifty_dist_ema20_pct"))
+    else:
+        exprs.append(pl.lit(0.0).alias("nifty_dist_ema20_pct"))
+
     return df.select(exprs)
 
 

@@ -1,0 +1,38 @@
+{
+  "timestamp": "2026-10-22T16:23:53.182588",
+  "scan_date": "2026-10-09",
+  "portfolio": {
+    "initial_capital": 500000.0,
+    "cash": 500000.0,
+    "total_equity": 500000.0,
+    "active_position_count": 0,
+    "max_tranches": 2,
+    "unrealized_pnl_rupees": 0
+  },
+  "open_positions": [],
+  "today_actionable_buys": [],
+  "conviction_radar_near_misses": [],
+  "coiling_watchlist": [
+    {
+      "symbol": "DIVISLAB",
+      "tier": "TIER_3_COILING_WATCHLIST",
+      "dist_ema20_pct": -0.1,
+      "rsi3": 13.29,
+      "rank_rs_63": 1.0,
+      "close": 9340.0,
+      "atr14": 208.39,
+      "status_note": "Coiling near 20 EMA support with compressed RSI3. Watch for bounce trigger."
+    },
+    {
+      "symbol": "DRREDDY",
+      "tier": "TIER_3_COILING_WATCHLIST",
+      "dist_ema20_pct": 0.05,
+      "rsi3": 37.78,
+      "rank_rs_63": 0.7037,
+      "close": 1197.0,
+      "atr14": 26.08,
+      "status_note": "Coiling near 20 EMA support with compressed RSI3. Watch for bounce trigger."
+    }
+  ],
+  "dormant_count": 26
+}

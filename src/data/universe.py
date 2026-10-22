@@ -48,10 +48,61 @@ NSE_FO_UNIVERSE_SYMBOLS: List[str] = [
 
 _FO_SYMBOLS_SET: Set[str] = set(NSE_FO_UNIVERSE_SYMBOLS)
 
+# Official NIFTY 50 Equities with Active Linked NSE Stock Futures (49 Liquid Leaders)
+NIFTY50_FO_SYMBOLS: List[str] = [
+    'ADANIENT', 'ADANIPORTS', 'APOLLOHOSP', 'AXISBANK', 'BAJAJ-AUTO', 'BAJAJFINSV', 'BAJFINANCE',
+    'BEL', 'BHARTIARTL', 'BPCL', 'BRITANNIA', 'CIPLA', 'COALINDIA', 'DRREDDY', 'EICHERMOT',
+    'GRASIM', 'HCLTECH', 'HDFCBANK', 'HDFCLIFE', 'HEROMOTOCO', 'HINDALCO', 'HINDUNILVR',
+    'ICICIBANK', 'INDUSINDBK', 'INFY', 'ITC', 'JSWSTEEL', 'KOTAKBANK', 'LT', 'M&M', 'MARUTI',
+    'NESTLEIND', 'NTPC', 'ONGC', 'POWERGRID', 'RELIANCE', 'SBILIFE', 'SBIN', 'SHRIRAMFIN',
+    'SUNPHARMA', 'TATACONSUM', 'TATAMOTORS', 'TATASTEEL', 'TCS', 'TECHM', 'TITAN', 'TRENT',
+    'ULTRACEMCO', 'WIPRO'
+]
+
+# Official NIFTY 100 Equities with Active Linked NSE Stock Futures (91 Institutional Equities)
+NIFTY100_FO_SYMBOLS: List[str] = [
+    'ABB', 'ADANIENT', 'ADANIGREEN', 'ADANIPORTS', 'ADANIPOWER', 'AMBUJACEM', 'APOLLOHOSP',
+    'AXISBANK', 'BAJAJ-AUTO', 'BAJAJFINSV', 'BAJFINANCE', 'BANKBARODA', 'BEL', 'BHARTIARTL',
+    'BOSCHLTD', 'BPCL', 'BRITANNIA', 'CANBK', 'CHOLAFIN', 'CIPLA', 'COALINDIA', 'COLPAL',
+    'CONCOR', 'CUMMINSIND', 'DLF', 'DRREDDY', 'EICHERMOT', 'GAIL', 'GODREJCP', 'GRASIM',
+    'HAL', 'HAVELLS', 'HCLTECH', 'HDFCAMC', 'HDFCBANK', 'HDFCLIFE', 'HEROMOTOCO', 'HINDALCO',
+    'HINDUNILVR', 'ICICIBANK', 'ICICIPRULI', 'INDUSINDBK', 'INFY', 'IOC', 'IRCTC', 'ITC',
+    'JINDALSTEL', 'JSWSTEEL', 'KOTAKBANK', 'LT', 'LTIM', 'LUPIN', 'M&M', 'MARUTI', 'MOTHERSON',
+    'NAUKRI', 'NESTLEIND', 'NTPC', 'ONGC', 'PAGEIND', 'PFC', 'PIDILITIND', 'POLYCAB', 'POWERGRID',
+    'RECLTD', 'RELIANCE', 'SBICARD', 'SBILIFE', 'SBIN', 'SHREECEM', 'SHRIRAMFIN', 'SIEMENS',
+    'SRF', 'SUNPHARMA', 'TATACONSUM', 'TATAELXSI', 'TATAMOTORS', 'TATAPOWER', 'TATASTEEL',
+    'TCS', 'TECHM', 'TITAN', 'TORNTPHARM', 'TRENT', 'TVSMOTOR', 'ULTRACEMCO', 'UNITDSPR',
+    'VEDL', 'VOLTAS', 'WIPRO', 'ZYDUSLIFE'
+]
+
 
 def get_fo_universe_symbols() -> List[str]:
     """Returns the list of all official NSE F&O-linked stocks."""
     return list(NSE_FO_UNIVERSE_SYMBOLS)
+
+
+def get_nifty50_fo_symbols() -> List[str]:
+    """Returns the list of official NIFTY 50 stocks with linked NSE Stock Futures (49 liquid leaders)."""
+    return list(NIFTY50_FO_SYMBOLS)
+
+
+def get_nifty100_fo_symbols() -> List[str]:
+    """Returns the list of official NIFTY 100 stocks with linked NSE Stock Futures (91 institutional equities)."""
+    return list(NIFTY100_FO_SYMBOLS)
+
+
+# Official 29 Bedrock Mega-Cap Blue Chips for Baseline 3.5 Production Standard
+MEGACAP_29_SYMBOLS: List[str] = [
+    'ADANIENT', 'AXISBANK', 'BAJAJ-AUTO', 'BRITANNIA', 'CIPLA', 'DIVISLAB', 'DRREDDY',
+    'HCLTECH', 'HDFCBANK', 'HINDALCO', 'HINDUNILVR', 'ICICIBANK', 'INFY', 'ITC',
+    'JINDALSTEL', 'JSWSTEEL', 'KOTAKBANK', 'LT', 'M&M', 'MARUTI', 'NESTLEIND',
+    'RELIANCE', 'SBIN', 'SUNPHARMA', 'TATAMOTORS', 'TATASTEEL', 'TCS', 'TECHM', 'WIPRO'
+]
+
+
+def get_megacap29_symbols() -> List[str]:
+    """Returns the official 29 mega-cap blue chips for Baseline 3.5."""
+    return list(MEGACAP_29_SYMBOLS)
 
 
 def is_fo_linked_symbol(symbol: str) -> bool:

@@ -20,7 +20,7 @@ from src.engine.metrics import compute_performance_metrics
 
 
 def run_baseline_backtest(
-    data_dir: str = "data/parquet/daily_bars",
+    data_dir: str = "data/parquet/fo_daily_bars",
     output_dir: str = "data/results",
     start_date: str = "2021-10-01",
     end_date: str = "2026-09-30",

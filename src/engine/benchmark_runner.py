@@ -30,8 +30,10 @@ _PULLBACK_META_MODEL_CACHE: Dict[str, Any] = {}
 def get_or_train_pullback_meta_model(df: pl.DataFrame) -> Any:
     """Pre-trains or retrieves cached shallow regularized LightGBM classifier for pullback meta-labeling."""
     global _PULLBACK_META_MODEL_CACHE
-    if "model" in _PULLBACK_META_MODEL_CACHE:
-        return _PULLBACK_META_MODEL_CACHE["model"]
+    n_syms = df["symbol"].n_unique() if "symbol" in df.columns else 0
+    cache_key = f"{len(df)}_{n_syms}"
+    if cache_key in _PULLBACK_META_MODEL_CACHE:
+        return _PULLBACK_META_MODEL_CACHE[cache_key]
 
     res_base = run_experiment_simulation(
         df,
@@ -68,12 +70,14 @@ def get_or_train_pullback_meta_model(df: pl.DataFrame) -> Any:
         "delivery_pct",
         "range_pos",
         "rsi3",
+        "rank_rs_63",
+        "nifty_dist_ema20_pct",
     ]
     X = tdf.select(feats).to_numpy()
     y = tdf["y_meta"].to_numpy()
 
     model = train_pullback_metalabel_model(X, y)
-    _PULLBACK_META_MODEL_CACHE["model"] = model
+    _PULLBACK_META_MODEL_CACHE[cache_key] = model
     return model
 
 
@@ -93,6 +97,7 @@ def run_experiment_simulation(
     sizing_mode: str = "fixed",
     risk_per_trade_pct: float = 0.01,
     max_position_equity_pct: Optional[float] = 0.25,
+    meta_prob_cutoff: float = 0.550,
 ) -> Dict[str, Any]:
     """Runs a single 5-year simulation for a given experiment configuration with strict anti-lookahead."""
     if experiment_name == "extended_breakout":
@@ -161,6 +166,30 @@ def run_experiment_simulation(
     if new_cols:
         df = df.sort(["symbol", "date"]).with_columns(new_cols)
 
+    # Build NIFTY 50 benchmark index proxy (market mean close of constituents)
+    nifty_daily = df.group_by("date").agg([
+        pl.col("close").mean().alias("close"),
+        pl.col("high").mean().alias("high"),
+        pl.col("low").mean().alias("low"),
+    ]).sort("date")
+    nifty_regime_df = compute_nifty_regime_features(nifty_daily)
+    nifty_map = {row["date"]: row for row in nifty_regime_df.iter_rows(named=True)}
+
+    # Precompute 63-day Cross-Sectional Relative Strength (RS63)
+    if "rank_rs_63" not in df.columns:
+        from src.engine.signals import compute_cross_sectional_rs
+        df = compute_cross_sectional_rs(df, lookback_days=63)
+
+    # Precompute NIFTY distance to 20 EMA %
+    if "nifty_dist_ema20_pct" not in df.columns:
+        nifty_ema20 = nifty_daily.with_columns(
+            pl.col("close").ewm_mean(span=20).alias("nifty_ema20")
+        )
+        nifty_ema20 = nifty_ema20.with_columns(
+            (((pl.col("close") - pl.col("nifty_ema20")) / (pl.col("nifty_ema20") + 1e-9)) * 100.0).fill_null(0.0).fill_nan(0.0).alias("nifty_dist_ema20_pct")
+        )
+        df = df.join(nifty_ema20.select(["date", "nifty_dist_ema20_pct"]), on="date", how="left")
+
     meta_pullback_model = None
     if experiment_name == "meta_pullback":
         meta_pullback_model = get_or_train_pullback_meta_model(df)
@@ -172,15 +201,6 @@ def run_experiment_simulation(
         (pl.col("close") > pl.col("ema50")).mean().alias("breadth_pct")
     )
     breadth_map = {row["date"]: float(row["breadth_pct"]) for row in breadth_daily.iter_rows(named=True)}
-
-    # Build NIFTY 50 benchmark index proxy (market mean close of constituents)
-    nifty_daily = df.group_by("date").agg([
-        pl.col("close").mean().alias("close"),
-        pl.col("high").mean().alias("high"),
-        pl.col("low").mean().alias("low"),
-    ]).sort("date")
-    nifty_regime_df = compute_nifty_regime_features(nifty_daily)
-    nifty_map = {row["date"]: row for row in nifty_regime_df.iter_rows(named=True)}
 
     # Build sector returns map for Experiment 2
     sector_daily = df.with_columns(
@@ -378,19 +398,21 @@ def run_experiment_simulation(
                             deliv_p = float(s_row.get("delivery_pct", 50.0))
                             r_pos = float(s_row.get("range_pos", 0.50))
                             r3 = float(s_row.get("rsi3", 50.0))
+                            r_rs = float(s_row.get("rank_rs_63", 0.50))
+                            n_dist = float(s_row.get("nifty_dist_ema20_pct", 0.0))
 
-                            f_vec = np.array([[d_ema, d_sma, n_atr, vr, deliv, deliv_p, r_pos, r3]])
+                            f_vec = np.array([[d_ema, d_sma, n_atr, vr, deliv, deliv_p, r_pos, r3, r_rs, n_dist]])
                             prob = float(meta_pullback_model.predict_proba(f_vec)[0, 1])
-                            prob_cutoff = 0.575
+                            prob_cutoff = meta_prob_cutoff
                             if prob < prob_cutoff:
                                 continue
 
                     cand = {
                         "symbol": sym,
-                        "delivery_ratio": float(s_row.get("delivery_ratio", 1.0)),
+                        "delivery_ratio": float(s_row.get("delivery_ratio") if s_row.get("delivery_ratio") is not None else 1.0),
                         "next_open": float(next_bar_map[sym]["open"]),
-                        "atr14": float(s_row.get("atr14", 10.0)),
-                        "sma20": float(s_row.get("sma20", s_row.get("close", 100.0))),
+                        "atr14": float(s_row.get("atr14") if s_row.get("atr14") is not None else 10.0),
+                        "sma20": float(s_row.get("sma20") if s_row.get("sma20") is not None else s_row.get("close", 100.0)),
                     }
                     if experiment_name == "meta_pullback" and meta_pullback_model is not None:
                         cand["meta_prob"] = prob
@@ -458,10 +480,10 @@ def run_experiment_simulation(
 
 
 def execute_full_benchmark_suite(
-    data_dir: str = "data/parquet/daily_bars",
+    data_dir: str = "data/parquet/fo_daily_bars",
     output_dir: str = "data/results",
     baseline_md_path: str = "BASELINE.md",
-    baseline_name: str = "baseline_pullback",
+    baseline_name: str = "meta_pullback",
 ) -> Dict[str, Any]:
     """Executes master backtest across Baseline and Experiments 1 through 6, updating BASELINE.md and static API."""
     df = load_daily_bars_parquet(data_dir)
@@ -480,17 +502,22 @@ def execute_full_benchmark_suite(
         print("Running Legacy Breakout Baseline for historical comparison (N=1)...")
         res_breakout = run_experiment_simulation(df, "baseline", n_trials=1)
     elif baseline_name == "meta_pullback":
-        print("Running Baseline 3.1 Backtest (Meta-Pullback Engine with Continuous Sizing, N=1)...")
+        print("Running Baseline 3.5 Backtest (Asymmetric Synergy Engine & 2-Tranche Concentration on 29 Bedrock Blue Chips, N=1)...")
+        # ponytail: ceiling is 2 tranches at 50% cap and 1.5% base risk on 29 bedrock mega-caps, upgrade path is dynamic volatility-adjusted tranche sizing
+        from src.data.universe import MEGACAP_29_SYMBOLS
+        df_b35 = df.filter(pl.col("symbol").is_in(MEGACAP_29_SYMBOLS)) if df["symbol"].n_unique() > 35 else df
         res_baseline = run_experiment_simulation(
-            df,
+            df_b35,
             "meta_pullback",
             n_trials=1,
-            upper_mult=1.75,
+            num_tranches=2,
+            upper_mult=2.50,
             lower_mult=1.0,
-            vertical_days=5,
+            vertical_days=6,
             sizing_mode="continuous_meta",
-            risk_per_trade_pct=0.008,
-            max_position_equity_pct=0.20,
+            risk_per_trade_pct=0.015,
+            max_position_equity_pct=0.50,
+            meta_prob_cutoff=0.575,
         )
         print("Running Legacy Breakout Baseline for historical comparison (N=1)...")
         res_breakout = run_experiment_simulation(df, "baseline", n_trials=1)
@@ -538,12 +565,14 @@ def execute_full_benchmark_suite(
             df,
             "meta_pullback",
             n_trials=9,
-            upper_mult=1.75,
+            num_tranches=2,
+            upper_mult=2.50,
             lower_mult=1.0,
-            vertical_days=5,
+            vertical_days=6,
             sizing_mode="continuous_meta",
-            risk_per_trade_pct=0.008,
-            max_position_equity_pct=0.20,
+            risk_per_trade_pct=0.015,
+            max_position_equity_pct=0.50,
+            meta_prob_cutoff=0.575,
         )
 
     results = {
@@ -569,12 +598,13 @@ def execute_full_benchmark_suite(
     # Export to Static API
     try:
         from src.engine.static_api import export_static_api_contracts
+        static_out = "data/static/api/v1" if output_dir == "data/results" else str(Path(output_dir) / "static_api")
         export_static_api_contracts(
             trades_df=res_baseline["trades"],
             equity_df=res_baseline["equity"],
             baseline_metrics=res_baseline["metrics"],
             experiments_scorecard=results,
-            output_dir="data/static/api/v1",
+            output_dir=static_out,
         )
     except Exception as e:
         print(f"Warning: Static API export skipped or failed: {e}")
@@ -655,8 +685,8 @@ def update_baseline_markdown(results: Dict[str, Any], baseline_md_path: str = "B
         ("meta_pullback", "Exp 8: Meta-Pullback"),
     ]
 
-    baseline_label = "Baseline 2.1 (N=1)" if b_cagr >= 10.0 else "Baseline 2.0 (N=1)"
-    overall_label = "**BASELINE 2.1**" if b_cagr >= 10.0 else "**BASELINE 2.0**"
+    baseline_label = "Baseline 3.5 (N=1)" if b_cagr >= 35.0 else ("Baseline 3.4 (N=1)" if b_cagr >= 20.0 else ("Baseline 2.1 (N=1)" if b_cagr >= 10.0 else "Baseline 2.0 (N=1)"))
+    overall_label = "**BASELINE 3.5**" if b_cagr >= 35.0 else ("**BASELINE 3.4**" if b_cagr >= 20.0 else ("**BASELINE 2.1**" if b_cagr >= 10.0 else "**BASELINE 2.0**"))
     header_cols = ["Metric", baseline_label] + [f"{label} (N={results.get(k, {}).get('n_trials', i+2)})" for i, (k, label) in enumerate(exp_keys)] + ["Win Requirement"]
     header_line = "| " + " | ".join(header_cols) + " |"
     sep_line = "| " + " | ".join(["---"] * len(header_cols)) + " |"
@@ -703,6 +733,89 @@ All values populated from the official 5-year backtest simulation across the com
 
     Path(baseline_md_path).write_text(updated_content, encoding="utf-8")
     print(f"Updated {baseline_md_path} with empirical baseline and experiment matrix.")
+
+
+def run_stratified_liquidity_evaluation(
+    data_dir: str = "data/parquet/fo_daily_bars",
+    output_dir: str = "data/results",
+) -> Dict[str, Any]:
+    """Executes stratified liquidity evaluation (Path B) comparing NIFTY 50 and NIFTY 100 F&O tiers."""
+    Path(output_dir).mkdir(parents=True, exist_ok=True)
+    df = load_daily_bars_parquet(data_dir)
+
+    # 1. Variation B1: NIFTY 50 Liquid F&O (49 stocks, 2 Tranches @ 50% Cap, 1.5% Risk)
+    from src.data.universe import get_nifty50_fo_symbols, get_nifty100_fo_symbols
+    n50_syms = get_nifty50_fo_symbols()
+    df_n50 = df.filter(pl.col("symbol").is_in(n50_syms))
+    print("Running Variation B1 (NIFTY 50 Liquid F&O, 49 stocks, N=1)...")
+    res_b1 = run_experiment_simulation(
+        df_n50,
+        "meta_pullback",
+        n_trials=1,
+        upper_mult=2.50,
+        lower_mult=1.0,
+        vertical_days=6,
+        sizing_mode="continuous_meta",
+        num_tranches=2,
+        risk_per_trade_pct=0.015,
+        max_position_equity_pct=0.50,
+        meta_prob_cutoff=0.575,
+    )
+
+    # 2. Variation B2: NIFTY 100 Institutional F&O (91 stocks, 3 Tranches @ 33% Cap, 1.0% Risk)
+    n100_syms = get_nifty100_fo_symbols()
+    df_n100 = df.filter(pl.col("symbol").is_in(n100_syms))
+    print("Running Variation B2 (NIFTY 100 Institutional F&O, 91 stocks, N=1)...")
+    res_b2 = run_experiment_simulation(
+        df_n100,
+        "meta_pullback",
+        n_trials=1,
+        upper_mult=2.50,
+        lower_mult=1.0,
+        vertical_days=6,
+        sizing_mode="continuous_meta",
+        num_tranches=3,
+        risk_per_trade_pct=0.010,
+        max_position_equity_pct=0.33,
+        meta_prob_cutoff=0.575,
+    )
+
+    # 3. Read active Baseline 3.5 (29 mega-caps) from scorecard if exists, else compute
+    scorecard_path = Path(output_dir) / "experiments_scorecard.json"
+    if scorecard_path.exists():
+        with open(scorecard_path, "r", encoding="utf-8") as f:
+            scorecard = json.load(f)
+        b35_metrics = scorecard.get("baseline", {})
+    else:
+        from src.data.universe import MEGACAP_29_SYMBOLS
+        df_29 = df.filter(pl.col("symbol").is_in(MEGACAP_29_SYMBOLS)) if df["symbol"].n_unique() > 35 else df
+        res_b35 = run_experiment_simulation(
+            df_29,
+            "meta_pullback",
+            n_trials=1,
+            upper_mult=2.50,
+            lower_mult=1.0,
+            vertical_days=6,
+            sizing_mode="continuous_meta",
+            num_tranches=2,
+            risk_per_trade_pct=0.015,
+            max_position_equity_pct=0.50,
+            meta_prob_cutoff=0.575,
+        )
+        b35_metrics = res_b35["metrics"]
+
+    comparison = {
+        "baseline_35_megacap_29": b35_metrics,
+        "variation_b1_nifty50_fo": res_b1["metrics"],
+        "variation_b2_nifty100_fo": res_b2["metrics"],
+    }
+
+    out_file = Path(output_dir) / "stratified_liquidity_comparison.json"
+    with open(out_file, "w", encoding="utf-8") as f:
+        json.dump(comparison, f, indent=2)
+    print(f"Exported stratified liquidity comparison to {out_file}")
+
+    return comparison
 
 
 if __name__ == "__main__":

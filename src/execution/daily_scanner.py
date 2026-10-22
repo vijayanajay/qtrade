@@ -1,0 +1,427 @@
+# src/execution/daily_scanner.py
+# Kailash Nadh Radical Simplicity & 4-Tier Conviction Radar Engine
+# Ingests daily bars, scores 29 mega-cap blue chips with frozen LightGBM meta-model, and serializes paper dashboard state
+
+from datetime import datetime, date
+import json
+from pathlib import Path
+from typing import Any, Dict, List, Optional
+import numpy as np
+import polars as pl
+
+from src.data.universe import get_megacap29_symbols
+from src.engine.portfolio import compute_afml_bet_size
+from src.engine.benchmark_runner import get_or_train_pullback_meta_model
+from src.engine.signals import compute_cross_sectional_rs
+from src.engine.regime import compute_nifty_regime_features
+from src.execution.portfolio_ledger import PortfolioLedger
+
+
+def update_daily_session_data(df: pl.DataFrame) -> pl.DataFrame:
+    """Filters strictly to the 29 mega-cap blue chips and computes all rolling indicators."""
+    megacap_syms = set(get_megacap29_symbols())
+    df = df.filter(pl.col("symbol").is_in(list(megacap_syms)))
+
+    df = df.sort(["symbol", "date"])
+
+    # Core rolling indicators
+    new_cols = []
+    if "ema20" not in df.columns:
+        new_cols.append(pl.col("close").ewm_mean(span=20).over("symbol").alias("ema20"))
+    if "sma20" not in df.columns:
+        new_cols.append(pl.col("close").rolling_mean(window_size=20).over("symbol").alias("sma20"))
+    if "ema50" not in df.columns:
+        new_cols.append(pl.col("close").ewm_mean(span=50).over("symbol").alias("ema50"))
+    if "delivery_sma20" not in df.columns:
+        new_cols.append(pl.col("delivery_qty").rolling_mean(window_size=20).over("symbol").alias("delivery_sma20"))
+
+    if new_cols:
+        df = df.with_columns(new_cols)
+
+    # Derived ratios and stationary percentages
+    second_cols = []
+    if "delivery_ratio" not in df.columns or df["delivery_ratio"].null_count() > 0:
+        second_cols.append(
+            (pl.col("delivery_qty") / (pl.col("delivery_sma20") + 1e-9)).fill_null(1.0).alias("delivery_ratio")
+        )
+    if "delivery_pct" not in df.columns:
+        second_cols.append(
+            (((pl.col("delivery_qty") / (pl.col("volume") + 1e-9)) * 100.0)).fill_null(50.0).alias("delivery_pct")
+        )
+    if "dist_ema20_pct" not in df.columns:
+        second_cols.append(
+            (((pl.col("close") - pl.col("ema20")) / (pl.col("ema20") + 1e-9)) * 100.0).fill_null(0.0).alias("dist_ema20_pct")
+        )
+    if "dist_sma20_pct" not in df.columns:
+        second_cols.append(
+            (((pl.col("close") - pl.col("sma20")) / (pl.col("sma20") + 1e-9)) * 100.0).fill_null(0.0).alias("dist_sma20_pct")
+        )
+    if "dist_ema50_pct" not in df.columns:
+        second_cols.append(
+            (((pl.col("close") - pl.col("ema50")) / (pl.col("ema50") + 1e-9)) * 100.0).fill_null(0.0).alias("dist_ema50_pct")
+        )
+    if "norm_atr_pct" not in df.columns:
+        second_cols.append(
+            ((pl.col("atr14") / (pl.col("close") + 1e-9)) * 100.0).fill_null(2.0).alias("norm_atr_pct")
+        )
+    if "range_pos" not in df.columns:
+        second_cols.append(
+            ((pl.col("close") - pl.col("low")) / ((pl.col("high") - pl.col("low")) + 1e-9)).fill_null(0.5).alias("range_pos")
+        )
+    if "vol_regime_ratio" not in df.columns:
+        second_cols.append(pl.lit(1.0).alias("vol_regime_ratio"))
+
+    if second_cols:
+        df = df.with_columns(second_cols)
+
+    # 3-Day RSI
+    if "rsi3" not in df.columns:
+        diff_col = pl.col("close").diff(1).over("symbol")
+        gain = pl.when(diff_col > 0).then(diff_col).otherwise(0.0)
+        loss = pl.when(diff_col < 0).then(-diff_col).otherwise(0.0)
+        avg_gain = gain.rolling_mean(window_size=3).over("symbol")
+        avg_loss = loss.rolling_mean(window_size=3).over("symbol")
+        rs = avg_gain / (avg_loss + 1e-9)
+        rsi3 = (100.0 - (100.0 / (1.0 + rs))).fill_null(50.0).alias("rsi3")
+        df = df.with_columns([rsi3])
+
+    # 63-Day Relative Strength
+    if "rank_rs_63" not in df.columns:
+        df = compute_cross_sectional_rs(df, lookback_days=63)
+
+    # Market Benchmark NIFTY distance to 20 EMA
+    if "nifty_dist_ema20_pct" not in df.columns:
+        nifty_daily = df.group_by("date").agg([
+            pl.col("close").mean().alias("nifty_close")
+        ]).sort("date")
+        nifty_daily = nifty_daily.with_columns(
+            pl.col("nifty_close").ewm_mean(span=20).alias("nifty_ema20")
+        )
+        nifty_daily = nifty_daily.with_columns(
+            (((pl.col("nifty_close") - pl.col("nifty_ema20")) / (pl.col("nifty_ema20") + 1e-9)) * 100.0).fill_null(0.0).alias("nifty_dist_ema20_pct")
+        )
+        df = df.join(nifty_daily.select(["date", "nifty_dist_ema20_pct"]), on="date", how="left")
+
+    # Final cleanup of nulls / NaNs
+    fill_expressions = [
+        pl.col(c).fill_nan(0.0).fill_null(0.0).alias(c)
+        for c in df.columns if df[c].dtype in (pl.Float64, pl.Float32)
+    ]
+    df = df.with_columns(fill_expressions)
+    return df
+
+
+def run_daily_conviction_scan(
+    df: pl.DataFrame,
+    portfolio_equity: float = 500000.0,
+) -> Dict[str, Any]:
+    """Scores candidate setups on the latest session using the frozen LightGBM meta-model.
+    
+    Categorizes the 29 universe stocks into 4 clean tiers:
+    - Tier 1: Actionable Buys (Baseline 3.5, prob >= 0.575)
+    - Tier 2: Conviction Radar (Baseline 3.4 Fallback, 0.55 <= prob < 0.575)
+    - Tier 3: Coiling Watchlist (pre-signal consolidation near 20 EMA)
+    - Tier 4: Dormant (no setup)
+    """
+    df = update_daily_session_data(df)
+    meta_model = get_or_train_pullback_meta_model(df)
+
+    latest_date = df["date"].max()
+    latest_df = df.filter(pl.col("date") == latest_date)
+
+    tier1: List[Dict[str, Any]] = []
+    tier2: List[Dict[str, Any]] = []
+    tier3: List[Dict[str, Any]] = []
+    tier4: List[Dict[str, Any]] = []
+
+    for row in latest_df.iter_rows(named=True):
+        sym = row["symbol"]
+        close_p = float(row["close"])
+        ema20_p = float(row["ema20"])
+        rsi3_val = float(row["rsi3"])
+        deliv_ratio = float(row["delivery_ratio"])
+        range_pos = float(row["range_pos"])
+        atr14_val = float(row["atr14"])
+        dist_ema20 = float(row["dist_ema20_pct"])
+        rank_rs = float(row.get("rank_rs_63", 0.50))
+        norm_atr = float(row.get("norm_atr_pct", 2.0))
+
+        # Primary Dip Absorption Condition
+        # Stock dips near/below 20 EMA or oversold RSI3, with delivery volume absorption and absorption candle
+        is_primary_dip = (
+            (close_p <= ema20_p * 1.01 or rsi3_val <= 38.0)
+            and deliv_ratio >= 1.05
+            and range_pos >= 0.35
+        )
+
+        if is_primary_dip and meta_model is not None:
+            # Build 10-feature vector
+            d_ema50 = float(row.get("dist_ema50_pct", 0.0))
+            d_sma20 = float(row.get("dist_sma20_pct", 0.0))
+            n_atr = norm_atr
+            v_reg = float(row.get("vol_regime_ratio", 1.0))
+            deliv_q = float(row.get("delivery_qty", 100000.0))
+            deliv_p = float(row.get("delivery_pct", 50.0))
+            r_pos = range_pos
+            r3 = rsi3_val
+            r_rs = rank_rs
+            n_dist = float(row.get("nifty_dist_ema20_pct", 0.0))
+
+            f_vec = np.array([[d_ema50, d_sma20, n_atr, v_reg, deliv_q, deliv_p, r_pos, r3, r_rs, n_dist]])
+            prob = float(meta_model.predict_proba(f_vec)[0, 1])
+
+            if prob >= 0.575:
+                # Tier 1: Actionable Buy
+                m = compute_afml_bet_size(prob)
+                base_risk = 0.015
+                risk_budget = portfolio_equity * base_risk * (1.0 + m)
+                shares = int(risk_budget // (1.0 * atr14_val)) if atr14_val > 0 else 1
+
+                # Cap single position at 50% equity
+                max_cost = portfolio_equity * 0.50
+                if shares * close_p > max_cost:
+                    shares = int(max_cost // close_p)
+
+                if shares > 0:
+                    target_p = round(close_p + (2.50 * atr14_val), 2)
+                    stop_p = round(close_p - (1.00 * atr14_val), 2)
+
+                    tier1.append({
+                        "symbol": sym,
+                        "tier": "TIER_1_ACTIONABLE_BUY",
+                        "meta_prob": round(prob, 4),
+                        "entry_price": close_p,
+                        "shares": shares,
+                        "invested_amount": round(shares * close_p, 2),
+                        "atr14": round(atr14_val, 2),
+                        "target_price": target_p,
+                        "initial_stop_price": stop_p,
+                        "risk_budget": round(risk_budget, 2),
+                        "expected_holding_days": 6,
+                        "gtt_guidance": f"Place GTT/SL order at Rs.{stop_p} immediately upon entry.",
+                    })
+                    continue
+                else:
+                    # Single share exceeds 50% equity cap (e.g. Rs.2.5L)
+                    tier4.append({
+                        "symbol": sym,
+                        "tier": "TIER_4_DORMANT",
+                        "close": close_p,
+                        "dist_ema20_pct": round(dist_ema20, 2),
+                        "status_note": f"Setup qualified (prob={round(prob, 4)}), but single share price Rs.{close_p} exceeds 50% equity cap.",
+                    })
+                    continue
+            elif 0.550 <= prob < 0.575:
+                # Tier 2: Baseline 3.4 Fallback Near-Miss
+                tier2.append({
+                    "symbol": sym,
+                    "tier": "TIER_2_CONVICTION_RADAR",
+                    "meta_prob": round(prob, 4),
+                    "entry_price": close_p,
+                    "atr14": round(atr14_val, 2),
+                    "status_note": "Qualified under Baseline 3.4 (0.550 cutoff), but below Baseline 3.5 hurdle (0.575).",
+                })
+                continue
+
+        # Check Tier 3: Coiling Watchlist (Pre-Signal Coiling)
+        # Stock within 0.5 ATR of 20 EMA with compressed 3-day RSI and strong relative strength
+        is_coiling = (
+            abs(dist_ema20) <= max(0.5 * norm_atr, 1.5)
+            and rsi3_val <= 42.0
+            and rank_rs >= 0.60
+        )
+
+        if is_coiling:
+            tier3.append({
+                "symbol": sym,
+                "tier": "TIER_3_COILING_WATCHLIST",
+                "dist_ema20_pct": round(dist_ema20, 2),
+                "rsi3": round(rsi3_val, 2),
+                "rank_rs_63": round(rank_rs, 4),
+                "close": close_p,
+                "atr14": round(atr14_val, 2),
+                "status_note": "Coiling near 20 EMA support with compressed RSI3. Watch for bounce trigger.",
+            })
+        else:
+            tier4.append({
+                "symbol": sym,
+                "tier": "TIER_4_DORMANT",
+                "close": close_p,
+                "dist_ema20_pct": round(dist_ema20, 2),
+            })
+
+    # Sort actionable buys by conviction descending
+    tier1.sort(key=lambda x: x["meta_prob"], reverse=True)
+    tier2.sort(key=lambda x: x["meta_prob"], reverse=True)
+
+    scan_result = {
+        "scan_date": str(latest_date),
+        "total_universe_scanned": len(latest_df),
+        "tier1_actionable_buys": tier1,
+        "tier2_conviction_radar": tier2,
+        "tier3_coiling_watchlist": tier3,
+        "tier4_dormant": tier4,
+    }
+
+    return scan_result
+
+
+def export_papertrade_dashboard(
+    ledger: PortfolioLedger,
+    scan_result: Dict[str, Any],
+    output_dir: str = "data/static/api/v1",
+    js_output_dir: str = "data/static/js",
+) -> str:
+    """Exports unified paper-trading portfolio state and conviction radar into static dashboard JSON and preloaded JS."""
+    out_path = Path(output_dir)
+    out_path.mkdir(parents=True, exist_ok=True)
+
+    contract = {
+        "timestamp": datetime.now().isoformat(),
+        "scan_date": scan_result.get("scan_date", str(date.today())),
+        "portfolio": {
+            "initial_capital": ledger.initial_capital,
+            "cash": round(ledger.cash, 2),
+            "total_equity": round(ledger.total_equity, 2),
+            "active_position_count": len(ledger.open_positions),
+            "max_tranches": ledger.num_tranches,
+            "unrealized_pnl_rupees": round(
+                sum(pos.get("unrealized_pnl", 0.0) for pos in ledger.open_positions.values()), 2
+            ),
+        },
+        "open_positions": list(ledger.open_positions.values()),
+        "today_actionable_buys": scan_result.get("tier1_actionable_buys", []),
+        "conviction_radar_near_misses": scan_result.get("tier2_conviction_radar", []),
+        "coiling_watchlist": scan_result.get("tier3_coiling_watchlist", []),
+        "dormant_count": len(scan_result.get("tier4_dormant", [])),
+    }
+
+    target_file = out_path / "papertrade_status.json"
+    with open(target_file, "w", encoding="utf-8") as f:
+        json.dump(contract, f, indent=2)
+
+    # Preloaded JS for native zero-server file:/// execution
+    if js_output_dir:
+        js_path = Path(js_output_dir)
+        js_path.mkdir(parents=True, exist_ok=True)
+        preloaded_file = js_path / "papertrade_preloaded.js"
+        with open(preloaded_file, "w", encoding="utf-8") as f:
+            f.write(f"window.__PAPERTRADE_STATUS__ = {json.dumps(contract, indent=2)};\n")
+
+    # Also persist to data/papertrade/daily_scan.json
+    scan_file = ledger.data_dir / "daily_scan.json"
+    with open(scan_file, "w", encoding="utf-8") as f:
+        json.dump(scan_result, f, indent=2)
+
+    return str(target_file)
+
+
+def main():
+    import argparse
+    parser = argparse.ArgumentParser(description="Qtrade Baseline 3.5 Daily Paper-Trading Scanner & Cockpit")
+    parser.add_argument("--buy", type=str, help="1-Line Buy: open position for SYMBOL using today's scan")
+    parser.add_argument("--close", type=str, help="1-Line Close: close open position for SYMBOL")
+    parser.add_argument("--watch", action="store_true", help="Keep running sentinel daemon in 15m loop during market hours")
+    parser.add_argument("--interval", type=int, default=900, help="Sentinel polling interval in seconds (default: 900 = 15m)")
+    args = parser.parse_args()
+
+    ledger = PortfolioLedger()
+
+    # 1. 1-Line Trade Execution Actions
+    if args.buy:
+        ledger.execute_cli_buy(args.buy)
+        from src.execution.intraday_sentinel import run_sentinel_cycle
+        run_sentinel_cycle(ledger)
+        print("\n  Dashboard updated: file:///D:/Code/qtrade/data/static/papertrade.html")
+        return
+    elif args.close:
+        ledger.execute_cli_close(args.close)
+        from src.execution.intraday_sentinel import run_sentinel_cycle
+        run_sentinel_cycle(ledger)
+        print("\n  Dashboard updated: file:///D:/Code/qtrade/data/static/papertrade.html")
+        return
+
+    print("=" * 70)
+    print("  QTRADE BASELINE 3.5 DAILY PAPER-TRADING SCANNER & CONVICTION RADAR")
+    print("  Bedrock 29-Stock Universe | 2 Tranches @ 50% Cap | SEBI Safe Harbor")
+    print("=" * 70)
+
+    # 2. Load latest ground-truth daily market bars (official NSE Bhavcopy)
+    from src.data.pipeline import load_daily_bars_parquet
+    bars_path = "data/parquet/fo_daily_bars"
+    print(f"\n[1/4] Loading real exchange market bars from {bars_path}...")
+    df = load_daily_bars_parquet(bars_path)
+
+    # 3. Initialize Portfolio Ledger
+    print(f"[2/4] Paper Portfolio Loaded: Equity = Rs.{ledger.total_equity:,.2f} | Cash = Rs.{ledger.cash:,.2f} | Open Positions = {len(ledger.open_positions)}/2")
+
+    # 4. Run Conviction Scan
+    print(f"[3/4] Evaluating 29 Blue-Chip Stocks against Baseline 3.5 LightGBM Meta-Model...")
+    scan_result = run_daily_conviction_scan(df, portfolio_equity=ledger.total_equity)
+
+    # 5. Export Dashboard Contracts (JSON + Preloaded JS)
+    export_path = export_papertrade_dashboard(ledger, scan_result)
+    print(f"[4/4] Exported Cockpit State to: {export_path}")
+
+    # 6. Live Sentinel Surveillance Check for Active Positions
+    if ledger.open_positions:
+        print("\n" + "-" * 70)
+        print("  [LIVE SURVEILLANCE] Active Positions Detected in Portfolio")
+        print("-" * 70)
+        from src.execution.intraday_sentinel import run_sentinel_cycle, start_sentinel_daemon
+        sentinel_res = run_sentinel_cycle(ledger)
+        for ev in sentinel_res.get("events", []):
+            ratchet_tag = " [RATCHET ARMED]" if ev.get("ratchet") else ""
+            pnl_sign = "+" if ev.get("unrealized_pnl", 0) >= 0 else ""
+            print(f"  * {ev['symbol']}: LTP Rs.{ev['ltp']:,.2f} | P&L: {pnl_sign}Rs.{ev['unrealized_pnl']:,.2f} | Stop: Rs.{ev['stop']:,.2f}{ratchet_tag} | Target: Rs.{ev['target']:,.2f}")
+        
+        if args.watch:
+            print("\n[Watch Mode] Entering persistent 15-minute sentinel surveillance loop...")
+            start_sentinel_daemon(poll_interval_sec=args.interval)
+            return
+
+    # 7. Display Formatted Radar Output
+    t1 = scan_result["tier1_actionable_buys"]
+    t2 = scan_result["tier2_conviction_radar"]
+    t3 = scan_result["tier3_coiling_watchlist"]
+    t4 = scan_result["tier4_dormant"]
+
+    print("\n" + "=" * 70)
+    print(f"  TIER 1: ACTIONABLE BUYS (Baseline 3.5 Hurdle P >= 0.575) - Count: {len(t1)}")
+    print("=" * 70)
+    if not t1:
+        print("  No setups triggered today at the 0.575 conviction hurdle. Capital stays 100% safe in cash.")
+    for item in t1:
+        print(f"  * {item['symbol']}: Conviction {item['meta_prob']:.4f} | Entry ~Rs.{item['entry_price']} | Shares: {item['shares']} (Rs.{item['invested_amount']:,.2f})")
+        print(f"    Target: Rs.{item['target_price']} (+2.50 ATR) | Initial Stop: Rs.{item['initial_stop_price']} (-1.0 ATR)")
+        print(f"    GTT Guidance: {item['gtt_guidance']}")
+
+    print("\n" + "-" * 70)
+    print(f"  TIER 2: CONVICTION RADAR (Baseline 3.4 Fallback 0.550 <= P < 0.575) - Count: {len(t2)}")
+    print("-" * 70)
+    if not t2:
+        print("  None.")
+    for item in t2:
+        print(f"  * {item['symbol']}: Conviction {item['meta_prob']:.4f} | Close Rs.{item['entry_price']} | {item['status_note']}")
+
+    print("\n" + "-" * 70)
+    print(f"  TIER 3: COILING WATCHLIST (Pre-Signal 20 EMA Coiling) - Count: {len(t3)}")
+    print("-" * 70)
+    if not t3:
+        print("  None.")
+    for item in t3:
+        print(f"  * {item['symbol']}: Close Rs.{item['close']} | Dist EMA20: {item['dist_ema20_pct']}% | RSI3: {item['rsi3']} | RS63 Rank: {item['rank_rs_63']}")
+
+    print("\n" + "-" * 70)
+    print(f"  TIER 4: DORMANT / INELIGIBLE - Count: {len(t4)} stocks")
+    print("-" * 70)
+    print(f"  Partition Check: {len(t1)} + {len(t2)} + {len(t3)} + {len(t4)} = {len(t1)+len(t2)+len(t3)+len(t4)} universe stocks evaluated.")
+    print("=" * 70)
+    print("  Offline Paper Cockpit: double-click file:///D:/Code/qtrade/data/static/papertrade.html")
+    print("  Historical Research:   double-click file:///D:/Code/qtrade/data/static/index.html")
+    print("=" * 70)
+
+
+if __name__ == "__main__":
+    main()
+

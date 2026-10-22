@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Qtrade | Forward Paper-Trading Cockpit & Conviction Radar</title>
+  <meta name="description" content="Dedicated forward paper-trading surveillance cockpit and multi-stage conviction radar for Baseline 3.5.">
+  
+  <!-- Modern Google Fonts: Inter & JetBrains Mono -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+  
+  <link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+
+  <!-- Statutory SEBI Safe-Harbor Disclosure Banner -->
+  <div id="sebi-disclaimer-banner" class="sebi-banner">
+    <span class="badge">Statutory Notice</span>
+    <span>Forward paper-trading tracking and historical absorption pattern scanner. Zero predictive claims or real-money advice. Strictly educational forward simulation.</span>
+  </div>
+
+  <!-- Header with Cockpit Switcher -->
+  <header>
+    <div class="brand">
+      <div class="brand-logo" style="background: linear-gradient(135deg, #10b981 0%, #059669 100%);">P</div>
+      <div>
+        <h1 class="brand-title">Qtrade Paper-Trading Cockpit</h1>
+        <p class="brand-subtitle">Forward Forward-Test Surveillance & 4-Tier Conviction Radar (Baseline 3.5)</p>
+      </div>
+    </div>
+    
+    <div style="display: flex; align-items: center; gap: 16px; flex-wrap: wrap;">
+      <!-- Navigation Switcher -->
+      <nav class="nav-switcher">
+        <a href="index.html" class="nav-pill">
+          <span>📊</span> Research Engine
+        </a>
+        <a href="papertrade.html" class="nav-pill active-cockpit">
+          <span>🟢</span> Live Cockpit
+        </a>
+      </nav>
+
+      <!-- Live Sentinel Pulse Indicator -->
+      <div class="live-pulse">
+        <span class="pulse-dot"></span>
+        <span id="sentinel-status-text">Sentinel Live</span>
+      </div>
+
+      <!-- Auto Refresh Counter & Manual Button -->
+      <button id="btn-manual-refresh" class="copy-btn" style="padding: 6px 12px; font-weight: 700;">
+        ↻ Refresh (<span id="refresh-timer">30</span>s)
+      </button>
+    </div>
+  </header>
+
+  <!-- Main Trading Cockpit -->
+  <main>
+
+    <!-- Top Account Metrics Grid -->
+    <section>
+      <div class="metrics-grid">
+        <div class="metric-card">
+          <span class="metric-title">Total Portfolio Equity</span>
+          <span id="metric-total-equity" class="metric-value val-positive">Rs.5,00,000</span>
+          <span class="metric-sub">Account Starting Basis</span>
+        </div>
+        <div class="metric-card">
+          <span class="metric-title">Uninvested Cash</span>
+          <span id="metric-cash-balance" class="metric-value val-neutral">Rs.5,00,000</span>
+          <span class="metric-sub">0.0% Cash Invariant</span>
+        </div>
+        <div class="metric-card">
+          <span class="metric-title">Active Tranches</span>
+          <span id="metric-active-tranches" class="metric-value">0 / 2</span>
+          <span id="metric-slots-available" class="metric-sub">2 Slots Open (50% Cap)</span>
+        </div>
+        <div class="metric-card">
+          <span class="metric-title">Unrealized P&L</span>
+          <span id="metric-unrealized-pnl" class="metric-value val-neutral">Rs.0.00</span>
+          <span class="metric-sub">Live Mark-to-Market</span>
+        </div>
+        <div class="metric-card">
+          <span class="metric-title">Last Scan Date</span>
+          <span id="metric-scan-date" class="metric-value val-neutral">--</span>
+          <span id="metric-last-updated" class="metric-sub">Updated just now</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- Section 1: Active Portfolio Holdings -->
+    <section>
+      <div class="chart-header" style="margin-bottom: 14px;">
+        <h2 class="section-title">📌 Active Portfolio Holdings (In-Flight Trades)</h2>
+        <span class="meta-tag">Max 2 Tranches Concurrency</span>
+      </div>
+      <div id="active-positions-container" class="cockpit-grid">
+        <!-- Rendered reactively via papertrade.js -->
+        <div class="empty-state-box" style="grid-column: 1 / -1;">
+          No active positions in portfolio. 100% of capital is safe in cash.<br>
+          Run <code>python -m src.execution.daily_scanner</code> to identify Tier 1 setups.
+        </div>
+      </div>
+    </section>
+
+    <!-- Section 2: Tier 1 Actionable Buys Today -->
+    <section>
+      <div class="chart-header" style="margin-bottom: 14px;">
+        <div>
+          <h2 class="section-title" style="color: #34d399;">🟢 Tier 1: Actionable Buys Today (Conviction P &ge; 0.575)</h2>
+          <p style="font-size: 0.85rem; color: var(--text-muted); margin-top: 4px;">
+            Baseline 3.5 production triggers. Enter at market open, place broker GTT orders immediately.
+          </p>
+        </div>
+        <span id="tier1-count-badge" class="badge-tier-1 tier-badge">0 Setups</span>
+      </div>
+      <div id="tier1-buys-container" class="cockpit-grid">
+        <!-- Rendered reactively via papertrade.js -->
+      </div>
+    </section>
+
+    <!-- Section 3: Tier 2 Conviction Radar (Close to Buy) -->
+    <section>
+      <div class="chart-header" style="margin-bottom: 14px;">
+        <div>
+          <h2 class="section-title" style="color: #fbbf24;">🟡 Tier 2: Conviction Radar (Baseline 3.4 Fallback: 0.550 &le; P &lt; 0.575)</h2>
+          <p style="font-size: 0.85rem; color: var(--text-muted); margin-top: 4px;">
+            Qualified pullbacks that just missed the 0.575 hurdle. Close to buy; monitor for confirmation.
+          </p>
+        </div>
+        <span id="tier2-count-badge" class="badge-tier-2 tier-badge">0 Setups</span>
+      </div>
+      <div id="tier2-radar-container" class="cockpit-grid">
+        <!-- Rendered reactively via papertrade.js -->
+      </div>
+    </section>
+
+    <!-- Section 4: Tier 3 Coiling Watchlist -->
+    <section>
+      <div class="chart-header" style="margin-bottom: 14px;">
+        <div>
+          <h2 class="section-title" style="color: #38bdf8;">🔵 Tier 3: Coiling Watchlist (Pre-Signal 20 EMA Compression)</h2>
+          <p style="font-size: 0.85rem; color: var(--text-muted); margin-top: 4px;">
+            Consolidating within 0.5 ATR of 20 EMA with compressed 3-day RSI. Watch for bounce trigger.
+          </p>
+        </div>
+        <span id="tier3-count-badge" class="badge-tier-3 tier-badge">0 Stocks</span>
+      </div>
+      <div id="tier3-coiling-container" class="cockpit-grid">
+        <!-- Rendered reactively via papertrade.js -->
+      </div>
+    </section>
+
+    <!-- Section 5: Tier 4 Dormant Blue Chips -->
+    <section style="background: rgba(17, 24, 39, 0.4); border: 1px solid var(--border-color); border-radius: var(--radius-md); padding: 16px 20px;">
+      <div style="display: flex; justify-content: space-between; align-items: center;">
+        <span style="font-size: 0.9rem; color: var(--text-muted);">
+          ⚪ <strong>Tier 4: Dormant Mega-Cap Blue Chips</strong> (No active setup today)
+        </span>
+        <span id="tier4-dormant-count" class="meta-tag">22 Stocks Dormant</span>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- Toast Notification Container for 1-Click Clipboard Copies -->
+  <div id="toast-notification" style="position: fixed; bottom: 24px; right: 24px; background: #10b981; color: #041f14; padding: 10px 18px; border-radius: 8px; font-weight: 700; font-size: 0.85rem; display: none; box-shadow: 0 4px 16px rgba(0,0,0,0.6); z-index: 9999;">
+    Copied to clipboard!
+  </div>
+
+  <!-- Client Application Engine -->
+  <script src="js/papertrade_preloaded.js"></script>
+  <script src="js/papertrade.js"></script>
+</body>
+</html>

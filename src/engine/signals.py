@@ -49,6 +49,56 @@ def generate_baseline_signals(
     return df_with_signal.filter(pl.col("signal_triggered") == True)
 
 
+def compute_cross_sectional_rs(df: pl.DataFrame, lookback_days: int = 63) -> pl.DataFrame:
+    """Computes 63-day Cross-Sectional Relative Strength (RS63) against the benchmark index.
+    
+    In accordance with Dr. Ernest P. Chan & Dr. Marcos López de Prado:
+    - 63-day relative return vs NIFTY proxy: RelRet = Ret63(stock) - Ret63(Nifty)
+    - Cross-sectional percentile rank across active stocks on Day T: rank_rs_63 in [0.0, 1.0]
+    - Mean/median rank on mature trading days is approximately 0.50.
+    - Strict anti-lookahead invariance; warm-up bars safely default to neutral 0.50.
+    """
+    if "rank_rs_63" in df.columns:
+        return df
+
+    sorted_df = df.sort(["symbol", "date"])
+    
+    # 1. 63-day individual stock return
+    ret_expr = (
+        (pl.col("close") - pl.col("close").shift(lookback_days).over("symbol"))
+        / (pl.col("close").shift(lookback_days).over("symbol") + 1e-9)
+        * 100.0
+    )
+    sorted_df = sorted_df.with_columns(ret_expr.alias("ret_63d"))
+    
+    # 2. NIFTY benchmark index proxy (cross-sectional mean close)
+    nifty_daily = sorted_df.group_by("date").agg(pl.col("close").mean().alias("nifty_mean_close")).sort("date")
+    nifty_daily = nifty_daily.with_columns(
+        (
+            (pl.col("nifty_mean_close") - pl.col("nifty_mean_close").shift(lookback_days))
+            / (pl.col("nifty_mean_close").shift(lookback_days) + 1e-9)
+            * 100.0
+        ).alias("nifty_ret_63d")
+    )
+    
+    sorted_df = sorted_df.join(nifty_daily.select(["date", "nifty_ret_63d"]), on="date", how="left")
+    sorted_df = sorted_df.with_columns(
+        (pl.col("ret_63d") - pl.col("nifty_ret_63d")).alias("rel_ret_63d")
+    )
+    
+    # 3. Cross-sectional percentile rank over date
+    sym_count_expr = pl.col("symbol").count().over("date")
+    rank_expr = (
+        pl.when(sym_count_expr > 1)
+        .then((pl.col("rel_ret_63d").rank(method="average").over("date") - 1.0) / (sym_count_expr - 1.0 + 1e-9))
+        .otherwise(0.50)
+    )
+    
+    return sorted_df.with_columns(
+        rank_expr.fill_null(0.50).fill_nan(0.50).clip(0.0, 1.0).alias("rank_rs_63")
+    ).drop(["ret_63d", "nifty_ret_63d", "rel_ret_63d"])
+
+
 def generate_pullback_signals(
     df: pl.DataFrame,
     rsi_threshold: float = 35.0,
@@ -59,7 +109,9 @@ def generate_pullback_signals(
     
     In accordance with Dr. Ernest P. Chan & Euan Sinclair:
     - Primary trend: Stock is in an established primary uptrend (Close > EMA50).
-    - Deep Pullback trigger: Close < SMA20 AND (3-day RSI <= rsi_threshold OR Close < Lower Bollinger Band).
+    - Dual-Tier Pullback trigger:
+        - Tier 1 (Leaders): If rank_rs_63 >= 0.65, milder dip allowed: Close < SMA20 AND (RSI3 <= 42 OR Close < Lower BB).
+        - Tier 2 (Broad): Otherwise: Close < SMA20 AND (RSI3 <= rsi_threshold OR Close < Lower BB).
     - Institutional absorption: Delivery volume ratio > delivery_ratio_threshold.
     - Candle absorption footprint: (Close - Low) / (High - Low) >= min_range_loc (rejection tail).
     - Eligibility: is_top100_eligible == True (if present).
@@ -76,27 +128,45 @@ def generate_pullback_signals(
         
     # 2. Pullback trigger:
     bb_cols = [c for c in ["bb_lower20", "bollinger_lower20"] if c in cols]
-    dip_sub_conditions = []
-    if "rsi3" in cols:
-        dip_sub_conditions.append(pl.col("rsi3") <= rsi_threshold)
-    if bb_cols:
-        dip_sub_conditions.append(pl.col("close") < pl.col(bb_cols[0]))
-
-    if dip_sub_conditions:
-        cond_oversold = dip_sub_conditions[0]
-        for c in dip_sub_conditions[1:]:
-            cond_oversold = cond_oversold | c
-    else:
-        cond_oversold = pl.lit(True)
+    
+    if "rank_rs_63" in cols and rsi_threshold > 30.0:
+        # Dual-Tier Structural Pullback Engine (Dr. Ernest P. Chan Lens):
+        # Tier 1 (Leaders): rank_rs_63 >= 0.65 allows milder dip: RSI3 <= 42.0 (or below lower BB)
+        # Tier 2 (Broad): rank_rs_63 < 0.65 requires deep dip: RSI3 <= rsi_threshold (35.0 or below lower BB)
+        cond_leader = pl.col("rank_rs_63") >= 0.65
+        cond_oversold_leader = pl.col("rsi3") <= 42.0 if "rsi3" in cols else pl.lit(True)
+        if bb_cols:
+            cond_oversold_leader = cond_oversold_leader | (pl.col("close") < pl.col(bb_cols[0]))
         
-    if rsi_threshold <= 30.0:
-        # Milestone 0010 backward-compatible union condition
-        cond_below_sma = pl.col("close") < pl.col("sma20") if "sma20" in cols else pl.lit(False)
-        cond_dip = cond_oversold | cond_below_sma
-    else:
-        # Milestone 0016 High-Recall structural pullback: Close < SMA20 AND oversold
+        cond_oversold_broad = pl.col("rsi3") <= rsi_threshold if "rsi3" in cols else pl.lit(True)
+        if bb_cols:
+            cond_oversold_broad = cond_oversold_broad | (pl.col("close") < pl.col(bb_cols[0]))
+            
+        cond_oversold = pl.when(cond_leader).then(cond_oversold_leader).otherwise(cond_oversold_broad)
         cond_below_sma = pl.col("close") < pl.col("sma20") if "sma20" in cols else pl.lit(True)
         cond_dip = cond_below_sma & cond_oversold
+    else:
+        dip_sub_conditions = []
+        if "rsi3" in cols:
+            dip_sub_conditions.append(pl.col("rsi3") <= rsi_threshold)
+        if bb_cols:
+            dip_sub_conditions.append(pl.col("close") < pl.col(bb_cols[0]))
+
+        if dip_sub_conditions:
+            cond_oversold = dip_sub_conditions[0]
+            for c in dip_sub_conditions[1:]:
+                cond_oversold = cond_oversold | c
+        else:
+            cond_oversold = pl.lit(True)
+            
+        if rsi_threshold <= 30.0:
+            # Milestone 0010 backward-compatible union condition
+            cond_below_sma = pl.col("close") < pl.col("sma20") if "sma20" in cols else pl.lit(False)
+            cond_dip = cond_oversold | cond_below_sma
+        else:
+            # Milestone 0016 High-Recall structural pullback: Close < SMA20 AND oversold
+            cond_below_sma = pl.col("close") < pl.col("sma20") if "sma20" in cols else pl.lit(True)
+            cond_dip = cond_below_sma & cond_oversold
         
     # 3. Institutional absorption / delivery spike on the dip
     if "delivery_ratio" in cols:

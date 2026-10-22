@@ -22,6 +22,32 @@ class PortfolioPosition:
     atr14: float
 
 
+def compute_afml_bet_size(meta_prob: float) -> float:
+    """Computes the continuous bet sizing scalar m in [0, 1] using AFML Chapter 10 (Snippet 10.1).
+    
+    In accordance with Dr. Marcos López de Prado:
+    - Tests the null hypothesis H0: p = 0.50 (random coin toss / zero edge).
+    - z = (p - 0.50) / sqrt(p * (1 - p)).
+    - Sizing scalar m = 2 * Phi(z) - 1 where Phi is the standard normal CDF.
+    - Flat zone: For p <= 0.50, m = 0.0 (marginal risk suppressed).
+    - Steep zone: Accelerates rapidly for p >= 0.80 toward 1.0 (full conviction).
+    """
+    p = float(meta_prob)
+    if p <= 0.50:
+        return 0.0
+    if p >= 1.0:
+        return 1.0
+
+    variance = p * (1.0 - p)
+    if variance <= 0.0:
+        return 1.0
+
+    z = (p - 0.50) / math.sqrt(variance)
+    phi_z = 0.5 * (1.0 + math.erf(z / math.sqrt(2.0)))
+    m = (2.0 * phi_z) - 1.0
+    return max(0.0, min(1.0, float(m)))
+
+
 def simulate_portfolio_backtest(
     candidate_signals: pl.DataFrame,
     initial_capital: float = 500000.0,
@@ -36,13 +62,14 @@ def simulate_portfolio_backtest(
     max_position_equity_pct: Optional[float] = None,
     in_cooloff_regime: Optional[bool] = None,
 ) -> Dict[str, Any]:
-    """Allocates capital tranches to candidate signals using fixed or volatility parity sizing.
+    """Allocates capital tranches to candidate signals using fixed, volatility parity, or continuous AFML sigmoid sizing.
     
-    In accordance with Dr. Ernest P. Chan and Kailash Nadh:
+    In accordance with Dr. Ernest P. Chan and Dr. Marcos López de Prado:
     - Fixed Sizing: floor(tranche_size / buy_fill_price). Maximum num_tranches positions.
     - Volatility Parity Sizing: floor(risk_budget / stop_loss_distance) where risk_budget = equity * risk_per_trade_pct.
-      Enforces exposure caps (when specified) and zero leverage.
-    - Priority tie-breaker: When candidates > available tranches, rank by descending delivery_ratio.
+    - Continuous AFML Meta Sizing: scales risk budget by (1.0 + m) where m in [0, 1] is the normal CDF sigmoid scalar.
+    - Priority tie-breaker: When candidate signals exceed available tranches, candidates are prioritized by descending
+      predicted meta_prob (expected edge). When meta_prob is absent, falls back to legacy delivery_ratio descending.
     - Dynamic Risk Protocol: If drawdown > max_drawdown_circuit_breaker, halts during cool-off;
       resumes under de-leveraged active regime (50% risk per trade) post-cool-off.
     """
@@ -65,8 +92,11 @@ def simulate_portfolio_backtest(
     effective_risk_pct = risk_per_trade_pct * 0.50 if (drawdown > max_drawdown_circuit_breaker and in_cooloff_regime is False) else risk_per_trade_pct
     effective_tranche_size = tranche_size * 0.50 if (drawdown > max_drawdown_circuit_breaker and in_cooloff_regime is False) else tranche_size
 
-    # 2. Sort candidate signals by descending institutional accumulation (delivery_ratio)
-    sorted_signals = candidate_signals.sort("delivery_ratio", descending=True)
+    # 2. Sort candidate signals: prioritize predicted meta_prob if present, fallback to delivery_ratio
+    if "meta_prob" in candidate_signals.columns:
+        sorted_signals = candidate_signals.sort(["meta_prob", "delivery_ratio"], descending=[True, True])
+    else:
+        sorted_signals = candidate_signals.sort("delivery_ratio", descending=True)
 
     allocated_syms: List[str] = []
     rejected_syms: List[str] = []
@@ -97,10 +127,10 @@ def simulate_portfolio_backtest(
                 shares = min(shares, int(cash // buy_fill))
             elif sizing_mode == "continuous_meta":
                 # Dr. Marcos López de Prado Continuous Probability Bet Sizing (AFML Ch. 10)
-                # Multiplier scales with model confidence: s = min(2.0, max(0.5, 2.0 * meta_prob))
+                # Multiplier scales with model confidence via normal CDF sigmoid: m = 2*Phi(z) - 1
                 meta_prob = float(row.get("meta_prob", 0.50))
-                conviction_mult = min(2.0, max(0.5, 2.0 * meta_prob))
-                risk_budget = equity * effective_risk_pct * conviction_mult
+                m = compute_afml_bet_size(meta_prob)
+                risk_budget = equity * effective_risk_pct * (1.0 + m)
                 stop_dist = atr14 if atr14 > 0 else (next_open * 0.02)
                 target_shares = int(risk_budget // stop_dist) if stop_dist > 0 else int(effective_tranche_size // buy_fill)
 
