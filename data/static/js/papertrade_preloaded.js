@@ -1,7 +1,7 @@
 window.__PAPERTRADE_STATUS__ = {
-  "timestamp": "2026-10-23T12:29:06.379170",
-  "scan_date": "2026-10-22",
-  "market_realized_vol20": 15.0,
+  "timestamp": "2026-10-23T18:33:04.548809",
+  "scan_date": "2026-10-09",
+  "market_realized_vol20": 17.4,
   "vol_regime": "normal",
   "vol_scaler": 1.0,
   "portfolio": {
@@ -11,37 +11,136 @@ window.__PAPERTRADE_STATUS__ = {
     "active_position_count": 0,
     "max_tranches": 3,
     "unrealized_pnl_rupees": 0,
-    "market_realized_vol20": 15.0,
+    "market_realized_vol20": 17.4,
     "vol_regime": "normal",
     "vol_scaler": 1.0
   },
   "open_positions": [],
   "today_actionable_buys": [
     {
-      "symbol": "INFY",
-      "meta_prob": 0.65,
-      "entry_price": 1500.0,
-      "shares": 140,
-      "atr14": 25.0,
-      "target_price": 1562.5,
-      "initial_stop_price": 1475.0
+      "symbol": "BEL",
+      "sleeve": "sleeve_a_swing",
+      "tier": "TIER_1A_SLEEVE_A_SWING",
+      "meta_prob": 0.6476,
+      "entry_price": 368.15,
+      "shares": 434,
+      "invested_amount": 159777.1,
+      "atr14": 7.36,
+      "target_price": 386.55,
+      "initial_stop_price": 360.79,
+      "risk_budget": 9940.7,
+      "expected_holding_days": 6,
+      "gtt_guidance": "Place GTT/SL order at Rs.360.79 immediately upon entry. Breakeven ratchet armed at +1.00 ATR (Rs.375.51); Dynamic trailing profit lock (Highest High - 0.50 ATR) armed at +1.50 ATR (Rs.379.19)."
+    },
+    {
+      "symbol": "ADANIPORTS",
+      "sleeve": "sleeve_a_swing",
+      "tier": "TIER_1A_SLEEVE_A_SWING",
+      "meta_prob": 0.5552,
+      "entry_price": 1761.0,
+      "shares": 90,
+      "invested_amount": 158490.0,
+      "atr14": 49.41,
+      "target_price": 1884.52,
+      "initial_stop_price": 1711.59,
+      "risk_budget": 8707.11,
+      "expected_holding_days": 6,
+      "gtt_guidance": "Place GTT/SL order at Rs.1711.59 immediately upon entry. Breakeven ratchet armed at +1.00 ATR (Rs.1810.41); Dynamic trailing profit lock (Highest High - 0.50 ATR) armed at +1.50 ATR (Rs.1835.11)."
+    },
+    {
+      "symbol": "VEDL",
+      "sleeve": "sleeve_a_swing",
+      "tier": "TIER_1A_SLEEVE_A_SWING",
+      "meta_prob": 0.5526,
+      "entry_price": 264.0,
+      "shares": 606,
+      "invested_amount": 159984.0,
+      "atr14": 7.55,
+      "target_price": 282.88,
+      "initial_stop_price": 256.45,
+      "risk_budget": 8674.44,
+      "expected_holding_days": 6,
+      "gtt_guidance": "Place GTT/SL order at Rs.256.45 immediately upon entry. Breakeven ratchet armed at +1.00 ATR (Rs.271.55); Dynamic trailing profit lock (Highest High - 0.50 ATR) armed at +1.50 ATR (Rs.275.32)."
+    },
+    {
+      "symbol": "ITC",
+      "sleeve": "sleeve_b_tactical",
+      "tier": "TIER_1B_SLEEVE_B_TACTICAL",
+      "meta_prob": 0.4886,
+      "entry_price": 266.0,
+      "shares": 338,
+      "invested_amount": 89908.0,
+      "atr14": 6.6,
+      "target_price": 277.54,
+      "initial_stop_price": 260.72,
+      "risk_budget": 5000.0,
+      "expected_holding_days": 3,
+      "gtt_guidance": "Place GTT/SL order at Rs.260.72 immediately upon entry. Breakeven ratchet armed at +1.00 ATR (Rs.272.6); Dynamic trailing profit lock (Highest High - 0.50 ATR) armed at +1.50 ATR (Rs.275.89)."
+    },
+    {
+      "symbol": "BHEL",
+      "sleeve": "sleeve_b_tactical",
+      "tier": "TIER_1B_SLEEVE_B_TACTICAL",
+      "meta_prob": 0.4859,
+      "entry_price": 433.6,
+      "shares": 207,
+      "invested_amount": 89755.2,
+      "atr14": 13.83,
+      "target_price": 457.8,
+      "initial_stop_price": 422.54,
+      "risk_budget": 5000.0,
+      "expected_holding_days": 3,
+      "gtt_guidance": "Place GTT/SL order at Rs.422.54 immediately upon entry. Breakeven ratchet armed at +1.00 ATR (Rs.447.43); Dynamic trailing profit lock (Highest High - 0.50 ATR) armed at +1.50 ATR (Rs.454.34)."
+    },
+    {
+      "symbol": "SAIL",
+      "sleeve": "sleeve_b_tactical",
+      "tier": "TIER_1B_SLEEVE_B_TACTICAL",
+      "meta_prob": 0.4843,
+      "entry_price": 171.55,
+      "shares": 524,
+      "invested_amount": 89892.2,
+      "atr14": 6.99,
+      "target_price": 183.77,
+      "initial_stop_price": 165.96,
+      "risk_budget": 5000.0,
+      "expected_holding_days": 3,
+      "gtt_guidance": "Place GTT/SL order at Rs.165.96 immediately upon entry. Breakeven ratchet armed at +1.00 ATR (Rs.178.54); Dynamic trailing profit lock (Highest High - 0.50 ATR) armed at +1.50 ATR (Rs.182.03)."
+    },
+    {
+      "symbol": "POWERGRID",
+      "sleeve": "sleeve_b_tactical",
+      "tier": "TIER_1B_SLEEVE_B_TACTICAL",
+      "meta_prob": 0.4823,
+      "entry_price": 249.15,
+      "shares": 361,
+      "invested_amount": 89943.15,
+      "atr14": 5.51,
+      "target_price": 258.8,
+      "initial_stop_price": 244.74,
+      "risk_budget": 5000.0,
+      "expected_holding_days": 3,
+      "gtt_guidance": "Place GTT/SL order at Rs.244.74 immediately upon entry. Breakeven ratchet armed at +1.00 ATR (Rs.254.66); Dynamic trailing profit lock (Highest High - 0.50 ATR) armed at +1.50 ATR (Rs.257.42)."
     }
   ],
   "conviction_radar_near_misses": [
     {
-      "symbol": "HDFCBANK",
-      "meta_prob": 0.56,
-      "entry_price": 1520.0,
-      "atr14": 22.0
-    }
-  ],
-  "coiling_watchlist": [
+      "symbol": "INFY",
+      "tier": "TIER_2_CONVICTION_RADAR",
+      "meta_prob": 0.4761,
+      "entry_price": 1023.4,
+      "atr14": 26.16,
+      "status_note": "Qualified as near-miss setup (0.460 <= prob < 0.480), monitoring for breakout confirmation."
+    },
     {
-      "symbol": "TATAMOTORS",
-      "dist_ema20_pct": 0.35,
-      "rsi3": 38.0,
-      "rank_rs_63": 0.72
+      "symbol": "BAJFINANCE",
+      "tier": "TIER_2_CONVICTION_RADAR",
+      "meta_prob": 0.467,
+      "entry_price": 960.0,
+      "atr14": 27.77,
+      "status_note": "Qualified as near-miss setup (0.460 <= prob < 0.480), monitoring for breakout confirmation."
     }
   ],
-  "dormant_count": 1
+  "coiling_watchlist": [],
+  "dormant_count": 54
 };

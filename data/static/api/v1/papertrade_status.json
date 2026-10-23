@@ -1,5 +1,5 @@
 {
-  "timestamp": "2026-10-23T12:22:11.653033",
+  "timestamp": "2026-10-23T18:33:04.548809",
   "scan_date": "2026-10-09",
   "market_realized_vol20": 17.4,
   "vol_regime": "normal",
@@ -30,7 +30,7 @@
       "initial_stop_price": 360.79,
       "risk_budget": 9940.7,
       "expected_holding_days": 6,
-      "gtt_guidance": "Place GTT/SL order at Rs.360.79 immediately upon entry."
+      "gtt_guidance": "Place GTT/SL order at Rs.360.79 immediately upon entry. Breakeven ratchet armed at +1.00 ATR (Rs.375.51); Dynamic trailing profit lock (Highest High - 0.50 ATR) armed at +1.50 ATR (Rs.379.19)."
     },
     {
       "symbol": "ADANIPORTS",
@@ -45,7 +45,7 @@
       "initial_stop_price": 1711.59,
       "risk_budget": 8707.11,
       "expected_holding_days": 6,
-      "gtt_guidance": "Place GTT/SL order at Rs.1711.59 immediately upon entry."
+      "gtt_guidance": "Place GTT/SL order at Rs.1711.59 immediately upon entry. Breakeven ratchet armed at +1.00 ATR (Rs.1810.41); Dynamic trailing profit lock (Highest High - 0.50 ATR) armed at +1.50 ATR (Rs.1835.11)."
     },
     {
       "symbol": "VEDL",
@@ -60,7 +60,7 @@
       "initial_stop_price": 256.45,
       "risk_budget": 8674.44,
       "expected_holding_days": 6,
-      "gtt_guidance": "Place GTT/SL order at Rs.256.45 immediately upon entry."
+      "gtt_guidance": "Place GTT/SL order at Rs.256.45 immediately upon entry. Breakeven ratchet armed at +1.00 ATR (Rs.271.55); Dynamic trailing profit lock (Highest High - 0.50 ATR) armed at +1.50 ATR (Rs.275.32)."
     },
     {
       "symbol": "ITC",
@@ -75,7 +75,7 @@
       "initial_stop_price": 260.72,
       "risk_budget": 5000.0,
       "expected_holding_days": 3,
-      "gtt_guidance": "Place GTT/SL order at Rs.260.72 immediately upon entry."
+      "gtt_guidance": "Place GTT/SL order at Rs.260.72 immediately upon entry. Breakeven ratchet armed at +1.00 ATR (Rs.272.6); Dynamic trailing profit lock (Highest High - 0.50 ATR) armed at +1.50 ATR (Rs.275.89)."
     },
     {
       "symbol": "BHEL",
@@ -90,7 +90,7 @@
       "initial_stop_price": 422.54,
       "risk_budget": 5000.0,
       "expected_holding_days": 3,
-      "gtt_guidance": "Place GTT/SL order at Rs.422.54 immediately upon entry."
+      "gtt_guidance": "Place GTT/SL order at Rs.422.54 immediately upon entry. Breakeven ratchet armed at +1.00 ATR (Rs.447.43); Dynamic trailing profit lock (Highest High - 0.50 ATR) armed at +1.50 ATR (Rs.454.34)."
     },
     {
       "symbol": "SAIL",
@@ -105,7 +105,7 @@
       "initial_stop_price": 165.96,
       "risk_budget": 5000.0,
       "expected_holding_days": 3,
-      "gtt_guidance": "Place GTT/SL order at Rs.165.96 immediately upon entry."
+      "gtt_guidance": "Place GTT/SL order at Rs.165.96 immediately upon entry. Breakeven ratchet armed at +1.00 ATR (Rs.178.54); Dynamic trailing profit lock (Highest High - 0.50 ATR) armed at +1.50 ATR (Rs.182.03)."
     },
     {
       "symbol": "POWERGRID",
@@ -120,7 +120,7 @@
       "initial_stop_price": 244.74,
       "risk_budget": 5000.0,
       "expected_holding_days": 3,
-      "gtt_guidance": "Place GTT/SL order at Rs.244.74 immediately upon entry."
+      "gtt_guidance": "Place GTT/SL order at Rs.244.74 immediately upon entry. Breakeven ratchet armed at +1.00 ATR (Rs.254.66); Dynamic trailing profit lock (Highest High - 0.50 ATR) armed at +1.50 ATR (Rs.257.42)."
     }
   ],
   "conviction_radar_near_misses": [

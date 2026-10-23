@@ -224,7 +224,7 @@ def run_daily_conviction_scan(
                         "initial_stop_price": stop_p,
                         "risk_budget": round(risk_budget, 2),
                         "expected_holding_days": 6,
-                        "gtt_guidance": f"Place GTT/SL order at Rs.{stop_p} immediately upon entry.",
+                        "gtt_guidance": f"Place GTT/SL order at Rs.{stop_p} immediately upon entry. Breakeven ratchet armed at +1.00 ATR (Rs.{round(close_p + atr14_val, 2)}); Dynamic trailing profit lock (Highest High - 0.50 ATR) armed at +1.50 ATR (Rs.{round(close_p + 1.50 * atr14_val, 2)}).",
                     }
                     tier1a.append(item)
                     tier1.append(item)
@@ -266,7 +266,7 @@ def run_daily_conviction_scan(
                         "initial_stop_price": stop_p,
                         "risk_budget": round(risk_budget, 2),
                         "expected_holding_days": 3,
-                        "gtt_guidance": f"Place GTT/SL order at Rs.{stop_p} immediately upon entry.",
+                        "gtt_guidance": f"Place GTT/SL order at Rs.{stop_p} immediately upon entry. Breakeven ratchet armed at +1.00 ATR (Rs.{round(close_p + atr14_val, 2)}); Dynamic trailing profit lock (Highest High - 0.50 ATR) armed at +1.50 ATR (Rs.{round(close_p + 1.50 * atr14_val, 2)}).",
                     }
                     tier1b.append(item)
                     tier1.append(item)
@@ -391,7 +391,7 @@ def export_papertrade_dashboard(
 
 def main():
     import argparse
-    parser = argparse.ArgumentParser(description="Qtrade Baseline 6.1 Volatility-Regime Position Scaling Daily Scanner & Cockpit")
+    parser = argparse.ArgumentParser(description="Qtrade Baseline 6.2 Dynamic Trailing Profit Lock Daily Scanner & Cockpit")
     parser.add_argument("--buy", type=str, help="1-Line Buy: open position for SYMBOL using today's scan")
     parser.add_argument("--close", type=str, help="1-Line Close: close open position for SYMBOL")
     parser.add_argument("--watch", action="store_true", help="Keep running sentinel daemon in 15m loop during market hours")
@@ -415,7 +415,7 @@ def main():
         return
 
     print("=" * 70)
-    print("  QTRADE BASELINE 6.1 VOLATILITY-REGIME MULTI-HORIZON SCANNER & COCKPIT")
+    print("  QTRADE BASELINE 6.2 DYNAMIC TRAILING PROFIT LOCK SCANNER & COCKPIT")
     print("  Top 65 Liquid F&O Universe | Sleeve A (6d Swing) + Sleeve B (3d Quick)")
     print("=" * 70)
 
