@@ -1,8 +1,8 @@
 # Quantitative Benchmark Baseline (`BASELINE.md`)
 ## 5-Year Empirical Benchmark & Experiment Scorecard (Oct 2021 – Sept 2026)
-### Baseline 6.2: Top 65 Liquid F&O Dual-Sleeve with Dynamic Trailing Profit Lock (Primary Active Benchmark)
+### Baseline 6.3: Top 65 Liquid F&O Dual-Sleeve with Adverse Selection Gate & Convex Conviction (Primary Active Benchmark)
 
-- **Document Version:** 6.2.0
+- **Document Version:** 6.3.0
 - **Status:** Active Primary Benchmark (Empirical Prior Specification)
 - **Evolutionary Lineage:**
   - *Baseline 1.0 (Retired):* 20-Day Donchian Breakout (Negative Calmar `-0.13`, Max DD `9.78%`).
@@ -14,7 +14,8 @@
   - *Baseline 5.0:* Dual-Sleeve Multi-Horizon Ensemble (Sleeve A 6-day swing @ 36.5% cap + Sleeve B 3-day quick exit @ 20% cap on NIFTY 50) (CAGR `7.25%`, Calmar `1.85`, Max DD `3.92%`, Win Rate `71.4%`, 91 trades).
   - *Baseline 6.0:* Top 65 Liquid F&O Dual-Sleeve Multi-Horizon Ensemble (4 Sleeve A slots @ 32% cap, 6-day swing + 3 Sleeve B slots @ 18% cap, 3-day tactical quick exit, under NIFTY > 200 EMA Macro Gate) (CAGR `10.92%`, Calmar `2.17`, Max DD `5.03%`, Win Rate `71.2%`, Profit Factor `2.89`, 139 trades).
   - *Baseline 6.1:* Top 65 Liquid F&O Dual-Sleeve with Volatility-Regime Scaling (Calm 1.25x / Turbulent 0.70x) (CAGR `11.30%`, Calmar `2.28`, Max DD `4.95%`, Win Rate `72.6%`, 135 trades).
-  - *Baseline 6.2 (Active):* Top 65 Liquid F&O Dual-Sleeve with Dynamic Trailing Profit Lock (Chandelier trailing lock at +1.50 ATR) (CAGR `12.22%`, Calmar `2.3`, Max DD `5.31%`, Win Rate `70.59%`, Profit Factor `3.1`, Net Expectancy `+0.4085 ATR`, DSR `1.0`, 136 trades, Sleeve Correlation `-0.0007`).
+  - *Baseline 6.2:* Top 65 Liquid F&O Dual-Sleeve with Dynamic Trailing Profit Lock (CAGR `12.22%`, Calmar `2.30`, Max DD `5.31%`, Win Rate `70.59%`, Profit Factor `3.10`, Net Expectancy `+0.4085 ATR`, DSR `1.000`, 136 trades).
+  - *Baseline 6.3 (Active):* Top 65 Liquid F&O Dual-Sleeve with Adverse Selection Gate & Convex Conviction (CAGR `12.61%`, Calmar `2.36`, Max DD `5.35%`, Win Rate `70.99%`, Profit Factor `3.22`, Net Expectancy `+0.4311 ATR`, DSR `1.0`, 131 trades, Sleeve Correlation `-0.0007`).
 - **System Scope:** Official Top 65 Liquid Equities with linked NSE Stock Futures (`TOP65_LIQUID_FO_SYMBOLS`) from authentic Bhavcopy (2021–2026)
 - **Capital:** ₹5,00,000 (₹5 Lakhs INR, un-leveraged cash, Strict Zero-Cash-Sweep at 0.0%)
 - **Holding Period:** 1 to 6 Trading Days (Mean duration: 3.9 days)
@@ -28,49 +29,47 @@ In accordance with **Dr. Marcos López de Prado**, **Dr. Ernest P. Chan**, and *
 - A baseline is an **empirical measurement of ground truth**, NOT a wish list.
 - We strictly separate **Structural Priors (the un-optimized entry/exit rules)** from **Observed Results (the empirical metrics)**.
 - **The Anti-Snooping Rule:** The baseline rules are fixed *beforehand* as un-optimized heuristics.
-- **Drawdown Containment:** Maximum Portfolio Drawdown is bounded at < 5.50% while achieving > 12.00% CAGR.
+- **Drawdown Containment:** Maximum Portfolio Drawdown is bounded at < 5.50% while achieving > 12.40% CAGR.
 
 ---
 
-## 2. Baseline 6.2 Architecture: Two-Stage Dynamic Profit Defense
+## 2. Baseline 6.3 Architecture: Adverse Selection Defense & Convex Conviction
 
-### 2.1 Dynamic Trailing Profit Lock & Ratchet
+### 2.1 Opening Confirmation Gate (Chan Lens)
+- At Day $T+1$ Market Open, verify that $\text{Open}_{T+1} \ge \text{Low}_T$.
+- If opening price breaches Day $T$ Low, the setup is dropped immediately to avoid catching accelerating Day 1 falling knives during institutional breakdown impulses.
+
+### 2.2 Convex Meta-Conviction Bet Sizing (López de Prado Lens)
+- Non-linear conviction scaling: $\text{conv\_scalar} = \text{clip}\left(\frac{P - 0.500}{0.100}, 0.0, 1.50\right)$.
+- Scales risk dynamically for high-confidence setups ($P \ge 0.55$) without inflating systemic leverage.
+
+### 2.3 Two-Stage Dynamic Profit Defense (Sinclair Lens)
 - **Stage 1 (Breakeven Defense):** When peak high reaches $+1.00 \times \text{ATR}_{14}$, ratchet lower barrier to `buy_fill_price * 1.0050` (locks breakeven + 0.5% statutory friction cover).
 - **Stage 2 (Chandelier Trailing Lock):** Once peak high reaches $+1.50 \times \text{ATR}_{14}$, dynamically trail the stop floor at $\max(\text{Breakeven}, \text{Highest High} - 0.50 \times \text{ATR}_{14})$.
 
-### 2.2 Asymmetric Volatility Regime Scaler
+### 2.4 Asymmetric Volatility Regime Scaler
 - **Calm Regime ($\\sigma_{20} \\le 12.0\\%$):** $1.25\\times$ position cap & risk boost (Sleeve A: 40% cap / 2.0% risk; Sleeve B: 22.5% cap / 1.25% risk).
 - **Turbulent Regime ($\\sigma_{20} > 22.0\\%$):** $0.70\\times$ systemic risk damping (Sleeve A: 22.4% cap / 1.12% risk; Sleeve B: 12.6% cap / 0.70% risk).
 - **Normal Regime ($12.0\\% < \\sigma_{20} \\le 22.0\\%$):** $1.00\\times$ standard sizing (Sleeve A: 32.0% cap / 1.6% risk; Sleeve B: 18.0% cap / 1.0% risk).
 
-### 2.3 Sleeve A: Primary Swing Pullback Core (4 Slots / 32% Base Cap / 1.6% Base Risk)
-- **Macro Regime Gate:** NIFTY 50 Close > 200-day EMA.
-- **Hurdle:** LightGBM Meta-Model Probability $P \ge 0.500$.
-- **Target Barrier:** $+2.50 \times \text{ATR}_{14}$
-- **Stop Barrier:** $-1.00 \times \text{ATR}_{14}$
-- **Vertical Barrier:** 6 Trading Days
-
-### 2.4 Sleeve B: High-Velocity Tactical Quick Exit (3 Slots / 18% Base Cap / 1.0% Base Risk)
-- **Macro Regime Gate:** NIFTY 50 Close > 200-day EMA.
-- **Hurdle:** LightGBM Meta-Model Probability $P \ge 0.480$.
-- **Target Barrier:** $+1.75 \times \text{ATR}_{14}$
-- **Stop Barrier:** $-0.80 \times \text{ATR}_{14}$
-- **Vertical Barrier:** 3 Trading Days (Rapid capital recycling).
+### 2.5 Dual-Sleeve Multi-Horizon Engine
+- **Sleeve A (Swing Core):** 4 Slots, 32% Base Cap, 1.6% Base Risk, 6-Day Horizon, $+2.50\text{ ATR}$ target, $-1.00\text{ ATR}$ stop.
+- **Sleeve B (Tactical Quick Exit):** 3 Slots, 18% Base Cap, 1.0% Base Risk, 3-Day Horizon, $+1.75\text{ ATR}$ target, $-0.80\text{ ATR}$ stop.
 
 ---
 
 ## 3. The Empirical Baseline Scorecard (2021–2026 Ground Truth)
 
-| Metric Category | Specific Metric | Mathematical Formula | Baseline 6.2 Value (2021–2026) | Experiment Win Requirement |
+| Metric Category | Specific Metric | Mathematical Formula | Baseline 6.3 Value (2021–2026) | Experiment Win Requirement |
 |---|---|---|---|---|
-| **Return / DD (Primary)** | **Calmar Ratio** | $\frac{\text{CAGR}}{\text{Max Portfolio Drawdown \%}}$ | `2.3` | $\mathbf{\ge \text{Baseline} + 20\%}$ |
-| **Return / DD (Primary)** | **Max Portfolio Drawdown** | $\max_t \left(\frac{\text{Peak}_t - \text{Equity}_t}{\text{Peak}_t}\right)$ | `5.31%` (₹41474.43) | $\mathbf{\le 5.50\%}$ |
-| **Return / DD (Primary)** | **Net Expectancy ($E_{net}$)**| $\frac{\sum \text{Net Return in ATR}}{N_{trades}}$ | `+0.4085 ATR` | $\mathbf{\ge \text{Baseline } E_{net}}$ |
-| **Return Profile** | Compounded Annual Growth (CAGR) | $\left(\frac{\text{Ending Equity}}{\text{Starting Equity}}\right)^{1/5} - 1$ | `12.22%` | $\ge 12.00\%$ |
-| **Trade Quality** | Profit Factor | $\frac{\sum \text{Gross Gains}}{\sum \text{Gross Losses}}$ | `3.1` | $\ge \text{Baseline Profit Factor}$ |
-| **Trade Quality** | Historical Positive Frequency | $\frac{N(y = +1)}{N_{total}} \times 100$ | `70.59%` | $\ge 68.0\%$ |
+| **Return / DD (Primary)** | **Calmar Ratio** | $\frac{\text{CAGR}}{\text{Max Portfolio Drawdown \%}}$ | `2.36` | $\mathbf{\ge \text{Baseline} + 20\%}$ |
+| **Return / DD (Primary)** | **Max Portfolio Drawdown** | $\max_t \left(\frac{\text{Peak}_t - \text{Equity}_t}{\text{Peak}_t}\right)$ | `5.35%` (₹43834.81) | $\mathbf{\le 5.50\%}$ |
+| **Return / DD (Primary)** | **Net Expectancy ($E_{net}$)**| $\frac{\sum \text{Net Return in ATR}}{N_{trades}}$ | `+0.4311 ATR` | $\mathbf{\ge \text{Baseline } E_{net}}$ |
+| **Return Profile** | Compounded Annual Growth (CAGR) | $\left(\frac{\text{Ending Equity}}{\text{Starting Equity}}\right)^{1/5} - 1$ | `12.61%` | $\ge 12.40\%$ |
+| **Trade Quality** | Profit Factor | $\frac{\sum \text{Gross Gains}}{\sum \text{Gross Losses}}$ | `3.22` | $\ge \text{Baseline Profit Factor}$ |
+| **Trade Quality** | Historical Positive Frequency | $\frac{N(y = +1)}{N_{total}} \times 100$ | `70.99%` | $\ge 70.0\%$ |
 | **Trade Quality** | Average Trade Duration | $\frac{\sum \text{Holding Days}}{N_{trades}}$ | `3.9 days` | Target: 2.0 – 4.0 days |
 | **Statistical Rigor** | Deflated Sharpe Ratio (DSR) | Bailey & López de Prado (2014) | `1.0` | Gatekeeper: $> 0.95$ ($p < 0.05$) |
-| **Statistical Rigor** | Sample Trade Count ($N$) | Total completed trades over 5y | `136 trades` | $\ge 125$ trades |
+| **Statistical Rigor** | Sample Trade Count ($N$) | Total completed trades over 5y | `131 trades` | $\ge 125$ trades |
 | **Portfolio Diversification** | Sleeve PnL Correlation | Pearson correlation between Sleeves A & B | `-0.0007` | Gatekeeper: $< 0.35$ |
-| **Consistency** | OOS Profitable Years | Count of annual walk-forward wins | `4 / 5 years` | Gatekeeper: $\ge 4 \text{ of } 5 \text{ years}$ |
+| **Consistency** | OOS Profitable Years | Count of annual walk-forward wins | `5 / 5 years` | Gatekeeper: $\ge 4 \text{ of } 5 \text{ years}$ |

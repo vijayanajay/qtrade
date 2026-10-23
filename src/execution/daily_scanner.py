@@ -195,9 +195,11 @@ def run_daily_conviction_scan(
             f_vec = np.array([[d_ema50, d_sma20, n_atr, v_reg, deliv_q, deliv_p, r_pos, r3, r_rs, n_dist]])
             prob = float(meta_model.predict_proba(f_vec)[0, 1])
 
+            low_p = float(row.get("low", close_p))
             if prob >= 0.500:
-                # Tier 1A: Sleeve A Swing Pullback Core (Dynamic Volatility Scaling applied)
-                m = compute_afml_bet_size(prob)
+                # Tier 1A: Sleeve A Swing Pullback Core (Convex Conviction & Volatility Scaling applied)
+                from src.engine.dual_sleeve_runner import compute_convex_conviction_scalar
+                m = compute_convex_conviction_scalar(prob)
                 base_risk = 0.016 * latest_scaler
                 risk_budget = portfolio_equity * base_risk * (1.0 + m)
                 shares = int(risk_budget // (1.00 * atr14_val)) if atr14_val > 0 else 1
@@ -217,6 +219,7 @@ def run_daily_conviction_scan(
                         "tier": "TIER_1A_SLEEVE_A_SWING",
                         "meta_prob": round(prob, 4),
                         "entry_price": close_p,
+                        "opening_confirmation_floor": round(low_p, 2),
                         "shares": shares,
                         "invested_amount": round(shares * close_p, 2),
                         "atr14": round(atr14_val, 2),
@@ -224,7 +227,7 @@ def run_daily_conviction_scan(
                         "initial_stop_price": stop_p,
                         "risk_budget": round(risk_budget, 2),
                         "expected_holding_days": 6,
-                        "gtt_guidance": f"Place GTT/SL order at Rs.{stop_p} immediately upon entry. Breakeven ratchet armed at +1.00 ATR (Rs.{round(close_p + atr14_val, 2)}); Dynamic trailing profit lock (Highest High - 0.50 ATR) armed at +1.50 ATR (Rs.{round(close_p + 1.50 * atr14_val, 2)}).",
+                        "gtt_guidance": f"Buy at Open if Open >= Low_T (Rs.{round(low_p, 2)}). Place GTT/SL order at Rs.{stop_p} immediately upon entry. Breakeven ratchet armed at +1.00 ATR (Rs.{round(close_p + atr14_val, 2)}); Dynamic trailing profit lock (Highest High - 0.50 ATR) armed at +1.50 ATR (Rs.{round(close_p + 1.50 * atr14_val, 2)}).",
                     }
                     tier1a.append(item)
                     tier1.append(item)
@@ -259,6 +262,7 @@ def run_daily_conviction_scan(
                         "tier": "TIER_1B_SLEEVE_B_TACTICAL",
                         "meta_prob": round(prob, 4),
                         "entry_price": close_p,
+                        "opening_confirmation_floor": round(low_p, 2),
                         "shares": shares,
                         "invested_amount": round(shares * close_p, 2),
                         "atr14": round(atr14_val, 2),
@@ -266,7 +270,7 @@ def run_daily_conviction_scan(
                         "initial_stop_price": stop_p,
                         "risk_budget": round(risk_budget, 2),
                         "expected_holding_days": 3,
-                        "gtt_guidance": f"Place GTT/SL order at Rs.{stop_p} immediately upon entry. Breakeven ratchet armed at +1.00 ATR (Rs.{round(close_p + atr14_val, 2)}); Dynamic trailing profit lock (Highest High - 0.50 ATR) armed at +1.50 ATR (Rs.{round(close_p + 1.50 * atr14_val, 2)}).",
+                        "gtt_guidance": f"Buy at Open if Open >= Low_T (Rs.{round(low_p, 2)}). Place GTT/SL order at Rs.{stop_p} immediately upon entry. Breakeven ratchet armed at +1.00 ATR (Rs.{round(close_p + atr14_val, 2)}); Dynamic trailing profit lock (Highest High - 0.50 ATR) armed at +1.50 ATR (Rs.{round(close_p + 1.50 * atr14_val, 2)}).",
                     }
                     tier1b.append(item)
                     tier1.append(item)

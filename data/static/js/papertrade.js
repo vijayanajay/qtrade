@@ -169,7 +169,7 @@ function renderTier1Buys(data) {
             <span class="card-symbol">${item.symbol}</span>
             <span class="tier-badge badge-tier-1" style="margin-left: 8px;">${probPct}% Conviction</span>
           </div>
-          <span style="font-size: 0.82rem; font-weight: 700; color: #34d399;">Baseline 3.5 Buy</span>
+          <span style="font-size: 0.82rem; font-weight: 700; color: #34d399;">${item.sleeve === 'sleeve_b_tactical' ? 'Sleeve B Tactical' : 'Baseline 6.3 Swing'}</span>
         </div>
 
         <div class="card-metrics-grid">

@@ -1,5 +1,5 @@
 window.__PAPERTRADE_STATUS__ = {
-  "timestamp": "2026-10-23T18:33:04.548809",
+  "timestamp": "2026-10-23T19:54:28.200380",
   "scan_date": "2026-10-09",
   "market_realized_vol20": 17.4,
   "vol_regime": "normal",
@@ -23,14 +23,15 @@ window.__PAPERTRADE_STATUS__ = {
       "tier": "TIER_1A_SLEEVE_A_SWING",
       "meta_prob": 0.6476,
       "entry_price": 368.15,
+      "opening_confirmation_floor": 360.5,
       "shares": 434,
       "invested_amount": 159777.1,
       "atr14": 7.36,
       "target_price": 386.55,
       "initial_stop_price": 360.79,
-      "risk_budget": 9940.7,
+      "risk_budget": 19804.92,
       "expected_holding_days": 6,
-      "gtt_guidance": "Place GTT/SL order at Rs.360.79 immediately upon entry. Breakeven ratchet armed at +1.00 ATR (Rs.375.51); Dynamic trailing profit lock (Highest High - 0.50 ATR) armed at +1.50 ATR (Rs.379.19)."
+      "gtt_guidance": "Buy at Open if Open >= Low_T (Rs.360.5). Place GTT/SL order at Rs.360.79 immediately upon entry. Breakeven ratchet armed at +1.00 ATR (Rs.375.51); Dynamic trailing profit lock (Highest High - 0.50 ATR) armed at +1.50 ATR (Rs.379.19)."
     },
     {
       "symbol": "ADANIPORTS",
@@ -38,14 +39,15 @@ window.__PAPERTRADE_STATUS__ = {
       "tier": "TIER_1A_SLEEVE_A_SWING",
       "meta_prob": 0.5552,
       "entry_price": 1761.0,
+      "opening_confirmation_floor": 1699.1,
       "shares": 90,
       "invested_amount": 158490.0,
       "atr14": 49.41,
       "target_price": 1884.52,
       "initial_stop_price": 1711.59,
-      "risk_budget": 8707.11,
+      "risk_budget": 12413.12,
       "expected_holding_days": 6,
-      "gtt_guidance": "Place GTT/SL order at Rs.1711.59 immediately upon entry. Breakeven ratchet armed at +1.00 ATR (Rs.1810.41); Dynamic trailing profit lock (Highest High - 0.50 ATR) armed at +1.50 ATR (Rs.1835.11)."
+      "gtt_guidance": "Buy at Open if Open >= Low_T (Rs.1699.1). Place GTT/SL order at Rs.1711.59 immediately upon entry. Breakeven ratchet armed at +1.00 ATR (Rs.1810.41); Dynamic trailing profit lock (Highest High - 0.50 ATR) armed at +1.50 ATR (Rs.1835.11)."
     },
     {
       "symbol": "VEDL",
@@ -53,14 +55,15 @@ window.__PAPERTRADE_STATUS__ = {
       "tier": "TIER_1A_SLEEVE_A_SWING",
       "meta_prob": 0.5526,
       "entry_price": 264.0,
+      "opening_confirmation_floor": 254.35,
       "shares": 606,
       "invested_amount": 159984.0,
       "atr14": 7.55,
       "target_price": 282.88,
       "initial_stop_price": 256.45,
-      "risk_budget": 8674.44,
+      "risk_budget": 12210.78,
       "expected_holding_days": 6,
-      "gtt_guidance": "Place GTT/SL order at Rs.256.45 immediately upon entry. Breakeven ratchet armed at +1.00 ATR (Rs.271.55); Dynamic trailing profit lock (Highest High - 0.50 ATR) armed at +1.50 ATR (Rs.275.32)."
+      "gtt_guidance": "Buy at Open if Open >= Low_T (Rs.254.35). Place GTT/SL order at Rs.256.45 immediately upon entry. Breakeven ratchet armed at +1.00 ATR (Rs.271.55); Dynamic trailing profit lock (Highest High - 0.50 ATR) armed at +1.50 ATR (Rs.275.32)."
     },
     {
       "symbol": "ITC",
@@ -68,6 +71,7 @@ window.__PAPERTRADE_STATUS__ = {
       "tier": "TIER_1B_SLEEVE_B_TACTICAL",
       "meta_prob": 0.4886,
       "entry_price": 266.0,
+      "opening_confirmation_floor": 255.1,
       "shares": 338,
       "invested_amount": 89908.0,
       "atr14": 6.6,
@@ -75,7 +79,7 @@ window.__PAPERTRADE_STATUS__ = {
       "initial_stop_price": 260.72,
       "risk_budget": 5000.0,
       "expected_holding_days": 3,
-      "gtt_guidance": "Place GTT/SL order at Rs.260.72 immediately upon entry. Breakeven ratchet armed at +1.00 ATR (Rs.272.6); Dynamic trailing profit lock (Highest High - 0.50 ATR) armed at +1.50 ATR (Rs.275.89)."
+      "gtt_guidance": "Buy at Open if Open >= Low_T (Rs.255.1). Place GTT/SL order at Rs.260.72 immediately upon entry. Breakeven ratchet armed at +1.00 ATR (Rs.272.6); Dynamic trailing profit lock (Highest High - 0.50 ATR) armed at +1.50 ATR (Rs.275.89)."
     },
     {
       "symbol": "BHEL",
@@ -83,6 +87,7 @@ window.__PAPERTRADE_STATUS__ = {
       "tier": "TIER_1B_SLEEVE_B_TACTICAL",
       "meta_prob": 0.4859,
       "entry_price": 433.6,
+      "opening_confirmation_floor": 420.65,
       "shares": 207,
       "invested_amount": 89755.2,
       "atr14": 13.83,
@@ -90,7 +95,7 @@ window.__PAPERTRADE_STATUS__ = {
       "initial_stop_price": 422.54,
       "risk_budget": 5000.0,
       "expected_holding_days": 3,
-      "gtt_guidance": "Place GTT/SL order at Rs.422.54 immediately upon entry. Breakeven ratchet armed at +1.00 ATR (Rs.447.43); Dynamic trailing profit lock (Highest High - 0.50 ATR) armed at +1.50 ATR (Rs.454.34)."
+      "gtt_guidance": "Buy at Open if Open >= Low_T (Rs.420.65). Place GTT/SL order at Rs.422.54 immediately upon entry. Breakeven ratchet armed at +1.00 ATR (Rs.447.43); Dynamic trailing profit lock (Highest High - 0.50 ATR) armed at +1.50 ATR (Rs.454.34)."
     },
     {
       "symbol": "SAIL",
@@ -98,6 +103,7 @@ window.__PAPERTRADE_STATUS__ = {
       "tier": "TIER_1B_SLEEVE_B_TACTICAL",
       "meta_prob": 0.4843,
       "entry_price": 171.55,
+      "opening_confirmation_floor": 167.72,
       "shares": 524,
       "invested_amount": 89892.2,
       "atr14": 6.99,
@@ -105,7 +111,7 @@ window.__PAPERTRADE_STATUS__ = {
       "initial_stop_price": 165.96,
       "risk_budget": 5000.0,
       "expected_holding_days": 3,
-      "gtt_guidance": "Place GTT/SL order at Rs.165.96 immediately upon entry. Breakeven ratchet armed at +1.00 ATR (Rs.178.54); Dynamic trailing profit lock (Highest High - 0.50 ATR) armed at +1.50 ATR (Rs.182.03)."
+      "gtt_guidance": "Buy at Open if Open >= Low_T (Rs.167.72). Place GTT/SL order at Rs.165.96 immediately upon entry. Breakeven ratchet armed at +1.00 ATR (Rs.178.54); Dynamic trailing profit lock (Highest High - 0.50 ATR) armed at +1.50 ATR (Rs.182.03)."
     },
     {
       "symbol": "POWERGRID",
@@ -113,6 +119,7 @@ window.__PAPERTRADE_STATUS__ = {
       "tier": "TIER_1B_SLEEVE_B_TACTICAL",
       "meta_prob": 0.4823,
       "entry_price": 249.15,
+      "opening_confirmation_floor": 246.15,
       "shares": 361,
       "invested_amount": 89943.15,
       "atr14": 5.51,
@@ -120,7 +127,7 @@ window.__PAPERTRADE_STATUS__ = {
       "initial_stop_price": 244.74,
       "risk_budget": 5000.0,
       "expected_holding_days": 3,
-      "gtt_guidance": "Place GTT/SL order at Rs.244.74 immediately upon entry. Breakeven ratchet armed at +1.00 ATR (Rs.254.66); Dynamic trailing profit lock (Highest High - 0.50 ATR) armed at +1.50 ATR (Rs.257.42)."
+      "gtt_guidance": "Buy at Open if Open >= Low_T (Rs.246.15). Place GTT/SL order at Rs.244.74 immediately upon entry. Breakeven ratchet armed at +1.00 ATR (Rs.254.66); Dynamic trailing profit lock (Highest High - 0.50 ATR) armed at +1.50 ATR (Rs.257.42)."
     }
   ],
   "conviction_radar_near_misses": [

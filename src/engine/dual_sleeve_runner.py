@@ -64,6 +64,23 @@ def compute_benchmark_realized_volatility(df: pl.DataFrame, window: int = 20) ->
     return nifty_daily
 
 
+def compute_convex_conviction_scalar(
+    prob: float,
+    cutoff: float = 0.500,
+    slope: float = 0.100,
+    max_scalar: float = 1.50,
+) -> float:
+    """Computes non-linear convex conviction scalar for position risk allocation.
+    prob < 0.500 -> 0.0
+    0.500 <= prob <= 0.650 -> ramps from 0.0 to 1.50
+    prob > 0.650 -> capped at 1.50
+    """
+    if prob < cutoff:
+        return 0.0
+    scalar = (prob - cutoff) / slope
+    return float(np.clip(scalar, 0.0, max_scalar))
+
+
 def run_dual_sleeve_simulation(
     df: pl.DataFrame,
     initial_capital: float = 500000.0,
@@ -85,8 +102,10 @@ def run_dual_sleeve_simulation(
     use_trailing_profit_lock: bool = True,
     trailing_trigger_atr: float = 1.50,
     trailing_distance_atr: float = 0.50,
+    use_opening_confirmation: bool = False,
+    use_convex_conviction: bool = False,
 ) -> Dict[str, Any]:
-    """Simulates a unified un-leveraged Rs. 5,00,000 cash account running Baseline 6.2 Dual-Sleeve Multi-Horizon Ensemble with Dynamic Trailing Profit Lock."""
+    """Simulates a unified un-leveraged Rs. 5,00,000 cash account running Baseline 6.3 Dual-Sleeve Multi-Horizon Ensemble with Adverse Selection Gate and Convex Conviction."""
     # Ensure Top 65 filter and rolling indicators
     if "ema50" not in df.columns or "rsi3" not in df.columns:
         df = update_daily_session_data(df)
@@ -202,7 +221,9 @@ def run_dual_sleeve_simulation(
                     "entry_date": pos["entry_date"],
                     "exit_date": current_date,
                     "shares": pos["shares"],
+                    "buy_raw_price": pos["buy_raw_price"],
                     "buy_fill_price": pos["buy_fill_price"],
+                    "low_t0": pos.get("low_t0", 0.0),
                     "sell_fill_price": friction.sell_fill_price,
                     "outcome_label": outcome,
                     "holding_days": h,
@@ -284,11 +305,19 @@ def run_dual_sleeve_simulation(
                     f_vec = np.array([[d_ema, d_sma, n_atr, vr, deliv, deliv_p, r_pos, r3, r_rs, n_dist]])
                     prob = float(meta_model.predict_proba(f_vec)[0, 1])
 
+                    next_open = float(next_bar_map[sym]["open"])
+                    low_t0 = float(s_row["low"])
+
+                    # Opening Confirmation Gate (Chan Lens): Prunes toxic Day 1 breakdown trades
+                    if use_opening_confirmation and next_open < low_t0:
+                        continue
+
                     cands.append({
                         "symbol": sym,
                         "close": c,
+                        "low_t0": low_t0,
                         "atr14": a14,
-                        "next_open": float(next_bar_map[sym]["open"]),
+                        "next_open": next_open,
                         "meta_prob": prob,
                     })
 
@@ -308,7 +337,10 @@ def run_dual_sleeve_simulation(
 
                     # 1. Sleeve A: Primary Swing Core (P >= 0.500, 6d horizon, 32% cap * vol_scaler, 1.6% risk * vol_scaler)
                     if avail_a > 0 and prob >= sleeve_a_prob_cutoff:
-                        m_scalar = compute_afml_bet_size(prob)
+                        if use_convex_conviction:
+                            m_scalar = compute_convex_conviction_scalar(prob)
+                        else:
+                            m_scalar = compute_afml_bet_size(prob)
                         eff_risk = portfolio_equity * sleeve_a_risk_pct * (1.0 + m_scalar) * vol_scaler
                         stop_dist = 1.00 * atr
                         shares_risk = int(eff_risk / stop_dist) if stop_dist > 0 else 0
@@ -325,6 +357,7 @@ def run_dual_sleeve_simulation(
                                 "shares": shares,
                                 "buy_raw_price": b_open,
                                 "buy_fill_price": buy_fill,
+                                "low_t0": cand.get("low_t0", 0.0),
                                 "upper_barrier": buy_fill + (sleeve_a_target * atr),
                                 "lower_barrier": buy_fill - (1.00 * atr),
                                 "vertical_days": sleeve_a_horizon,
@@ -353,6 +386,7 @@ def run_dual_sleeve_simulation(
                                 "shares": shares,
                                 "buy_raw_price": b_open,
                                 "buy_fill_price": buy_fill,
+                                "low_t0": cand.get("low_t0", 0.0),
                                 "upper_barrier": buy_fill + (sleeve_b_target * atr),
                                 "lower_barrier": buy_fill - (0.80 * atr),
                                 "vertical_days": sleeve_b_horizon,
@@ -397,13 +431,19 @@ def execute_dual_sleeve_benchmark(
     output_dir: str = "data/results",
     baseline_md_path: str = "BASELINE.md",
 ) -> Dict[str, Any]:
-    """Executes the complete Baseline 6.2 Dual-Sleeve Multi-Horizon Benchmark with Dynamic Trailing Profit Lock and updates contracts."""
+    """Executes the complete Baseline 6.3 Dual-Sleeve Multi-Horizon Benchmark with Adverse Selection Gate and Convex Conviction and updates contracts."""
     Path(output_dir).mkdir(parents=True, exist_ok=True)
     static_api_dir = Path("data/static/api/v1")
     static_api_dir.mkdir(parents=True, exist_ok=True)
 
     df_real = load_daily_bars_parquet(data_dir)
-    res = run_dual_sleeve_simulation(df_real, use_vol_regime_scaling=True, use_trailing_profit_lock=True)
+    res = run_dual_sleeve_simulation(
+        df_real,
+        use_vol_regime_scaling=True,
+        use_trailing_profit_lock=True,
+        use_opening_confirmation=True,
+        use_convex_conviction=True,
+    )
     metrics = res["metrics"]
     trades_df = res["trades"]
     equity_df = res["equity"]
@@ -412,7 +452,7 @@ def execute_dual_sleeve_benchmark(
     scorecard = {
         "baseline": metrics,
         "timestamp": pl.Series(["now"]).item(),
-        "architecture": "Baseline 6.2: Top 65 Liquid F&O Dual-Sleeve Multi-Horizon Ensemble with Dynamic Trailing Profit Lock",
+        "architecture": "Baseline 6.3: Top 65 Liquid F&O Dual-Sleeve Multi-Horizon Ensemble with Adverse Selection Gate and Convex Conviction",
     }
     with open(Path(output_dir) / "experiments_scorecard.json", "w", encoding="utf-8") as f:
         json.dump(scorecard, f, indent=2, default=str)
@@ -421,8 +461,8 @@ def execute_dual_sleeve_benchmark(
 
     # 2. Export baseline_metrics.json
     baseline_data = {
-        "baseline_version": "6.2.0",
-        "description": "Baseline 6.2: Top 65 Liquid F&O Dual-Sleeve Multi-Horizon Ensemble with Dynamic Trailing Profit Lock",
+        "baseline_version": "6.3.0",
+        "description": "Baseline 6.3: Top 65 Liquid F&O Dual-Sleeve Multi-Horizon Ensemble with Adverse Selection Gate and Convex Conviction",
         "metrics": metrics,
         "sleeve_pnl_correlation": res["sleeve_pnl_correlation"],
     }
@@ -452,7 +492,7 @@ def execute_dual_sleeve_benchmark(
 
     # 5. Export preloaded_data.js
     preloaded_js_content = f"""// Auto-generated Static Contract for Zero-Server Local File Preview
-// Generated for Baseline 6.2 Top 65 Liquid F&O Dual-Sleeve Multi-Horizon Ensemble with Dynamic Trailing Profit Lock
+// Generated for Baseline 6.3 Top 65 Liquid F&O Dual-Sleeve with Adverse Selection Gate and Convex Conviction
 window.PRELOADED_EXPERIMENTS = {json.dumps(scorecard, indent=2, default=str)};
 window.PRELOADED_TRADES = {json.dumps(trades_payload, indent=2, default=str)};
 window.PRELOADED_EQUITY = {json.dumps(equity_payload, indent=2, default=str)};
@@ -469,9 +509,9 @@ window.__QTRADE_STATIC_DATA__ = {{
     # 6. Update BASELINE.md
     baseline_md_content = f"""# Quantitative Benchmark Baseline (`BASELINE.md`)
 ## 5-Year Empirical Benchmark & Experiment Scorecard (Oct 2021 – Sept 2026)
-### Baseline 6.2: Top 65 Liquid F&O Dual-Sleeve with Dynamic Trailing Profit Lock (Primary Active Benchmark)
+### Baseline 6.3: Top 65 Liquid F&O Dual-Sleeve with Adverse Selection Gate & Convex Conviction (Primary Active Benchmark)
 
-- **Document Version:** 6.2.0
+- **Document Version:** 6.3.0
 - **Status:** Active Primary Benchmark (Empirical Prior Specification)
 - **Evolutionary Lineage:**
   - *Baseline 1.0 (Retired):* 20-Day Donchian Breakout (Negative Calmar `-0.13`, Max DD `9.78%`).
@@ -483,7 +523,8 @@ window.__QTRADE_STATIC_DATA__ = {{
   - *Baseline 5.0:* Dual-Sleeve Multi-Horizon Ensemble (Sleeve A 6-day swing @ 36.5% cap + Sleeve B 3-day quick exit @ 20% cap on NIFTY 50) (CAGR `7.25%`, Calmar `1.85`, Max DD `3.92%`, Win Rate `71.4%`, 91 trades).
   - *Baseline 6.0:* Top 65 Liquid F&O Dual-Sleeve Multi-Horizon Ensemble (4 Sleeve A slots @ 32% cap, 6-day swing + 3 Sleeve B slots @ 18% cap, 3-day tactical quick exit, under NIFTY > 200 EMA Macro Gate) (CAGR `10.92%`, Calmar `2.17`, Max DD `5.03%`, Win Rate `71.2%`, Profit Factor `2.89`, 139 trades).
   - *Baseline 6.1:* Top 65 Liquid F&O Dual-Sleeve with Volatility-Regime Scaling (Calm 1.25x / Turbulent 0.70x) (CAGR `11.30%`, Calmar `2.28`, Max DD `4.95%`, Win Rate `72.6%`, 135 trades).
-  - *Baseline 6.2 (Active):* Top 65 Liquid F&O Dual-Sleeve with Dynamic Trailing Profit Lock (Chandelier trailing lock at +1.50 ATR) (CAGR `{metrics['cagr_pct']}%`, Calmar `{metrics['calmar_ratio']}`, Max DD `{metrics['max_drawdown_pct']}%`, Win Rate `{metrics['historical_positive_frequency']}%`, Profit Factor `{metrics['profit_factor']}`, Net Expectancy `+{metrics['net_expectancy_atr']} ATR`, DSR `{metrics['deflated_sharpe_ratio']}`, {metrics['sample_trade_count']} trades, Sleeve Correlation `{res['sleeve_pnl_correlation']}`).
+  - *Baseline 6.2:* Top 65 Liquid F&O Dual-Sleeve with Dynamic Trailing Profit Lock (CAGR `12.22%`, Calmar `2.30`, Max DD `5.31%`, Win Rate `70.59%`, Profit Factor `3.10`, Net Expectancy `+0.4085 ATR`, DSR `1.000`, 136 trades).
+  - *Baseline 6.3 (Active):* Top 65 Liquid F&O Dual-Sleeve with Adverse Selection Gate & Convex Conviction (CAGR `{metrics['cagr_pct']}%`, Calmar `{metrics['calmar_ratio']}`, Max DD `{metrics['max_drawdown_pct']}%`, Win Rate `{metrics['historical_positive_frequency']}%`, Profit Factor `{metrics['profit_factor']}`, Net Expectancy `+{metrics['net_expectancy_atr']} ATR`, DSR `{metrics['deflated_sharpe_ratio']}`, {metrics['sample_trade_count']} trades, Sleeve Correlation `{res['sleeve_pnl_correlation']}`).
 - **System Scope:** Official Top 65 Liquid Equities with linked NSE Stock Futures (`TOP65_LIQUID_FO_SYMBOLS`) from authentic Bhavcopy (2021–2026)
 - **Capital:** ₹5,00,000 (₹5 Lakhs INR, un-leveraged cash, Strict Zero-Cash-Sweep at 0.0%)
 - **Holding Period:** 1 to 6 Trading Days (Mean duration: {metrics['average_duration_days']} days)
@@ -497,47 +538,45 @@ In accordance with **Dr. Marcos López de Prado**, **Dr. Ernest P. Chan**, and *
 - A baseline is an **empirical measurement of ground truth**, NOT a wish list.
 - We strictly separate **Structural Priors (the un-optimized entry/exit rules)** from **Observed Results (the empirical metrics)**.
 - **The Anti-Snooping Rule:** The baseline rules are fixed *beforehand* as un-optimized heuristics.
-- **Drawdown Containment:** Maximum Portfolio Drawdown is bounded at < 5.50% while achieving > 12.00% CAGR.
+- **Drawdown Containment:** Maximum Portfolio Drawdown is bounded at < 5.50% while achieving > 12.40% CAGR.
 
 ---
 
-## 2. Baseline 6.2 Architecture: Two-Stage Dynamic Profit Defense
+## 2. Baseline 6.3 Architecture: Adverse Selection Defense & Convex Conviction
 
-### 2.1 Dynamic Trailing Profit Lock & Ratchet
+### 2.1 Opening Confirmation Gate (Chan Lens)
+- At Day $T+1$ Market Open, verify that $\\text{{Open}}_{{T+1}} \\ge \\text{{Low}}_T$.
+- If opening price breaches Day $T$ Low, the setup is dropped immediately to avoid catching accelerating Day 1 falling knives during institutional breakdown impulses.
+
+### 2.2 Convex Meta-Conviction Bet Sizing (López de Prado Lens)
+- Non-linear conviction scaling: $\\text{{conv\\_scalar}} = \\text{{clip}}\\left(\\frac{{P - 0.500}}{{0.100}}, 0.0, 1.50\\right)$.
+- Scales risk dynamically for high-confidence setups ($P \\ge 0.55$) without inflating systemic leverage.
+
+### 2.3 Two-Stage Dynamic Profit Defense (Sinclair Lens)
 - **Stage 1 (Breakeven Defense):** When peak high reaches $+1.00 \\times \\text{{ATR}}_{{14}}$, ratchet lower barrier to `buy_fill_price * 1.0050` (locks breakeven + 0.5% statutory friction cover).
 - **Stage 2 (Chandelier Trailing Lock):** Once peak high reaches $+1.50 \\times \\text{{ATR}}_{{14}}$, dynamically trail the stop floor at $\\max(\\text{{Breakeven}}, \\text{{Highest High}} - 0.50 \\times \\text{{ATR}}_{{14}})$.
 
-### 2.2 Asymmetric Volatility Regime Scaler
+### 2.4 Asymmetric Volatility Regime Scaler
 - **Calm Regime ($\\\\sigma_{{20}} \\\\le 12.0\\\\%$):** $1.25\\\\times$ position cap & risk boost (Sleeve A: 40% cap / 2.0% risk; Sleeve B: 22.5% cap / 1.25% risk).
 - **Turbulent Regime ($\\\\sigma_{{20}} > 22.0\\\\%$):** $0.70\\\\times$ systemic risk damping (Sleeve A: 22.4% cap / 1.12% risk; Sleeve B: 12.6% cap / 0.70% risk).
 - **Normal Regime ($12.0\\\\% < \\\\sigma_{{20}} \\\\le 22.0\\\\%$):** $1.00\\\\times$ standard sizing (Sleeve A: 32.0% cap / 1.6% risk; Sleeve B: 18.0% cap / 1.0% risk).
 
-### 2.3 Sleeve A: Primary Swing Pullback Core (4 Slots / 32% Base Cap / 1.6% Base Risk)
-- **Macro Regime Gate:** NIFTY 50 Close > 200-day EMA.
-- **Hurdle:** LightGBM Meta-Model Probability $P \\ge 0.500$.
-- **Target Barrier:** $+2.50 \\times \\text{{ATR}}_{{14}}$
-- **Stop Barrier:** $-1.00 \\times \\text{{ATR}}_{{14}}$
-- **Vertical Barrier:** 6 Trading Days
-
-### 2.4 Sleeve B: High-Velocity Tactical Quick Exit (3 Slots / 18% Base Cap / 1.0% Base Risk)
-- **Macro Regime Gate:** NIFTY 50 Close > 200-day EMA.
-- **Hurdle:** LightGBM Meta-Model Probability $P \\ge 0.480$.
-- **Target Barrier:** $+1.75 \\times \\text{{ATR}}_{{14}}$
-- **Stop Barrier:** $-0.80 \\times \\text{{ATR}}_{{14}}$
-- **Vertical Barrier:** 3 Trading Days (Rapid capital recycling).
+### 2.5 Dual-Sleeve Multi-Horizon Engine
+- **Sleeve A (Swing Core):** 4 Slots, 32% Base Cap, 1.6% Base Risk, 6-Day Horizon, $+2.50\\text{{ ATR}}$ target, $-1.00\\text{{ ATR}}$ stop.
+- **Sleeve B (Tactical Quick Exit):** 3 Slots, 18% Base Cap, 1.0% Base Risk, 3-Day Horizon, $+1.75\\text{{ ATR}}$ target, $-0.80\\text{{ ATR}}$ stop.
 
 ---
 
 ## 3. The Empirical Baseline Scorecard (2021–2026 Ground Truth)
 
-| Metric Category | Specific Metric | Mathematical Formula | Baseline 6.2 Value (2021–2026) | Experiment Win Requirement |
+| Metric Category | Specific Metric | Mathematical Formula | Baseline 6.3 Value (2021–2026) | Experiment Win Requirement |
 |---|---|---|---|---|
 | **Return / DD (Primary)** | **Calmar Ratio** | $\\frac{{\\text{{CAGR}}}}{{\\text{{Max Portfolio Drawdown \\%}}}}$ | `{metrics['calmar_ratio']}` | $\\mathbf{{\\ge \\text{{Baseline}} + 20\\%}}$ |
 | **Return / DD (Primary)** | **Max Portfolio Drawdown** | $\\max_t \\left(\\frac{{\\text{{Peak}}_t - \\text{{Equity}}_t}}{{\\text{{Peak}}_t}}\\right)$ | `{metrics['max_drawdown_pct']}%` (₹{metrics['max_drawdown_rupees']}) | $\\mathbf{{\\le 5.50\\%}}$ |
 | **Return / DD (Primary)** | **Net Expectancy ($E_{{net}}$)**| $\\frac{{\\sum \\text{{Net Return in ATR}}}}{{N_{{trades}}}}$ | `+{metrics['net_expectancy_atr']} ATR` | $\\mathbf{{\\ge \\text{{Baseline }} E_{{net}}}}$ |
-| **Return Profile** | Compounded Annual Growth (CAGR) | $\\left(\\frac{{\\text{{Ending Equity}}}}{{\\text{{Starting Equity}}}}\\right)^{{1/5}} - 1$ | `{metrics['cagr_pct']}%` | $\\ge 12.00\\%$ |
+| **Return Profile** | Compounded Annual Growth (CAGR) | $\\left(\\frac{{\\text{{Ending Equity}}}}{{\\text{{Starting Equity}}}}\\right)^{{1/5}} - 1$ | `{metrics['cagr_pct']}%` | $\\ge 12.40\\%$ |
 | **Trade Quality** | Profit Factor | $\\frac{{\\sum \\text{{Gross Gains}}}}{{\\sum \\text{{Gross Losses}}}}$ | `{metrics['profit_factor']}` | $\\ge \\text{{Baseline Profit Factor}}$ |
-| **Trade Quality** | Historical Positive Frequency | $\\frac{{N(y = +1)}}{{N_{{total}}}} \\times 100$ | `{metrics['historical_positive_frequency']}%` | $\\ge 68.0\\%$ |
+| **Trade Quality** | Historical Positive Frequency | $\\frac{{N(y = +1)}}{{N_{{total}}}} \\times 100$ | `{metrics['historical_positive_frequency']}%` | $\\ge 70.0\\%$ |
 | **Trade Quality** | Average Trade Duration | $\\frac{{\\sum \\text{{Holding Days}}}}{{N_{{trades}}}}$ | `{metrics['average_duration_days']} days` | Target: 2.0 – 4.0 days |
 | **Statistical Rigor** | Deflated Sharpe Ratio (DSR) | Bailey & López de Prado (2014) | `{metrics['deflated_sharpe_ratio']}` | Gatekeeper: $> 0.95$ ($p < 0.05$) |
 | **Statistical Rigor** | Sample Trade Count ($N$) | Total completed trades over 5y | `{metrics['sample_trade_count']} trades` | $\\ge 125$ trades |
@@ -547,6 +586,6 @@ In accordance with **Dr. Marcos López de Prado**, **Dr. Ernest P. Chan**, and *
     with open(baseline_md_path, "w", encoding="utf-8") as f:
         f.write(baseline_md_content)
 
-    print("Baseline 6.2 Dynamic Trailing Profit Lock Benchmark artifacts and BASELINE.md successfully exported.")
+    print("Baseline 6.3 Adverse Selection & Convex Conviction Benchmark artifacts and BASELINE.md successfully exported.")
     return res
 
