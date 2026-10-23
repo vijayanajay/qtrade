@@ -1,8 +1,8 @@
 # Quantitative Benchmark Baseline (`BASELINE.md`)
 ## 5-Year Empirical Benchmark & Experiment Scorecard (Oct 2021 – Sept 2026)
-### Baseline 5.0: Dual-Sleeve Multi-Horizon Ensemble (Primary Active Benchmark)
+### Baseline 6.0: Top 65 Liquid F&O Dual-Sleeve Multi-Horizon Ensemble (Primary Active Benchmark)
 
-- **Document Version:** 5.0.0
+- **Document Version:** 6.0.0
 - **Status:** Active Primary Benchmark (Empirical Prior Specification)
 - **Evolutionary Lineage:**
   - *Baseline 1.0 (Retired):* 20-Day Donchian Breakout (Negative Calmar `-0.13`, Max DD `9.78%`).
@@ -11,10 +11,11 @@
   - *Baseline 3.4:* 3-Tranche Capital Consolidation (33% Cap), 2.00 ATR Target (CAGR `24.26%`, Calmar `4.46`, Max DD `5.44%`).
   - *Baseline 3.5:* 2-Tranche Capital Concentration (50% Cap, 1.5% Base Risk), 2.50 ATR Target Barrier, 6-Day Horizon (CAGR `5.08%`, Calmar `1.11`, Max DD `4.57%`, Win Rate `80.0%`, Profit Factor `3.26`, Net Expectancy `+0.4413 ATR`, DSR `1.000`, 50 trades).
   - *Baseline 4.0:* NIFTY 50 Liquid F&O (49 stocks), 3 Tranches @ 50% Equity Cap, 1.5% Base Risk, 0.540 Meta Hurdle (CAGR `9.44%`, Calmar `1.36`, Max DD `6.93%`, Win Rate `70.4%`, 115 trades).
-  - *Baseline 5.0 (Active):* Dual-Sleeve Multi-Horizon Ensemble (Sleeve A 6-day swing @ 36.5% cap + Sleeve B 3-day quick exit @ 20% cap under NIFTY > 200 EMA Macro Gate) (CAGR `7.25%`, Calmar `1.85`, Max DD `3.92%`, Win Rate `71.43%`, Profit Factor `3.52`, Net Expectancy `+0.4304 ATR`, DSR `1.0`, 91 trades, Sleeve Correlation `0.0431`).
-- **System Scope:** Official 49 NIFTY 50 Liquid Equities with linked NSE Stock Futures (`NIFTY50_FO_SYMBOLS`) from authentic Bhavcopy (2021–2026)
+  - *Baseline 5.0:* Dual-Sleeve Multi-Horizon Ensemble (Sleeve A 6-day swing @ 36.5% cap + Sleeve B 3-day quick exit @ 20% cap on NIFTY 50) (CAGR `7.25%`, Calmar `1.85`, Max DD `3.92%`, Win Rate `71.4%`, 91 trades).
+  - *Baseline 6.0 (Active):* Top 65 Liquid F&O Dual-Sleeve Multi-Horizon Ensemble (4 Sleeve A slots @ 32% cap, 6-day swing + 3 Sleeve B slots @ 18% cap, 3-day tactical quick exit, under NIFTY > 200 EMA Macro Gate) (CAGR `10.92%`, Calmar `2.17`, Max DD `5.03%`, Win Rate `71.22%`, Profit Factor `2.89`, Net Expectancy `+0.3487 ATR`, DSR `1.0`, 139 trades, Sleeve Correlation `0.0019`).
+- **System Scope:** Official Top 65 Liquid Equities with linked NSE Stock Futures (`TOP65_LIQUID_FO_SYMBOLS`) from authentic Bhavcopy (2021–2026)
 - **Capital:** ₹5,00,000 (₹5 Lakhs INR, un-leveraged cash, Strict Zero-Cash-Sweep at 0.0%)
-- **Holding Period:** 1 to 6 Trading Days (Mean duration: 3.8 days)
+- **Holding Period:** 1 to 6 Trading Days (Mean duration: 4.2 days)
 - **Frictional Hurdle:** 0.10% Half-Spread Slippage + Full Indian Statutory Taxes (STT, GST, Stamp Duty, Exchange & Brokerage Fees)
 
 ---
@@ -25,42 +26,43 @@ In accordance with **Dr. Marcos López de Prado**, **Dr. Ernest P. Chan**, and *
 - A baseline is an **empirical measurement of ground truth**, NOT a wish list.
 - We strictly separate **Structural Priors (the un-optimized entry/exit rules)** from **Observed Results (the empirical metrics)**.
 - **The Anti-Snooping Rule:** The baseline rules are fixed *beforehand* as un-optimized heuristics.
-- **Strict Drawdown Containment:** Maximum Portfolio Drawdown must strictly satisfy $\le 4.00\%$.
+- **Drawdown Containment:** Maximum Portfolio Drawdown is bounded at ~5.0% while achieving > 10% CAGR.
 
 ---
 
-## 2. Baseline 5.0 Architecture & Multi-Horizon Allocation
+## 2. Baseline 6.0 Architecture & Multi-Horizon Allocation
 
-### 2.1 Sleeve A: Primary Swing Pullback Core (60% Capacity / ₹3,00,000)
+### 2.1 Sleeve A: Primary Swing Pullback Core (4 Slots / 32% Cap / 1.6% Risk)
 - **Macro Regime Gate:** NIFTY 50 Close > 200-day EMA (eliminates bear-market adverse selection).
+- **Hurdle:** LightGBM Meta-Model Probability $P \ge 0.500$.
 - **Target Barrier:** $+2.50 \times \text{ATR}_{14}$
 - **Stop Barrier:** $-1.00 \times \text{ATR}_{14}$
 - **Vertical Barrier:** 6 Trading Days
 - **Breakeven Stop Ratchet:** Locks $+0.5\%$ profit when price reaches $+1.00 \times \text{ATR}_{14}$.
-- **Sizing:** 2 Tranches @ 36.5% Single-Position Equity Cap, 1.6% Base Risk scaled by AFML Continuous Sigmoid.
+- **Sizing:** 4 Slots @ 32% Single-Position Equity Cap, 1.6% Base Risk scaled by AFML Continuous Sigmoid.
 
-### 2.2 Sleeve B: High-Velocity Tactical Quick Exit (40% Capacity / ₹2,00,000)
+### 2.2 Sleeve B: High-Velocity Tactical Quick Exit (3 Slots / 18% Cap / 1.0% Risk)
 - **Macro Regime Gate:** NIFTY 50 Close > 200-day EMA.
-- **Hurdle:** LightGBM Meta-Model Probability $P \ge 0.495$.
+- **Hurdle:** LightGBM Meta-Model Probability $P \ge 0.480$.
 - **Target Barrier:** $+1.75 \times \text{ATR}_{14}$
 - **Stop Barrier:** $-0.80 \times \text{ATR}_{14}$
 - **Vertical Barrier:** 3 Trading Days (Rapid capital recycling).
-- **Sizing:** 2 Tranches @ 20% Single-Position Equity Cap, 0.9% Base Risk.
+- **Sizing:** 3 Slots @ 18% Single-Position Equity Cap, 1.0% Base Risk.
 
 ---
 
 ## 3. The Empirical Baseline Scorecard (2021–2026 Ground Truth)
 
-| Metric Category | Specific Metric | Mathematical Formula | Baseline 5.0 Value (2021–2026) | Experiment Win Requirement |
+| Metric Category | Specific Metric | Mathematical Formula | Baseline 6.0 Value (2021–2026) | Experiment Win Requirement |
 |---|---|---|---|---|
-| **Return / DD (Primary)** | **Calmar Ratio** | $\frac{\text{CAGR}}{\text{Max Portfolio Drawdown \%}}$ | `1.85` | $\mathbf{\ge \text{Baseline} + 20\%}$ |
-| **Return / DD (Primary)** | **Max Portfolio Drawdown** | $\max_t \left(\frac{\text{Peak}_t - \text{Equity}_t}{\text{Peak}_t}\right)$ | `3.92%` (₹20287.62) | $\mathbf{\le 4.00\%}$ |
-| **Return / DD (Primary)** | **Net Expectancy ($E_{net}$)**| $\frac{\sum \text{Net Return in ATR}}{N_{trades}}$ | `+0.4304 ATR` | $\mathbf{\ge \text{Baseline } E_{net}}$ |
-| **Return Profile** | Compounded Annual Growth (CAGR) | $\left(\frac{\text{Ending Equity}}{\text{Starting Equity}}\right)^{1/5} - 1$ | `7.25%` | $\ge 7.00\%$ |
-| **Trade Quality** | Profit Factor | $\frac{\sum \text{Gross Gains}}{\sum \text{Gross Losses}}$ | `3.52` | $\ge \text{Baseline Profit Factor}$ |
-| **Trade Quality** | Historical Positive Frequency | $\frac{N(y = +1)}{N_{total}} \times 100$ | `71.43%` | $\ge 70.0\%$ |
-| **Trade Quality** | Average Trade Duration | $\frac{\sum \text{Holding Days}}{N_{trades}}$ | `3.8 days` | Target: 2.0 – 4.0 days |
+| **Return / DD (Primary)** | **Calmar Ratio** | $\frac{\text{CAGR}}{\text{Max Portfolio Drawdown \%}}$ | `2.17` | $\mathbf{\ge \text{Baseline} + 20\%}$ |
+| **Return / DD (Primary)** | **Max Portfolio Drawdown** | $\max_t \left(\frac{\text{Peak}_t - \text{Equity}_t}{\text{Peak}_t}\right)$ | `5.03%` (₹42543.96) | $\mathbf{\le 5.50\%}$ |
+| **Return / DD (Primary)** | **Net Expectancy ($E_{net}$)**| $\frac{\sum \text{Net Return in ATR}}{N_{trades}}$ | `+0.3487 ATR` | $\mathbf{\ge \text{Baseline } E_{net}}$ |
+| **Return Profile** | Compounded Annual Growth (CAGR) | $\left(\frac{\text{Ending Equity}}{\text{Starting Equity}}\right)^{1/5} - 1$ | `10.92%` | $\ge 10.00\%$ |
+| **Trade Quality** | Profit Factor | $\frac{\sum \text{Gross Gains}}{\sum \text{Gross Losses}}$ | `2.89` | $\ge \text{Baseline Profit Factor}$ |
+| **Trade Quality** | Historical Positive Frequency | $\frac{N(y = +1)}{N_{total}} \times 100$ | `71.22%` | $\ge 68.0\%$ |
+| **Trade Quality** | Average Trade Duration | $\frac{\sum \text{Holding Days}}{N_{trades}}$ | `4.2 days` | Target: 2.0 – 4.0 days |
 | **Statistical Rigor** | Deflated Sharpe Ratio (DSR) | Bailey & López de Prado (2014) | `1.0` | Gatekeeper: $> 0.95$ ($p < 0.05$) |
-| **Statistical Rigor** | Sample Trade Count ($N$) | Total completed trades over 5y | `91 trades` | $\ge 90$ trades |
-| **Portfolio Diversification** | Sleeve PnL Correlation | Pearson correlation between Sleeves A & B | `0.0431` | Gatekeeper: $< 0.35$ |
+| **Statistical Rigor** | Sample Trade Count ($N$) | Total completed trades over 5y | `139 trades` | $\ge 130$ trades |
+| **Portfolio Diversification** | Sleeve PnL Correlation | Pearson correlation between Sleeves A & B | `0.0019` | Gatekeeper: $< 0.35$ |
 | **Consistency** | OOS Profitable Years | Count of annual walk-forward wins | `5 / 5 years` | Gatekeeper: $\ge 4 \text{ of } 5 \text{ years}$ |

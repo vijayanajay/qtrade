@@ -91,6 +91,26 @@ def get_nifty100_fo_symbols() -> List[str]:
     return list(NIFTY100_FO_SYMBOLS)
 
 
+# Official Top 65 Liquid F&O Universe for Baseline 6.0 (Top 65 Highest Turnover F&O Equities)
+TOP65_LIQUID_FO_SYMBOLS: List[str] = [
+    'ADANIENT', 'ADANIGREEN', 'ADANIPORTS', 'ADANIPOWER', 'APOLLOHOSP', 'AXISBANK',
+    'BAJAJ-AUTO', 'BAJAJFINSV', 'BAJFINANCE', 'BANKBARODA', 'BEL', 'BHARTIARTL',
+    'BHEL', 'BPCL', 'CANBK', 'COALINDIA', 'COFORGE', 'DIXON', 'DLF', 'EICHERMOT',
+    'HAL', 'HCLTECH', 'HDFCBANK', 'HEROMOTOCO', 'HINDALCO', 'HINDCOPPER',
+    'HINDUNILVR', 'ICICIBANK', 'IDEA', 'INDUSINDBK', 'INDUSTOWER', 'INFY', 'ITC',
+    'KOTAKBANK', 'LT', 'M&M', 'MARUTI', 'NATIONALUM', 'NTPC', 'ONGC', 'PAYTM',
+    'PERSISTENT', 'PFC', 'PNB', 'POLYCAB', 'POWERGRID', 'RECLTD', 'RELIANCE',
+    'SAIL', 'SBIN', 'SHRIRAMFIN', 'SUNPHARMA', 'TATAMOTORS', 'TATAPOWER',
+    'TATASTEEL', 'TCS', 'TECHM', 'TITAN', 'TRENT', 'ULTRACEMCO', 'VBL', 'VEDL',
+    'WIPRO', 'ZEEL', 'ZOMATO'
+]
+
+
+def get_top65_liquid_fo_symbols() -> List[str]:
+    """Returns the official Top 65 liquid F&O stocks with linked NSE Stock Futures."""
+    return list(TOP65_LIQUID_FO_SYMBOLS)
+
+
 # Official 29 Bedrock Mega-Cap Blue Chips for Baseline 3.5 Production Standard
 MEGACAP_29_SYMBOLS: List[str] = [
     'ADANIENT', 'AXISBANK', 'BAJAJ-AUTO', 'BRITANNIA', 'CIPLA', 'DIVISLAB', 'DRREDDY',

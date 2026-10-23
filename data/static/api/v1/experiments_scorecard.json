@@ -1,18 +1,18 @@
 {
   "baseline": {
-    "calmar_ratio": 1.85,
-    "max_drawdown_pct": 3.92,
-    "max_drawdown_rupees": 20287.62,
-    "net_expectancy_atr": 0.4304,
-    "cagr_pct": 7.25,
-    "profit_factor": 3.52,
-    "historical_positive_frequency": 71.43,
-    "average_duration_days": 3.8,
-    "annualized_sharpe": 1.5,
+    "calmar_ratio": 2.17,
+    "max_drawdown_pct": 5.03,
+    "max_drawdown_rupees": 42543.96,
+    "net_expectancy_atr": 0.3487,
+    "cagr_pct": 10.92,
+    "profit_factor": 2.89,
+    "historical_positive_frequency": 71.22,
+    "average_duration_days": 4.2,
+    "annualized_sharpe": 1.64,
     "deflated_sharpe_ratio": 1.0,
-    "sample_trade_count": 91,
+    "sample_trade_count": 139,
     "oos_profitable_years": 5
   },
   "timestamp": "now",
-  "architecture": "Baseline 5.0: Dual-Sleeve Multi-Horizon Ensemble"
+  "architecture": "Baseline 6.0: Top 65 Liquid F&O Dual-Sleeve Multi-Horizon Ensemble"
 }

@@ -24,10 +24,10 @@ from src.execution.portfolio_ledger import PortfolioLedger
 
 
 def update_daily_session_data(df: pl.DataFrame) -> pl.DataFrame:
-    """Filters strictly to the official NIFTY 50 F&O liquid equities and computes all rolling indicators."""
-    from src.data.universe import get_nifty50_fo_symbols
-    n50_syms = set(get_nifty50_fo_symbols())
-    df = df.filter(pl.col("symbol").is_in(list(n50_syms)))
+    """Filters strictly to the official Top 65 liquid F&O equities and computes all rolling indicators."""
+    from src.data.universe import get_top65_liquid_fo_symbols
+    top65_syms = set(get_top65_liquid_fo_symbols())
+    df = df.filter(pl.col("symbol").is_in(list(top65_syms)))
 
     df = df.sort(["symbol", "date"])
 
@@ -76,7 +76,9 @@ def update_daily_session_data(df: pl.DataFrame) -> pl.DataFrame:
             ((pl.col("close") - pl.col("low")) / ((pl.col("high") - pl.col("low")) + 1e-9)).fill_null(0.5).alias("range_pos")
         )
     if "vol_regime_ratio" not in df.columns:
-        second_cols.append(pl.lit(1.0).alias("vol_regime_ratio"))
+        second_cols.append(
+            (pl.col("atr14") / (pl.col("atr14").rolling_mean(window_size=50).over("symbol") + 1e-9)).fill_null(1.0).alias("vol_regime_ratio")
+        )
 
     if second_cols:
         df = df.with_columns(second_cols)
@@ -179,15 +181,15 @@ def run_daily_conviction_scan(
             f_vec = np.array([[d_ema50, d_sma20, n_atr, v_reg, deliv_q, deliv_p, r_pos, r3, r_rs, n_dist]])
             prob = float(meta_model.predict_proba(f_vec)[0, 1])
 
-            if prob >= 0.510:
+            if prob >= 0.500:
                 # Tier 1A: Sleeve A Swing Pullback Core
                 m = compute_afml_bet_size(prob)
                 base_risk = 0.016
                 risk_budget = portfolio_equity * base_risk * (1.0 + m)
                 shares = int(risk_budget // (1.00 * atr14_val)) if atr14_val > 0 else 1
 
-                # Cap single position at 36.5% equity (Sleeve A)
-                max_cost = portfolio_equity * 0.365
+                # Cap single position at 32% equity (Sleeve A)
+                max_cost = portfolio_equity * 0.32
                 if shares * close_p > max_cost:
                     shares = int(max_cost // close_p)
 
@@ -222,14 +224,14 @@ def run_daily_conviction_scan(
                         "status_note": f"Setup qualified (prob={round(prob, 4)}), but single share price Rs.{close_p} exceeds equity cap.",
                     })
                     continue
-            elif 0.495 <= prob < 0.510:
+            elif 0.480 <= prob < 0.500:
                 # Tier 1B: Sleeve B Tactical Quick Exit
-                base_risk = 0.009
+                base_risk = 0.010
                 risk_budget = portfolio_equity * base_risk
                 shares = int(risk_budget // (0.80 * atr14_val)) if atr14_val > 0 else 1
 
-                # Cap single position at 20% equity (Sleeve B)
-                max_cost = portfolio_equity * 0.20
+                # Cap single position at 18% equity (Sleeve B)
+                max_cost = portfolio_equity * 0.18
                 if shares * close_p > max_cost:
                     shares = int(max_cost // close_p)
 
@@ -255,7 +257,7 @@ def run_daily_conviction_scan(
                     tier1b.append(item)
                     tier1.append(item)
                     continue
-            elif 0.480 <= prob < 0.495:
+            elif 0.460 <= prob < 0.480:
                 # Tier 2: Conviction Radar Near-Miss
                 tier2.append({
                     "symbol": sym,
@@ -263,7 +265,7 @@ def run_daily_conviction_scan(
                     "meta_prob": round(prob, 4),
                     "entry_price": close_p,
                     "atr14": round(atr14_val, 2),
-                    "status_note": "Qualified as near-miss setup (0.480 <= prob < 0.495), monitoring for breakout confirmation.",
+                    "status_note": "Qualified as near-miss setup (0.460 <= prob < 0.480), monitoring for breakout confirmation.",
                 })
                 continue
 
@@ -390,8 +392,8 @@ def main():
         return
 
     print("=" * 70)
-    print("  QTRADE BASELINE 5.0 DUAL-SLEEVE MULTI-HORIZON SCANNER & COCKPIT")
-    print("  NIFTY 50 Liquid F&O Universe | Sleeve A (6d Swing) + Sleeve B (3d Quick)")
+    print("  QTRADE BASELINE 6.0 DUAL-SLEEVE MULTI-HORIZON SCANNER & COCKPIT")
+    print("  Top 65 Liquid F&O Universe | Sleeve A (6d Swing) + Sleeve B (3d Quick)")
     print("=" * 70)
 
     # 2. Load latest ground-truth daily market bars (official NSE Bhavcopy)
@@ -401,10 +403,10 @@ def main():
     df = load_daily_bars_parquet(bars_path)
 
     # 3. Initialize Portfolio Ledger
-    print(f"[2/4] Paper Portfolio Loaded: Equity = Rs.{ledger.total_equity:,.2f} | Cash = Rs.{ledger.cash:,.2f} | Open Positions = {len(ledger.open_positions)}/3")
+    print(f"[2/4] Paper Portfolio Loaded: Equity = Rs.{ledger.total_equity:,.2f} | Cash = Rs.{ledger.cash:,.2f} | Open Positions = {len(ledger.open_positions)}/7")
 
     # 4. Run Conviction Scan
-    print(f"[3/4] Evaluating NIFTY 50 Stocks against Baseline 5.0 Dual-Sleeve Multi-Horizon Engine...")
+    print(f"[3/4] Evaluating Top 65 Liquid F&O Stocks against Baseline 6.0 Dual-Sleeve Multi-Horizon Engine...")
     scan_result = run_daily_conviction_scan(df, portfolio_equity=ledger.total_equity)
 
     # 5. Export Dashboard Contracts (JSON + Preloaded JS)
