@@ -371,25 +371,34 @@ def execute_dual_sleeve_benchmark(
 
     # 3. Export historical_trades.json
     trades_list = trades_df.to_dicts() if not trades_df.is_empty() else []
+    trades_payload = {
+        "total_count": len(trades_list),
+        "total_trades": len(trades_list),
+        "trades": trades_list,
+    }
     with open(static_api_dir / "historical_trades.json", "w", encoding="utf-8") as f:
-        json.dump({"total_trades": len(trades_list), "trades": trades_list}, f, indent=2, default=str)
+        json.dump(trades_payload, f, indent=2, default=str)
 
     # 4. Export equity_curve.json
     equity_list = equity_df.to_dicts() if not equity_df.is_empty() else []
+    equity_payload = {
+        "point_count": len(equity_list),
+        "equity_points": equity_list,
+    }
     with open(static_api_dir / "equity_curve.json", "w", encoding="utf-8") as f:
-        json.dump(equity_list, f, indent=2, default=str)
+        json.dump(equity_payload, f, indent=2, default=str)
 
     # 5. Export preloaded_data.js
     preloaded_js_content = f"""// Auto-generated Static Contract for Zero-Server Local File Preview
 // Generated for Baseline 6.0 Top 65 Liquid F&O Dual-Sleeve Multi-Horizon Ensemble
 window.PRELOADED_EXPERIMENTS = {json.dumps(scorecard, indent=2, default=str)};
-window.PRELOADED_TRADES = {json.dumps(trades_list, indent=2, default=str)};
-window.PRELOADED_EQUITY = {json.dumps(equity_list, indent=2, default=str)};
+window.PRELOADED_TRADES = {json.dumps(trades_payload, indent=2, default=str)};
+window.PRELOADED_EQUITY = {json.dumps(equity_payload, indent=2, default=str)};
 window.__QTRADE_STATIC_DATA__ = {{
   baseline: window.PRELOADED_EXPERIMENTS.baseline,
   scorecard: window.PRELOADED_EXPERIMENTS,
-  trades: {{ total_trades: window.PRELOADED_TRADES.length, trades: window.PRELOADED_TRADES }},
-  equity: {{ equity_points: window.PRELOADED_EQUITY }}
+  trades: window.PRELOADED_TRADES,
+  equity: window.PRELOADED_EQUITY
 }};
 """
     with open(Path("data/static/js/preloaded_data.js"), "w", encoding="utf-8") as f:

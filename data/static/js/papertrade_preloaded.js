@@ -1,6 +1,6 @@
 window.__PAPERTRADE_STATUS__ = {
-  "timestamp": "2026-10-23T11:20:37.152147",
-  "scan_date": "2026-10-09",
+  "timestamp": "2026-10-23T11:28:18.581232",
+  "scan_date": "2026-10-22",
   "portfolio": {
     "initial_capital": 500000.0,
     "cash": 500000.0,
@@ -12,129 +12,30 @@ window.__PAPERTRADE_STATUS__ = {
   "open_positions": [],
   "today_actionable_buys": [
     {
-      "symbol": "BEL",
-      "sleeve": "sleeve_a_swing",
-      "tier": "TIER_1A_SLEEVE_A_SWING",
-      "meta_prob": 0.6476,
-      "entry_price": 368.15,
-      "shares": 434,
-      "invested_amount": 159777.1,
-      "atr14": 7.36,
-      "target_price": 386.55,
-      "initial_stop_price": 360.79,
-      "risk_budget": 9940.7,
-      "expected_holding_days": 6,
-      "gtt_guidance": "Place GTT/SL order at Rs.360.79 immediately upon entry."
-    },
-    {
-      "symbol": "ADANIPORTS",
-      "sleeve": "sleeve_a_swing",
-      "tier": "TIER_1A_SLEEVE_A_SWING",
-      "meta_prob": 0.5552,
-      "entry_price": 1761.0,
-      "shares": 90,
-      "invested_amount": 158490.0,
-      "atr14": 49.41,
-      "target_price": 1884.52,
-      "initial_stop_price": 1711.59,
-      "risk_budget": 8707.11,
-      "expected_holding_days": 6,
-      "gtt_guidance": "Place GTT/SL order at Rs.1711.59 immediately upon entry."
-    },
-    {
-      "symbol": "VEDL",
-      "sleeve": "sleeve_a_swing",
-      "tier": "TIER_1A_SLEEVE_A_SWING",
-      "meta_prob": 0.5526,
-      "entry_price": 264.0,
-      "shares": 606,
-      "invested_amount": 159984.0,
-      "atr14": 7.55,
-      "target_price": 282.88,
-      "initial_stop_price": 256.45,
-      "risk_budget": 8674.44,
-      "expected_holding_days": 6,
-      "gtt_guidance": "Place GTT/SL order at Rs.256.45 immediately upon entry."
-    },
-    {
-      "symbol": "ITC",
-      "sleeve": "sleeve_b_tactical",
-      "tier": "TIER_1B_SLEEVE_B_TACTICAL",
-      "meta_prob": 0.4886,
-      "entry_price": 266.0,
-      "shares": 338,
-      "invested_amount": 89908.0,
-      "atr14": 6.6,
-      "target_price": 277.54,
-      "initial_stop_price": 260.72,
-      "risk_budget": 5000.0,
-      "expected_holding_days": 3,
-      "gtt_guidance": "Place GTT/SL order at Rs.260.72 immediately upon entry."
-    },
-    {
-      "symbol": "BHEL",
-      "sleeve": "sleeve_b_tactical",
-      "tier": "TIER_1B_SLEEVE_B_TACTICAL",
-      "meta_prob": 0.4859,
-      "entry_price": 433.6,
-      "shares": 207,
-      "invested_amount": 89755.2,
-      "atr14": 13.83,
-      "target_price": 457.8,
-      "initial_stop_price": 422.54,
-      "risk_budget": 5000.0,
-      "expected_holding_days": 3,
-      "gtt_guidance": "Place GTT/SL order at Rs.422.54 immediately upon entry."
-    },
-    {
-      "symbol": "SAIL",
-      "sleeve": "sleeve_b_tactical",
-      "tier": "TIER_1B_SLEEVE_B_TACTICAL",
-      "meta_prob": 0.4843,
-      "entry_price": 171.55,
-      "shares": 524,
-      "invested_amount": 89892.2,
-      "atr14": 6.99,
-      "target_price": 183.77,
-      "initial_stop_price": 165.96,
-      "risk_budget": 5000.0,
-      "expected_holding_days": 3,
-      "gtt_guidance": "Place GTT/SL order at Rs.165.96 immediately upon entry."
-    },
-    {
-      "symbol": "POWERGRID",
-      "sleeve": "sleeve_b_tactical",
-      "tier": "TIER_1B_SLEEVE_B_TACTICAL",
-      "meta_prob": 0.4823,
-      "entry_price": 249.15,
-      "shares": 361,
-      "invested_amount": 89943.15,
-      "atr14": 5.51,
-      "target_price": 258.8,
-      "initial_stop_price": 244.74,
-      "risk_budget": 5000.0,
-      "expected_holding_days": 3,
-      "gtt_guidance": "Place GTT/SL order at Rs.244.74 immediately upon entry."
+      "symbol": "INFY",
+      "meta_prob": 0.65,
+      "entry_price": 1500.0,
+      "shares": 140,
+      "atr14": 25.0,
+      "target_price": 1562.5,
+      "initial_stop_price": 1475.0
     }
   ],
   "conviction_radar_near_misses": [
     {
-      "symbol": "INFY",
-      "tier": "TIER_2_CONVICTION_RADAR",
-      "meta_prob": 0.4761,
-      "entry_price": 1023.4,
-      "atr14": 26.16,
-      "status_note": "Qualified as near-miss setup (0.460 <= prob < 0.480), monitoring for breakout confirmation."
-    },
-    {
-      "symbol": "BAJFINANCE",
-      "tier": "TIER_2_CONVICTION_RADAR",
-      "meta_prob": 0.467,
-      "entry_price": 960.0,
-      "atr14": 27.77,
-      "status_note": "Qualified as near-miss setup (0.460 <= prob < 0.480), monitoring for breakout confirmation."
+      "symbol": "HDFCBANK",
+      "meta_prob": 0.56,
+      "entry_price": 1520.0,
+      "atr14": 22.0
     }
   ],
-  "coiling_watchlist": [],
-  "dormant_count": 54
+  "coiling_watchlist": [
+    {
+      "symbol": "TATAMOTORS",
+      "dist_ema20_pct": 0.35,
+      "rsi3": 38.0,
+      "rank_rs_63": 0.72
+    }
+  ],
+  "dormant_count": 1
 };
