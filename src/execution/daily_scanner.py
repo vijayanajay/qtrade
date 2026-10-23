@@ -211,8 +211,9 @@ def run_daily_conviction_scan(
                     shares = int(max_cost // close_p)
 
                 if shares > 0:
-                    target_p = round(close_p + (2.50 * atr14_val), 2)
+                    target_p = round(close_p + (3.00 * atr14_val), 2)
                     stop_p = round(close_p - (1.00 * atr14_val), 2)
+                    opening_ceiling_p = round(close_p + (0.60 * atr14_val), 2)
 
                     tier1.append({
                         "symbol": sym,
@@ -224,6 +225,7 @@ def run_daily_conviction_scan(
                         "invested_amount": round(shares * close_p, 2),
                         "target_price": target_p,
                         "initial_stop_price": stop_p,
+                        "opening_ceiling_price": opening_ceiling_p,
                         "risk_budget": round(risk_budget, 2),
                     })
                     continue
@@ -296,6 +298,7 @@ def run_daily_conviction_scan(
                 "meta_prob": round(prob, 4),
                 "entry_price": close_p,
                 "opening_confirmation_floor": round(low_p, 2),
+                "opening_ceiling_price": c.get("opening_ceiling_price", round(close_p + 0.60 * atr14_val, 2)),
                 "shares": c["shares"],
                 "invested_amount": c["invested_amount"],
                 "atr14": round(atr14_val, 2),
@@ -303,7 +306,7 @@ def run_daily_conviction_scan(
                 "initial_stop_price": c["initial_stop_price"],
                 "risk_budget": c["risk_budget"],
                 "expected_holding_days": 6,
-                "gtt_guidance": f"Buy at Open if Open >= Low_T (Rs.{round(low_p, 2)}). Place GTT/SL order at Rs.{c['initial_stop_price']} immediately upon entry. Breakeven ratchet armed at +1.00 ATR (Rs.{round(close_p + atr14_val, 2)}); Dynamic trailing profit lock (Highest High - 0.50 ATR) armed at +1.50 ATR (Rs.{round(close_p + 1.50 * atr14_val, 2)}).",
+                "gtt_guidance": f"Buy at Open if Low_T (Rs.{round(low_p, 2)}) <= Open <= Ceiling (Rs.{c.get('opening_ceiling_price', round(close_p + 0.60 * atr14_val, 2))}). Place GTT/SL order at Rs.{c['initial_stop_price']} immediately upon entry. Breakeven ratchet armed at +1.00 ATR (Rs.{round(close_p + atr14_val, 2)}); Dynamic trailing profit lock (Highest High - 0.50 ATR) armed at +1.50 ATR (Rs.{round(close_p + 1.50 * atr14_val, 2)}). Target (+3.00 ATR): Rs.{c['target_price']}.",
             }
             tier1a.append(item)
             all_actionable.append(item)
@@ -318,6 +321,7 @@ def run_daily_conviction_scan(
 
             target_b = round(close_p + (1.75 * atr14_val), 2)
             stop_b = round(close_p - (0.80 * atr14_val), 2)
+            opening_ceiling_b = round(close_p + (0.60 * atr14_val), 2)
 
             item = {
                 "symbol": sym,
@@ -326,6 +330,7 @@ def run_daily_conviction_scan(
                 "meta_prob": round(prob, 4),
                 "entry_price": close_p,
                 "opening_confirmation_floor": round(low_p, 2),
+                "opening_ceiling_price": opening_ceiling_b,
                 "shares": shares_b,
                 "invested_amount": round(shares_b * close_p, 2),
                 "atr14": round(atr14_val, 2),
@@ -333,7 +338,7 @@ def run_daily_conviction_scan(
                 "initial_stop_price": stop_b,
                 "risk_budget": round(risk_budget_b, 2),
                 "expected_holding_days": 3,
-                "gtt_guidance": f"Buy at Open if Open >= Low_T (Rs.{round(low_p, 2)}). Place GTT/SL order at Rs.{stop_b} immediately upon entry. Tactical exit horizon is 3 days.",
+                "gtt_guidance": f"Buy at Open if Low_T (Rs.{round(low_p, 2)}) <= Open <= Ceiling (Rs.{opening_ceiling_b}). Place GTT/SL order at Rs.{stop_b} immediately upon entry. Tactical exit horizon is 3 days.",
             }
             tier1b.append(item)
             all_actionable.append(item)
@@ -440,7 +445,7 @@ def main():
         return
 
     print("=" * 70)
-    print("  QTRADE BASELINE 6.2 DYNAMIC TRAILING PROFIT LOCK SCANNER & COCKPIT")
+    print("  QTRADE BASELINE 6.5 OPENING GAP ENVELOPE & ASYMMETRIC TARGET SCANNER")
     print("  Top 65 Liquid F&O Universe | Sleeve A (6d Swing) + Sleeve B (3d Quick)")
     print("=" * 70)
 
@@ -493,7 +498,7 @@ def main():
         print("  No Tier 1A swing setups triggered today. Sizing capacity stays protected.")
     for item in t1a:
         print(f"  * {item['symbol']}: Conviction {item['meta_prob']:.4f} | Entry ~Rs.{item['entry_price']} | Shares: {item['shares']} (Rs.{item['invested_amount']:,.2f})")
-        print(f"    Target: Rs.{item['target_price']} (+2.50 ATR) | Initial Stop: Rs.{item['initial_stop_price']} (-1.0 ATR) | 6-Day Horizon")
+        print(f"    Target: Rs.{item['target_price']} (+3.00 ATR) | Initial Stop: Rs.{item['initial_stop_price']} (-1.0 ATR) | 6-Day Horizon")
         print(f"    GTT Guidance: {item['gtt_guidance']}")
 
     print("\n" + "=" * 70)

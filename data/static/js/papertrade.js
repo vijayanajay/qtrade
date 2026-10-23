@@ -124,7 +124,7 @@ function renderActiveHoldings(data) {
             <div class="card-metric-val" style="color: #f87171;">Rs.${formatNumber(pos.current_stop_price)}</div>
           </div>
           <div>
-            <div class="card-metric-label">Target (+2.50 ATR)</div>
+            <div class="card-metric-label">Target (${pos.sleeve === 'sleeve_b_tactical' ? '+1.75 ATR' : '+3.00 ATR'})</div>
             <div class="card-metric-val" style="color: #34d399;">Rs.${formatNumber(pos.target_price)}</div>
           </div>
         </div>
@@ -169,7 +169,7 @@ function renderTier1Buys(data) {
             <span class="card-symbol">${item.symbol}</span>
             <span class="tier-badge badge-tier-1" style="margin-left: 8px;">${probPct}% Conviction</span>
           </div>
-          <span style="font-size: 0.82rem; font-weight: 700; color: #34d399;">${item.sleeve === 'sleeve_b_tactical' ? 'Sleeve B Tactical' : 'Baseline 6.3 Swing'}</span>
+          <span style="font-size: 0.82rem; font-weight: 700; color: #34d399;">${item.sleeve === 'sleeve_b_tactical' ? 'Sleeve B Tactical' : 'Baseline 6.5 Swing'}</span>
         </div>
 
         <div class="card-metrics-grid">
@@ -186,7 +186,7 @@ function renderTier1Buys(data) {
             <div class="card-metric-val" style="color: #f87171;">Rs.${formatNumber(item.initial_stop_price)}</div>
           </div>
           <div>
-            <div class="card-metric-label">Target (+2.50 ATR)</div>
+            <div class="card-metric-label">${item.sleeve === 'sleeve_b_tactical' ? 'Target (+1.75 ATR)' : 'Target (+3.00 ATR)'}</div>
             <div class="card-metric-val" style="color: #34d399;">Rs.${formatNumber(item.target_price)}</div>
           </div>
         </div>

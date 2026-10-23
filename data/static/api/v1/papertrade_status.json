@@ -1,5 +1,5 @@
 {
-  "timestamp": "2026-10-23T21:48:01.393246",
+  "timestamp": "2026-10-24T01:08:38.899861",
   "scan_date": "2026-10-09",
   "market_realized_vol20": 17.4,
   "vol_regime": "normal",
@@ -24,14 +24,15 @@
       "meta_prob": 0.6476,
       "entry_price": 368.15,
       "opening_confirmation_floor": 360.5,
+      "opening_ceiling_price": 372.57,
       "shares": 441,
       "invested_amount": 162354.15,
       "atr14": 7.36,
-      "target_price": 386.55,
+      "target_price": 390.23,
       "initial_stop_price": 360.79,
       "risk_budget": 20423.82,
       "expected_holding_days": 6,
-      "gtt_guidance": "Buy at Open if Open >= Low_T (Rs.360.5). Place GTT/SL order at Rs.360.79 immediately upon entry. Breakeven ratchet armed at +1.00 ATR (Rs.375.51); Dynamic trailing profit lock (Highest High - 0.50 ATR) armed at +1.50 ATR (Rs.379.19)."
+      "gtt_guidance": "Buy at Open if Low_T (Rs.360.5) <= Open <= Ceiling (Rs.372.57). Place GTT/SL order at Rs.360.79 immediately upon entry. Breakeven ratchet armed at +1.00 ATR (Rs.375.51); Dynamic trailing profit lock (Highest High - 0.50 ATR) armed at +1.50 ATR (Rs.379.19). Target (+3.00 ATR): Rs.390.23."
     },
     {
       "symbol": "ADANIPORTS",
@@ -40,14 +41,15 @@
       "meta_prob": 0.5552,
       "entry_price": 1761.0,
       "opening_confirmation_floor": 1699.1,
+      "opening_ceiling_price": 1790.64,
       "shares": 92,
       "invested_amount": 162012.0,
       "atr14": 49.41,
-      "target_price": 1884.52,
+      "target_price": 1909.22,
       "initial_stop_price": 1711.59,
       "risk_budget": 12801.03,
       "expected_holding_days": 6,
-      "gtt_guidance": "Buy at Open if Open >= Low_T (Rs.1699.1). Place GTT/SL order at Rs.1711.59 immediately upon entry. Breakeven ratchet armed at +1.00 ATR (Rs.1810.41); Dynamic trailing profit lock (Highest High - 0.50 ATR) armed at +1.50 ATR (Rs.1835.11)."
+      "gtt_guidance": "Buy at Open if Low_T (Rs.1699.1) <= Open <= Ceiling (Rs.1790.64). Place GTT/SL order at Rs.1711.59 immediately upon entry. Breakeven ratchet armed at +1.00 ATR (Rs.1810.41); Dynamic trailing profit lock (Highest High - 0.50 ATR) armed at +1.50 ATR (Rs.1835.11). Target (+3.00 ATR): Rs.1909.22."
     },
     {
       "symbol": "VEDL",
@@ -56,14 +58,15 @@
       "meta_prob": 0.5526,
       "entry_price": 264.0,
       "opening_confirmation_floor": 254.35,
+      "opening_ceiling_price": 268.53,
       "shares": 615,
       "invested_amount": 162360.0,
       "atr14": 7.55,
-      "target_price": 282.88,
+      "target_price": 286.65,
       "initial_stop_price": 256.45,
       "risk_budget": 12592.37,
       "expected_holding_days": 6,
-      "gtt_guidance": "Buy at Open if Open >= Low_T (Rs.254.35). Place GTT/SL order at Rs.256.45 immediately upon entry. Breakeven ratchet armed at +1.00 ATR (Rs.271.55); Dynamic trailing profit lock (Highest High - 0.50 ATR) armed at +1.50 ATR (Rs.275.32)."
+      "gtt_guidance": "Buy at Open if Low_T (Rs.254.35) <= Open <= Ceiling (Rs.268.53). Place GTT/SL order at Rs.256.45 immediately upon entry. Breakeven ratchet armed at +1.00 ATR (Rs.271.55); Dynamic trailing profit lock (Highest High - 0.50 ATR) armed at +1.50 ATR (Rs.275.32). Target (+3.00 ATR): Rs.286.65."
     }
   ],
   "conviction_radar_near_misses": [

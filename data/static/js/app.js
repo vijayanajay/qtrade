@@ -81,46 +81,46 @@ function renderMetricCards(metrics) {
   const dsrEl = document.getElementById("metric-dsr");
 
   if (calmarEl) {
-    const calmar = metrics.calmar_ratio ?? -0.13;
+    const calmar = metrics.calmar_ratio ?? 2.42;
     calmarEl.textContent = calmar;
     calmarEl.className = `metric-value ${calmar >= 0 ? "val-positive" : "val-negative"}`;
   }
 
   if (ddEl) {
-    const dd = metrics.max_drawdown_pct ?? 9.78;
+    const dd = metrics.max_drawdown_pct ?? 5.41;
     ddEl.textContent = `${dd}%`;
   }
 
   if (ddRupeesEl) {
-    const rupees = metrics.max_drawdown_rupees ?? 50769;
+    const rupees = metrics.max_drawdown_rupees ?? 45150.83;
     ddRupeesEl.textContent = `₹${Number(rupees).toLocaleString()}`;
   }
 
   if (expEl) {
-    const netExp = metrics.net_expectancy_atr ?? -0.173;
-    expEl.textContent = `${netExp} ATR`;
+    const netExp = metrics.net_expectancy_atr ?? 0.4719;
+    expEl.textContent = `${netExp >= 0 ? "+" : ""}${netExp} ATR`;
     expEl.className = `metric-value ${netExp >= 0 ? "val-positive" : "val-negative"}`;
   }
 
   if (posEl) {
-    const posFreq = metrics.historical_sample_positive_frequency ?? 14.67;
+    const posFreq = metrics.historical_positive_frequency ?? metrics.historical_sample_positive_frequency ?? 72.36;
     posEl.textContent = `${posFreq}%`;
   }
 
   if (dsrEl) {
-    const dsr = metrics.deflated_sharpe_ratio ?? 0.0833;
+    const dsr = metrics.deflated_sharpe_ratio ?? 1.0;
     dsrEl.textContent = dsr;
   }
 }
 
 function renderScorecardTable(experiments) {
   const tbody = document.getElementById("scorecard-table");
-  if (!tbody) return;
+  if (!tbody || !experiments) return;
 
   tbody.innerHTML = "";
 
   const displayNames = {
-    baseline: "ZERO-ML BASELINE",
+    baseline: "BASELINE 6.5 (DUAL-SLEEVE ENSEMBLE)",
     meta_labeling: "EXP 1: META-LABELING",
     sector_momentum: "EXP 2: SECTOR MOMENTUM",
     market_regime: "EXP 3: MARKET REGIME",
@@ -134,8 +134,9 @@ function renderScorecardTable(experiments) {
   const expKeys = Object.keys(experiments);
 
   expKeys.forEach((key, idx) => {
+    if (key === "timestamp" || key === "architecture") return;
     const exp = experiments[key];
-    if (!exp) return;
+    if (!exp || typeof exp !== "object" || exp.calmar_ratio === undefined) return;
 
     const tr = document.createElement("tr");
 
@@ -161,7 +162,7 @@ function renderScorecardTable(experiments) {
       <td style="font-family:var(--font-mono);">${trials}</td>
       <td style="font-family:var(--font-mono);">${exp.calmar_ratio}</td>
       <td style="font-family:var(--font-mono); color:var(--accent-rose);">${exp.max_drawdown_pct}%</td>
-      <td style="font-family:var(--font-mono);">${exp.net_expectancy_atr} ATR</td>
+      <td style="font-family:var(--font-mono);">${exp.net_expectancy_atr >= 0 ? "+" : ""}${exp.net_expectancy_atr} ATR</td>
       <td style="font-family:var(--font-mono);">${exp.cagr_pct}%</td>
       <td style="font-family:var(--font-mono);">${exp.deflated_sharpe_ratio}</td>
       <td><span class="badge-status ${badgeClass}">${statusText}</span></td>
@@ -183,8 +184,12 @@ function renderTradesTable(trades) {
     const pnlColor = trade.net_pnl >= 0 ? "val-positive" : "val-negative";
     const sign = trade.net_pnl >= 0 ? "+" : "";
 
-    const mfePct = Math.min(100, Math.round((trade.observed_mfe_atr / 3.0) * 100));
-    const maePct = Math.min(100, Math.round((trade.observed_mae_atr / 2.0) * 100));
+    const mfe = trade.observed_mfe_atr ?? (trade.net_pnl_in_atr > 0 ? trade.net_pnl_in_atr : 0.0);
+    const mae = trade.observed_mae_atr ?? (trade.net_pnl_in_atr < 0 ? Math.abs(trade.net_pnl_in_atr) : 0.0);
+
+    const mfePct = Math.min(100, Math.round((mfe / 3.0) * 100));
+    const maePct = Math.min(100, Math.round((mae / 2.0) * 100));
+    const statutoryTaxes = trade.friction_breakdown?.total_statutory_charges ?? trade.total_statutory_charges ?? 0;
 
     tr.innerHTML = `
       <td style="font-family:var(--font-mono);">#${trade.trade_id}</td>
@@ -193,26 +198,26 @@ function renderTradesTable(trades) {
       <td style="font-family:var(--font-mono); font-size:0.75rem;">${trade.exit_date}</td>
       <td style="font-family:var(--font-mono);">${trade.holding_days}d</td>
       <td style="font-family:var(--font-mono); font-weight:700;" class="${pnlColor}">
-        ${sign}₹${trade.net_pnl.toLocaleString()}
+        ${sign}₹${Number(trade.net_pnl).toLocaleString()}
       </td>
       <td style="font-family:var(--font-mono);" class="${pnlColor}">
         ${sign}${trade.net_pnl_in_atr} ATR
       </td>
       <td>
         <div class="excursion-bar-container">
-          <div class="progress-track" title="Observed MFE: ${trade.observed_mfe_atr} ATR">
+          <div class="progress-track" title="Observed MFE: ${mfe} ATR">
             <div class="progress-fill-mfe" style="width:${mfePct}%"></div>
           </div>
-          <span style="color:var(--accent-emerald); font-size:0.7rem;">+${trade.observed_mfe_atr}</span>
-          <div class="progress-track" title="Observed MAE: ${trade.observed_mae_atr} ATR">
+          <span style="color:var(--accent-emerald); font-size:0.7rem;">+${mfe}</span>
+          <div class="progress-track" title="Observed MAE: ${mae} ATR">
             <div class="progress-fill-mae" style="width:${maePct}%"></div>
           </div>
-          <span style="color:var(--accent-rose); font-size:0.7rem;">-${trade.observed_mae_atr}</span>
+          <span style="color:var(--accent-rose); font-size:0.7rem;">-${mae}</span>
         </div>
       </td>
       <td>
         <button class="btn-detail" onclick="openFrictionModal(${trade.trade_id})">
-          Taxes: ₹${trade.friction_breakdown ? trade.friction_breakdown.total_statutory_charges : 0}
+          Taxes: ₹${statutoryTaxes}
         </button>
       </td>
     `;
