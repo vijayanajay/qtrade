@@ -197,15 +197,16 @@ def run_daily_conviction_scan(
 
             low_p = float(row.get("low", close_p))
             if prob >= 0.500:
-                # Tier 1A: Sleeve A Swing Pullback Core (Convex Conviction & Volatility Scaling applied)
+                # Setup qualifies for High-Conviction Actionable Execution (P >= 0.500)
                 from src.engine.dual_sleeve_runner import compute_convex_conviction_scalar
                 m = compute_convex_conviction_scalar(prob)
-                base_risk = 0.016 * latest_scaler
+
+                # Sleeve A Swing Core candidate sizing (32.5% equity cap, 1.65% base risk)
+                base_risk = 0.0165 * latest_scaler
                 risk_budget = portfolio_equity * base_risk * (1.0 + m)
                 shares = int(risk_budget // (1.00 * atr14_val)) if atr14_val > 0 else 1
 
-                # Cap single position at 32% equity * vol_scaler (Sleeve A)
-                max_cost = portfolio_equity * 0.32 * latest_scaler
+                max_cost = portfolio_equity * 0.325 * latest_scaler
                 if shares * close_p > max_cost:
                     shares = int(max_cost // close_p)
 
@@ -213,24 +214,18 @@ def run_daily_conviction_scan(
                     target_p = round(close_p + (2.50 * atr14_val), 2)
                     stop_p = round(close_p - (1.00 * atr14_val), 2)
 
-                    item = {
+                    tier1.append({
                         "symbol": sym,
-                        "sleeve": "sleeve_a_swing",
-                        "tier": "TIER_1A_SLEEVE_A_SWING",
-                        "meta_prob": round(prob, 4),
-                        "entry_price": close_p,
-                        "opening_confirmation_floor": round(low_p, 2),
+                        "close_p": close_p,
+                        "low_p": low_p,
+                        "atr14_val": atr14_val,
+                        "meta_prob": prob,
                         "shares": shares,
                         "invested_amount": round(shares * close_p, 2),
-                        "atr14": round(atr14_val, 2),
                         "target_price": target_p,
                         "initial_stop_price": stop_p,
                         "risk_budget": round(risk_budget, 2),
-                        "expected_holding_days": 6,
-                        "gtt_guidance": f"Buy at Open if Open >= Low_T (Rs.{round(low_p, 2)}). Place GTT/SL order at Rs.{stop_p} immediately upon entry. Breakeven ratchet armed at +1.00 ATR (Rs.{round(close_p + atr14_val, 2)}); Dynamic trailing profit lock (Highest High - 0.50 ATR) armed at +1.50 ATR (Rs.{round(close_p + 1.50 * atr14_val, 2)}).",
-                    }
-                    tier1a.append(item)
-                    tier1.append(item)
+                    })
                     continue
                 else:
                     tier4.append({
@@ -241,49 +236,15 @@ def run_daily_conviction_scan(
                         "status_note": f"Setup qualified (prob={round(prob, 4)}), but single share price Rs.{close_p} exceeds equity cap.",
                     })
                     continue
-            elif 0.480 <= prob < 0.500:
-                # Tier 1B: Sleeve B Tactical Quick Exit (Dynamic Volatility Scaling applied)
-                base_risk = 0.010 * latest_scaler
-                risk_budget = portfolio_equity * base_risk
-                shares = int(risk_budget // (0.80 * atr14_val)) if atr14_val > 0 else 1
-
-                # Cap single position at 18% equity * vol_scaler (Sleeve B)
-                max_cost = portfolio_equity * 0.18 * latest_scaler
-                if shares * close_p > max_cost:
-                    shares = int(max_cost // close_p)
-
-                if shares > 0:
-                    target_p = round(close_p + (1.75 * atr14_val), 2)
-                    stop_p = round(close_p - (0.80 * atr14_val), 2)
-
-                    item = {
-                        "symbol": sym,
-                        "sleeve": "sleeve_b_tactical",
-                        "tier": "TIER_1B_SLEEVE_B_TACTICAL",
-                        "meta_prob": round(prob, 4),
-                        "entry_price": close_p,
-                        "opening_confirmation_floor": round(low_p, 2),
-                        "shares": shares,
-                        "invested_amount": round(shares * close_p, 2),
-                        "atr14": round(atr14_val, 2),
-                        "target_price": target_p,
-                        "initial_stop_price": stop_p,
-                        "risk_budget": round(risk_budget, 2),
-                        "expected_holding_days": 3,
-                        "gtt_guidance": f"Buy at Open if Open >= Low_T (Rs.{round(low_p, 2)}). Place GTT/SL order at Rs.{stop_p} immediately upon entry. Breakeven ratchet armed at +1.00 ATR (Rs.{round(close_p + atr14_val, 2)}); Dynamic trailing profit lock (Highest High - 0.50 ATR) armed at +1.50 ATR (Rs.{round(close_p + 1.50 * atr14_val, 2)}).",
-                    }
-                    tier1b.append(item)
-                    tier1.append(item)
-                    continue
-            elif 0.460 <= prob < 0.480:
-                # Tier 2: Conviction Radar Near-Miss
+            elif 0.460 <= prob < 0.500:
+                # Tier 2: Conviction Radar Near-Miss (sub-0.50 setups are pruned from actionable execution by Council mandate)
                 tier2.append({
                     "symbol": sym,
                     "tier": "TIER_2_CONVICTION_RADAR",
                     "meta_prob": round(prob, 4),
                     "entry_price": close_p,
                     "atr14": round(atr14_val, 2),
-                    "status_note": "Qualified as near-miss setup (0.460 <= prob < 0.480), monitoring for breakout confirmation.",
+                    "status_note": "Near-miss setup (0.460 <= prob < 0.500), pruned from actionable buys to preserve expectancy.",
                 })
                 continue
 
@@ -314,10 +275,70 @@ def run_daily_conviction_scan(
                 "dist_ema20_pct": round(dist_ema20, 2),
             })
 
-    # Sort actionable buys by conviction descending
+    # Sort actionable candidates by conviction descending
     tier1.sort(key=lambda x: x["meta_prob"], reverse=True)
-    tier1a.sort(key=lambda x: x["meta_prob"], reverse=True)
-    tier1b.sort(key=lambda x: x["meta_prob"], reverse=True)
+    all_actionable = []
+
+    # Assign top 4 candidates to Sleeve A (Swing Core) and overflow candidates to Sleeve B (Tactical Quick Exit)
+    for idx, c in enumerate(tier1):
+        sym = c["symbol"]
+        close_p = c["close_p"]
+        low_p = c["low_p"]
+        atr14_val = c["atr14_val"]
+        prob = c["meta_prob"]
+
+        if idx < 4:
+            # Primary Sleeve A Swing Core
+            item = {
+                "symbol": sym,
+                "sleeve": "sleeve_a_swing",
+                "tier": "TIER_1A_SLEEVE_A_SWING",
+                "meta_prob": round(prob, 4),
+                "entry_price": close_p,
+                "opening_confirmation_floor": round(low_p, 2),
+                "shares": c["shares"],
+                "invested_amount": c["invested_amount"],
+                "atr14": round(atr14_val, 2),
+                "target_price": c["target_price"],
+                "initial_stop_price": c["initial_stop_price"],
+                "risk_budget": c["risk_budget"],
+                "expected_holding_days": 6,
+                "gtt_guidance": f"Buy at Open if Open >= Low_T (Rs.{round(low_p, 2)}). Place GTT/SL order at Rs.{c['initial_stop_price']} immediately upon entry. Breakeven ratchet armed at +1.00 ATR (Rs.{round(close_p + atr14_val, 2)}); Dynamic trailing profit lock (Highest High - 0.50 ATR) armed at +1.50 ATR (Rs.{round(close_p + 1.50 * atr14_val, 2)}).",
+            }
+            tier1a.append(item)
+            all_actionable.append(item)
+        elif idx < 7:
+            # Sleeve B Tactical Quick Exit (High-Conviction Overflow)
+            base_risk_b = 0.010 * latest_scaler
+            risk_budget_b = portfolio_equity * base_risk_b
+            shares_b = int(risk_budget_b // (0.80 * atr14_val)) if atr14_val > 0 else 1
+            max_cost_b = portfolio_equity * 0.18 * latest_scaler
+            if shares_b * close_p > max_cost_b:
+                shares_b = int(max_cost_b // close_p)
+
+            target_b = round(close_p + (1.75 * atr14_val), 2)
+            stop_b = round(close_p - (0.80 * atr14_val), 2)
+
+            item = {
+                "symbol": sym,
+                "sleeve": "sleeve_b_tactical",
+                "tier": "TIER_1B_SLEEVE_B_TACTICAL",
+                "meta_prob": round(prob, 4),
+                "entry_price": close_p,
+                "opening_confirmation_floor": round(low_p, 2),
+                "shares": shares_b,
+                "invested_amount": round(shares_b * close_p, 2),
+                "atr14": round(atr14_val, 2),
+                "target_price": target_b,
+                "initial_stop_price": stop_b,
+                "risk_budget": round(risk_budget_b, 2),
+                "expected_holding_days": 3,
+                "gtt_guidance": f"Buy at Open if Open >= Low_T (Rs.{round(low_p, 2)}). Place GTT/SL order at Rs.{stop_b} immediately upon entry. Tactical exit horizon is 3 days.",
+            }
+            tier1b.append(item)
+            all_actionable.append(item)
+
+    tier1 = all_actionable
     tier2.sort(key=lambda x: x["meta_prob"], reverse=True)
 
     scan_result = {

@@ -1,18 +1,18 @@
 {
   "baseline": {
-    "calmar_ratio": 2.36,
-    "max_drawdown_pct": 5.35,
-    "max_drawdown_rupees": 43834.81,
-    "net_expectancy_atr": 0.4311,
-    "cagr_pct": 12.61,
-    "profit_factor": 3.22,
-    "historical_positive_frequency": 70.99,
-    "average_duration_days": 3.9,
+    "calmar_ratio": 2.39,
+    "max_drawdown_pct": 5.4,
+    "max_drawdown_rupees": 44958.25,
+    "net_expectancy_atr": 0.4567,
+    "cagr_pct": 12.92,
+    "profit_factor": 3.29,
+    "historical_positive_frequency": 72.44,
+    "average_duration_days": 4.0,
     "annualized_sharpe": 1.95,
     "deflated_sharpe_ratio": 1.0,
-    "sample_trade_count": 131,
+    "sample_trade_count": 127,
     "oos_profitable_years": 5
   },
   "timestamp": "now",
-  "architecture": "Baseline 6.3: Top 65 Liquid F&O Dual-Sleeve Multi-Horizon Ensemble with Adverse Selection Gate and Convex Conviction"
+  "architecture": "Baseline 6.4: Top 65 Liquid F&O Dual-Sleeve Multi-Horizon Ensemble with High-Conviction Sizing & Pure Overflow Architecture"
 }
