@@ -1,13 +1,19 @@
 window.__PAPERTRADE_STATUS__ = {
-  "timestamp": "2026-10-23T11:28:18.581232",
+  "timestamp": "2026-10-23T12:29:06.379170",
   "scan_date": "2026-10-22",
+  "market_realized_vol20": 15.0,
+  "vol_regime": "normal",
+  "vol_scaler": 1.0,
   "portfolio": {
     "initial_capital": 500000.0,
     "cash": 500000.0,
     "total_equity": 500000.0,
     "active_position_count": 0,
     "max_tranches": 3,
-    "unrealized_pnl_rupees": 0
+    "unrealized_pnl_rupees": 0,
+    "market_realized_vol20": 15.0,
+    "vol_regime": "normal",
+    "vol_scaler": 1.0
   },
   "open_positions": [],
   "today_actionable_buys": [

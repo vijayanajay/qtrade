@@ -126,17 +126,31 @@ def run_daily_conviction_scan(
 ) -> Dict[str, Any]:
     """Scores candidate setups on the latest session using the frozen LightGBM meta-model.
     
-    Categorizes the 29 universe stocks into 4 clean tiers:
-    - Tier 1: Actionable Buys (Baseline 3.5, prob >= 0.575)
-    - Tier 2: Conviction Radar (Baseline 3.4 Fallback, 0.55 <= prob < 0.575)
+    Applies Baseline 6.1 Volatility-Regime Position Scaling (Calm: 1.25x, Normal: 1.00x, Turbulent: 0.70x).
+    Categorizes the Top 65 liquid F&O universe into 4 clean tiers:
+    - Tier 1: Actionable Buys (Tier 1A Sleeve A Swing Core + Tier 1B Sleeve B Tactical Quick Exit)
+    - Tier 2: Conviction Radar (Near-miss 0.460 <= prob < 0.480)
     - Tier 3: Coiling Watchlist (pre-signal consolidation near 20 EMA)
     - Tier 4: Dormant (no setup)
     """
+    from src.engine.dual_sleeve_runner import compute_benchmark_realized_volatility
     df = update_daily_session_data(df)
     meta_model = get_or_train_pullback_meta_model(df)
 
     latest_date = df["date"].max()
     latest_df = df.filter(pl.col("date") == latest_date)
+
+    # Compute trailing realized volatility of benchmark proxy
+    vol_df = compute_benchmark_realized_volatility(df)
+    vol_row = vol_df.filter(pl.col("date") == latest_date)
+    if len(vol_row) > 0 and vol_row["nifty_vol20"][0] is not None:
+        latest_vol20 = float(vol_row["nifty_vol20"][0])
+        latest_regime = str(vol_row["vol_regime"][0])
+        latest_scaler = float(vol_row["vol_scaler"][0])
+    else:
+        latest_vol20 = 15.0
+        latest_regime = "normal"
+        latest_scaler = 1.00
 
     tier1: List[Dict[str, Any]] = []
     tier1a: List[Dict[str, Any]] = []
@@ -182,14 +196,14 @@ def run_daily_conviction_scan(
             prob = float(meta_model.predict_proba(f_vec)[0, 1])
 
             if prob >= 0.500:
-                # Tier 1A: Sleeve A Swing Pullback Core
+                # Tier 1A: Sleeve A Swing Pullback Core (Dynamic Volatility Scaling applied)
                 m = compute_afml_bet_size(prob)
-                base_risk = 0.016
+                base_risk = 0.016 * latest_scaler
                 risk_budget = portfolio_equity * base_risk * (1.0 + m)
                 shares = int(risk_budget // (1.00 * atr14_val)) if atr14_val > 0 else 1
 
-                # Cap single position at 32% equity (Sleeve A)
-                max_cost = portfolio_equity * 0.32
+                # Cap single position at 32% equity * vol_scaler (Sleeve A)
+                max_cost = portfolio_equity * 0.32 * latest_scaler
                 if shares * close_p > max_cost:
                     shares = int(max_cost // close_p)
 
@@ -225,13 +239,13 @@ def run_daily_conviction_scan(
                     })
                     continue
             elif 0.480 <= prob < 0.500:
-                # Tier 1B: Sleeve B Tactical Quick Exit
-                base_risk = 0.010
+                # Tier 1B: Sleeve B Tactical Quick Exit (Dynamic Volatility Scaling applied)
+                base_risk = 0.010 * latest_scaler
                 risk_budget = portfolio_equity * base_risk
                 shares = int(risk_budget // (0.80 * atr14_val)) if atr14_val > 0 else 1
 
-                # Cap single position at 18% equity (Sleeve B)
-                max_cost = portfolio_equity * 0.18
+                # Cap single position at 18% equity * vol_scaler (Sleeve B)
+                max_cost = portfolio_equity * 0.18 * latest_scaler
                 if shares * close_p > max_cost:
                     shares = int(max_cost // close_p)
 
@@ -305,6 +319,9 @@ def run_daily_conviction_scan(
     scan_result = {
         "scan_date": str(latest_date),
         "total_universe_scanned": len(latest_df),
+        "market_realized_vol20": round(float(latest_vol20), 2),
+        "vol_regime": latest_regime.lower(),
+        "vol_scaler": latest_scaler,
         "tier1_actionable_buys": tier1,
         "tier1a_sleeve_a_swing": tier1a,
         "tier1b_sleeve_b_tactical": tier1b,
@@ -329,6 +346,9 @@ def export_papertrade_dashboard(
     contract = {
         "timestamp": datetime.now().isoformat(),
         "scan_date": scan_result.get("scan_date", str(date.today())),
+        "market_realized_vol20": scan_result.get("market_realized_vol20", 15.0),
+        "vol_regime": scan_result.get("vol_regime", "normal"),
+        "vol_scaler": scan_result.get("vol_scaler", 1.00),
         "portfolio": {
             "initial_capital": ledger.initial_capital,
             "cash": round(ledger.cash, 2),
@@ -338,6 +358,9 @@ def export_papertrade_dashboard(
             "unrealized_pnl_rupees": round(
                 sum(pos.get("unrealized_pnl", 0.0) for pos in ledger.open_positions.values()), 2
             ),
+            "market_realized_vol20": scan_result.get("market_realized_vol20", 15.0),
+            "vol_regime": scan_result.get("vol_regime", "normal"),
+            "vol_scaler": scan_result.get("vol_scaler", 1.00),
         },
         "open_positions": list(ledger.open_positions.values()),
         "today_actionable_buys": scan_result.get("tier1_actionable_buys", []),
@@ -368,7 +391,7 @@ def export_papertrade_dashboard(
 
 def main():
     import argparse
-    parser = argparse.ArgumentParser(description="Qtrade Baseline 3.5 Daily Paper-Trading Scanner & Cockpit")
+    parser = argparse.ArgumentParser(description="Qtrade Baseline 6.1 Volatility-Regime Position Scaling Daily Scanner & Cockpit")
     parser.add_argument("--buy", type=str, help="1-Line Buy: open position for SYMBOL using today's scan")
     parser.add_argument("--close", type=str, help="1-Line Close: close open position for SYMBOL")
     parser.add_argument("--watch", action="store_true", help="Keep running sentinel daemon in 15m loop during market hours")
@@ -392,7 +415,7 @@ def main():
         return
 
     print("=" * 70)
-    print("  QTRADE BASELINE 6.0 DUAL-SLEEVE MULTI-HORIZON SCANNER & COCKPIT")
+    print("  QTRADE BASELINE 6.1 VOLATILITY-REGIME MULTI-HORIZON SCANNER & COCKPIT")
     print("  Top 65 Liquid F&O Universe | Sleeve A (6d Swing) + Sleeve B (3d Quick)")
     print("=" * 70)
 
@@ -406,8 +429,9 @@ def main():
     print(f"[2/4] Paper Portfolio Loaded: Equity = Rs.{ledger.total_equity:,.2f} | Cash = Rs.{ledger.cash:,.2f} | Open Positions = {len(ledger.open_positions)}/7")
 
     # 4. Run Conviction Scan
-    print(f"[3/4] Evaluating Top 65 Liquid F&O Stocks against Baseline 6.0 Dual-Sleeve Multi-Horizon Engine...")
+    print(f"[3/4] Evaluating Top 65 Liquid F&O Stocks against Baseline 6.1 Volatility-Regime Scaling Engine...")
     scan_result = run_daily_conviction_scan(df, portfolio_equity=ledger.total_equity)
+    print(f"      Active Volatility Regime: {scan_result['vol_regime'].upper()} (Realized Vol: {scan_result['market_realized_vol20']}%, Position Scaler: {scan_result['vol_scaler']}x)")
 
     # 5. Export Dashboard Contracts (JSON + Preloaded JS)
     export_path = export_papertrade_dashboard(ledger, scan_result)

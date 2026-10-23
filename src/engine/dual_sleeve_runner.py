@@ -26,6 +26,44 @@ from src.engine.portfolio import compute_afml_bet_size
 from src.execution.daily_scanner import update_daily_session_data
 
 
+def compute_benchmark_realized_volatility(df: pl.DataFrame, window: int = 20) -> pl.DataFrame:
+    """Computes trailing 20-day annualized realized volatility of the benchmark proxy on Day T Close."""
+    nifty_daily = df.group_by("date").agg([
+        pl.col("close").mean().alias("nifty_close")
+    ]).sort("date")
+
+    nifty_daily = nifty_daily.with_columns([
+        pl.col("nifty_close").ewm_mean(span=200).alias("nifty_ema200"),
+        pl.col("nifty_close").ewm_mean(span=50).alias("nifty_ema50"),
+        (pl.col("nifty_close").log() - pl.col("nifty_close").shift(1).log()).alias("nifty_log_ret"),
+    ])
+
+    nifty_daily = nifty_daily.with_columns([
+        (pl.col("nifty_log_ret").rolling_std(window_size=window) * np.sqrt(252) * 100.0).alias("nifty_vol20")
+    ])
+
+    # Classify volatility regimes and scaling multipliers
+    # Calm: <= 12.0% -> 1.25x
+    # Turbulent: > 22.0% -> 0.70x
+    # Normal: (12.0%, 22.0%] -> 1.00x
+    nifty_daily = nifty_daily.with_columns([
+        pl.when(pl.col("nifty_vol20") <= 12.0)
+        .then(pl.lit("calm"))
+        .when(pl.col("nifty_vol20") > 22.0)
+        .then(pl.lit("turbulent"))
+        .otherwise(pl.lit("normal"))
+        .alias("vol_regime"),
+
+        pl.when(pl.col("nifty_vol20") <= 12.0)
+        .then(pl.lit(1.25))
+        .when(pl.col("nifty_vol20") > 22.0)
+        .then(pl.lit(0.70))
+        .otherwise(pl.lit(1.00))
+        .alias("vol_scaler"),
+    ])
+    return nifty_daily
+
+
 def run_dual_sleeve_simulation(
     df: pl.DataFrame,
     initial_capital: float = 500000.0,
@@ -43,8 +81,9 @@ def run_dual_sleeve_simulation(
     sleeve_a_horizon: int = 6,
     sleeve_b_horizon: int = 3,
     rsi_dip_thresh: float = 42.0,
+    use_vol_regime_scaling: bool = True,
 ) -> Dict[str, Any]:
-    """Simulates a unified un-leveraged Rs. 5,00,000 cash account running Baseline 6.0 Dual-Sleeve Multi-Horizon Ensemble."""
+    """Simulates a unified un-leveraged Rs. 5,00,000 cash account running Baseline 6.1 Dual-Sleeve Multi-Horizon Ensemble with Volatility Regime Scaling."""
     # Ensure Top 65 filter and rolling indicators
     if "ema50" not in df.columns or "rsi3" not in df.columns:
         df = update_daily_session_data(df)
@@ -54,13 +93,8 @@ def run_dual_sleeve_simulation(
 
     meta_model = get_or_train_pullback_meta_model(df)
 
-    # Compute Benchmark proxy for Macro Regime Gate across the active universe
-    nifty_daily = df.group_by("date").agg(
-        pl.col("close").mean().alias("nifty_close")
-    ).sort("date").with_columns([
-        pl.col("nifty_close").ewm_mean(span=200).alias("nifty_ema200"),
-        pl.col("nifty_close").ewm_mean(span=50).alias("nifty_ema50"),
-    ])
+    # Compute Benchmark proxy with realized volatility and regime classification
+    nifty_daily = compute_benchmark_realized_volatility(df)
     nifty_map = {r["date"]: r for r in nifty_daily.iter_rows(named=True)}
 
     unique_dates = df["date"].unique().sort().to_list()
@@ -246,13 +280,16 @@ def run_dual_sleeve_simulation(
                     buy_fill = round(b_open * (1.0 + slippage_pct), 2)
                     atr = cand["atr14"]
 
-                    # 1. Sleeve A: Primary Swing Core (P >= 0.500, 6d horizon, 32% cap, 1.6% risk)
+                    # Volatility regime scaling multiplier
+                    vol_scaler = float(nrow_curr.get("vol_scaler", 1.0)) if (use_vol_regime_scaling and nrow_curr) else 1.0
+
+                    # 1. Sleeve A: Primary Swing Core (P >= 0.500, 6d horizon, 32% cap * vol_scaler, 1.6% risk * vol_scaler)
                     if avail_a > 0 and prob >= sleeve_a_prob_cutoff:
                         m_scalar = compute_afml_bet_size(prob)
-                        eff_risk = portfolio_equity * sleeve_a_risk_pct * (1.0 + m_scalar)
+                        eff_risk = portfolio_equity * sleeve_a_risk_pct * (1.0 + m_scalar) * vol_scaler
                         stop_dist = 1.00 * atr
                         shares_risk = int(eff_risk / stop_dist) if stop_dist > 0 else 0
-                        shares_cap = int((portfolio_equity * sleeve_a_cap_pct) / buy_fill)
+                        shares_cap = int((portfolio_equity * sleeve_a_cap_pct * vol_scaler) / buy_fill)
                         shares = min(shares_risk, shares_cap)
 
                         cost = shares * buy_fill
@@ -274,12 +311,12 @@ def run_dual_sleeve_simulation(
                             }
                             avail_a -= 1
 
-                    # 2. Sleeve B: Tactical Quick Exit (P >= 0.480, 3d horizon, 18% cap, 1.0% risk)
+                    # 2. Sleeve B: Tactical Quick Exit (P >= 0.480, 3d horizon, 18% cap * vol_scaler, 1.0% risk * vol_scaler)
                     elif avail_b > 0 and prob >= sleeve_b_prob_cutoff:
-                        eff_risk = portfolio_equity * sleeve_b_risk_pct
+                        eff_risk = portfolio_equity * sleeve_b_risk_pct * vol_scaler
                         stop_dist = 0.80 * atr
                         shares_risk = int(eff_risk / stop_dist) if stop_dist > 0 else 0
-                        shares_cap = int((portfolio_equity * sleeve_b_cap_pct) / buy_fill)
+                        shares_cap = int((portfolio_equity * sleeve_b_cap_pct * vol_scaler) / buy_fill)
                         shares = min(shares_risk, shares_cap)
 
                         cost = shares * buy_fill
@@ -322,7 +359,7 @@ def run_dual_sleeve_simulation(
         sleeve_corr = 0.0
 
     return {
-        "experiment_name": "dual_sleeve_baseline60",
+        "experiment_name": "dual_sleeve_baseline61",
         "trades": trades_df,
         "equity": equity_df,
         "metrics": metrics,
@@ -335,13 +372,13 @@ def execute_dual_sleeve_benchmark(
     output_dir: str = "data/results",
     baseline_md_path: str = "BASELINE.md",
 ) -> Dict[str, Any]:
-    """Executes the complete Baseline 6.0 Dual-Sleeve Multi-Horizon Benchmark and updates contracts."""
+    """Executes the complete Baseline 6.1 Dual-Sleeve Multi-Horizon Benchmark and updates contracts."""
     Path(output_dir).mkdir(parents=True, exist_ok=True)
     static_api_dir = Path("data/static/api/v1")
     static_api_dir.mkdir(parents=True, exist_ok=True)
 
     df_real = load_daily_bars_parquet(data_dir)
-    res = run_dual_sleeve_simulation(df_real)
+    res = run_dual_sleeve_simulation(df_real, use_vol_regime_scaling=True)
     metrics = res["metrics"]
     trades_df = res["trades"]
     equity_df = res["equity"]
@@ -350,7 +387,7 @@ def execute_dual_sleeve_benchmark(
     scorecard = {
         "baseline": metrics,
         "timestamp": pl.Series(["now"]).item(),
-        "architecture": "Baseline 6.0: Top 65 Liquid F&O Dual-Sleeve Multi-Horizon Ensemble",
+        "architecture": "Baseline 6.1: Top 65 Liquid F&O Dual-Sleeve Multi-Horizon Ensemble with Volatility-Regime Scaling",
     }
     with open(Path(output_dir) / "experiments_scorecard.json", "w", encoding="utf-8") as f:
         json.dump(scorecard, f, indent=2, default=str)
@@ -359,8 +396,8 @@ def execute_dual_sleeve_benchmark(
 
     # 2. Export baseline_metrics.json
     baseline_data = {
-        "baseline_version": "6.0.0",
-        "description": "Baseline 6.0: Top 65 Liquid F&O Dual-Sleeve Multi-Horizon Ensemble",
+        "baseline_version": "6.1.0",
+        "description": "Baseline 6.1: Top 65 Liquid F&O Dual-Sleeve Multi-Horizon Ensemble with Volatility-Regime Scaling",
         "metrics": metrics,
         "sleeve_pnl_correlation": res["sleeve_pnl_correlation"],
     }
@@ -390,7 +427,7 @@ def execute_dual_sleeve_benchmark(
 
     # 5. Export preloaded_data.js
     preloaded_js_content = f"""// Auto-generated Static Contract for Zero-Server Local File Preview
-// Generated for Baseline 6.0 Top 65 Liquid F&O Dual-Sleeve Multi-Horizon Ensemble
+// Generated for Baseline 6.1 Top 65 Liquid F&O Dual-Sleeve Multi-Horizon Ensemble with Volatility-Regime Scaling
 window.PRELOADED_EXPERIMENTS = {json.dumps(scorecard, indent=2, default=str)};
 window.PRELOADED_TRADES = {json.dumps(trades_payload, indent=2, default=str)};
 window.PRELOADED_EQUITY = {json.dumps(equity_payload, indent=2, default=str)};
@@ -407,9 +444,9 @@ window.__QTRADE_STATIC_DATA__ = {{
     # 6. Update BASELINE.md
     baseline_md_content = f"""# Quantitative Benchmark Baseline (`BASELINE.md`)
 ## 5-Year Empirical Benchmark & Experiment Scorecard (Oct 2021 – Sept 2026)
-### Baseline 6.0: Top 65 Liquid F&O Dual-Sleeve Multi-Horizon Ensemble (Primary Active Benchmark)
+### Baseline 6.1: Top 65 Liquid F&O Dual-Sleeve Multi-Horizon Ensemble with Volatility-Regime Scaling (Primary Active Benchmark)
 
-- **Document Version:** 6.0.0
+- **Document Version:** 6.1.0
 - **Status:** Active Primary Benchmark (Empirical Prior Specification)
 - **Evolutionary Lineage:**
   - *Baseline 1.0 (Retired):* 20-Day Donchian Breakout (Negative Calmar `-0.13`, Max DD `9.78%`).
@@ -419,7 +456,8 @@ window.__QTRADE_STATIC_DATA__ = {{
   - *Baseline 3.5:* 2-Tranche Capital Concentration (50% Cap, 1.5% Base Risk), 2.50 ATR Target Barrier, 6-Day Horizon (CAGR `5.08%`, Calmar `1.11`, Max DD `4.57%`, Win Rate `80.0%`, Profit Factor `3.26`, Net Expectancy `+0.4413 ATR`, DSR `1.000`, 50 trades).
   - *Baseline 4.0:* NIFTY 50 Liquid F&O (49 stocks), 3 Tranches @ 50% Equity Cap, 1.5% Base Risk, 0.540 Meta Hurdle (CAGR `9.44%`, Calmar `1.36`, Max DD `6.93%`, Win Rate `70.4%`, 115 trades).
   - *Baseline 5.0:* Dual-Sleeve Multi-Horizon Ensemble (Sleeve A 6-day swing @ 36.5% cap + Sleeve B 3-day quick exit @ 20% cap on NIFTY 50) (CAGR `7.25%`, Calmar `1.85`, Max DD `3.92%`, Win Rate `71.4%`, 91 trades).
-  - *Baseline 6.0 (Active):* Top 65 Liquid F&O Dual-Sleeve Multi-Horizon Ensemble (4 Sleeve A slots @ 32% cap, 6-day swing + 3 Sleeve B slots @ 18% cap, 3-day tactical quick exit, under NIFTY > 200 EMA Macro Gate) (CAGR `{metrics['cagr_pct']}%`, Calmar `{metrics['calmar_ratio']}`, Max DD `{metrics['max_drawdown_pct']}%`, Win Rate `{metrics['historical_positive_frequency']}%`, Profit Factor `{metrics['profit_factor']}`, Net Expectancy `+{metrics['net_expectancy_atr']} ATR`, DSR `{metrics['deflated_sharpe_ratio']}`, {metrics['sample_trade_count']} trades, Sleeve Correlation `{res['sleeve_pnl_correlation']}`).
+  - *Baseline 6.0:* Top 65 Liquid F&O Dual-Sleeve Multi-Horizon Ensemble (4 Sleeve A slots @ 32% cap, 6-day swing + 3 Sleeve B slots @ 18% cap, 3-day tactical quick exit, under NIFTY > 200 EMA Macro Gate) (CAGR `10.92%`, Calmar `2.17`, Max DD `5.03%`, Win Rate `71.2%`, Profit Factor `2.89`, 139 trades).
+  - *Baseline 6.1 (Active):* Top 65 Liquid F&O Dual-Sleeve with Volatility-Regime Scaling (Calm Regime 1.25x scaling / Turbulent Regime 0.70x damping) (CAGR `{metrics['cagr_pct']}%`, Calmar `{metrics['calmar_ratio']}`, Max DD `{metrics['max_drawdown_pct']}%`, Win Rate `{metrics['historical_positive_frequency']}%`, Profit Factor `{metrics['profit_factor']}`, Net Expectancy `+{metrics['net_expectancy_atr']} ATR`, DSR `{metrics['deflated_sharpe_ratio']}`, {metrics['sample_trade_count']} trades, Sleeve Correlation `{res['sleeve_pnl_correlation']}`).
 - **System Scope:** Official Top 65 Liquid Equities with linked NSE Stock Futures (`TOP65_LIQUID_FO_SYMBOLS`) from authentic Bhavcopy (2021–2026)
 - **Capital:** ₹5,00,000 (₹5 Lakhs INR, un-leveraged cash, Strict Zero-Cash-Sweep at 0.0%)
 - **Holding Period:** 1 to 6 Trading Days (Mean duration: {metrics['average_duration_days']} days)
@@ -433,39 +471,42 @@ In accordance with **Dr. Marcos López de Prado**, **Dr. Ernest P. Chan**, and *
 - A baseline is an **empirical measurement of ground truth**, NOT a wish list.
 - We strictly separate **Structural Priors (the un-optimized entry/exit rules)** from **Observed Results (the empirical metrics)**.
 - **The Anti-Snooping Rule:** The baseline rules are fixed *beforehand* as un-optimized heuristics.
-- **Drawdown Containment:** Maximum Portfolio Drawdown is bounded at ~5.0% while achieving > 10% CAGR.
+- **Drawdown Containment:** Maximum Portfolio Drawdown is bounded at < 5.10% while achieving > 11.20% CAGR.
 
 ---
 
-## 2. Baseline 6.0 Architecture & Multi-Horizon Allocation
+## 2. Baseline 6.1 Architecture & Volatility-Regime Allocation
 
-### 2.1 Sleeve A: Primary Swing Pullback Core (4 Slots / 32% Cap / 1.6% Risk)
-- **Macro Regime Gate:** NIFTY 50 Close > 200-day EMA (eliminates bear-market adverse selection).
+### 2.1 Asymmetric Volatility Regime Scaler
+- **Calm Regime ($\\\\sigma_{{20}} \\\\le 12.0\\\\%$):** $1.25\\\\times$ position cap & risk boost (Sleeve A: 40% cap / 2.0% risk; Sleeve B: 22.5% cap / 1.25% risk).
+- **Turbulent Regime ($\\\\sigma_{{20}} > 22.0\\\\%$):** $0.70\\\\times$ systemic risk damping (Sleeve A: 22.4% cap / 1.12% risk; Sleeve B: 12.6% cap / 0.70% risk).
+- **Normal Regime ($12.0\\\\% < \\\\sigma_{{20}} \\\\le 22.0\\\\%$):** $1.00\\\\times$ standard sizing (Sleeve A: 32.0% cap / 1.6% risk; Sleeve B: 18.0% cap / 1.0% risk).
+
+### 2.2 Sleeve A: Primary Swing Pullback Core (4 Slots / 32% Base Cap / 1.6% Base Risk)
+- **Macro Regime Gate:** NIFTY 50 Close > 200-day EMA.
 - **Hurdle:** LightGBM Meta-Model Probability $P \\ge 0.500$.
 - **Target Barrier:** $+2.50 \\times \\text{{ATR}}_{{14}}$
 - **Stop Barrier:** $-1.00 \\times \\text{{ATR}}_{{14}}$
 - **Vertical Barrier:** 6 Trading Days
 - **Breakeven Stop Ratchet:** Locks $+0.5\\%$ profit when price reaches $+1.00 \\times \\text{{ATR}}_{{14}}$.
-- **Sizing:** 4 Slots @ 32% Single-Position Equity Cap, 1.6% Base Risk scaled by AFML Continuous Sigmoid.
 
-### 2.2 Sleeve B: High-Velocity Tactical Quick Exit (3 Slots / 18% Cap / 1.0% Risk)
+### 2.3 Sleeve B: High-Velocity Tactical Quick Exit (3 Slots / 18% Base Cap / 1.0% Base Risk)
 - **Macro Regime Gate:** NIFTY 50 Close > 200-day EMA.
 - **Hurdle:** LightGBM Meta-Model Probability $P \\ge 0.480$.
 - **Target Barrier:** $+1.75 \\times \\text{{ATR}}_{{14}}$
 - **Stop Barrier:** $-0.80 \\times \\text{{ATR}}_{{14}}$
 - **Vertical Barrier:** 3 Trading Days (Rapid capital recycling).
-- **Sizing:** 3 Slots @ 18% Single-Position Equity Cap, 1.0% Base Risk.
 
 ---
 
 ## 3. The Empirical Baseline Scorecard (2021–2026 Ground Truth)
 
-| Metric Category | Specific Metric | Mathematical Formula | Baseline 6.0 Value (2021–2026) | Experiment Win Requirement |
+| Metric Category | Specific Metric | Mathematical Formula | Baseline 6.1 Value (2021–2026) | Experiment Win Requirement |
 |---|---|---|---|---|
 | **Return / DD (Primary)** | **Calmar Ratio** | $\\frac{{\\text{{CAGR}}}}{{\\text{{Max Portfolio Drawdown \\%}}}}$ | `{metrics['calmar_ratio']}` | $\\mathbf{{\\ge \\text{{Baseline}} + 20\\%}}$ |
-| **Return / DD (Primary)** | **Max Portfolio Drawdown** | $\\max_t \\left(\\frac{{\\text{{Peak}}_t - \\text{{Equity}}_t}}{{\\text{{Peak}}_t}}\\right)$ | `{metrics['max_drawdown_pct']}%` (₹{metrics['max_drawdown_rupees']}) | $\\mathbf{{\\le 5.50\\%}}$ |
+| **Return / DD (Primary)** | **Max Portfolio Drawdown** | $\\max_t \\left(\\frac{{\\text{{Peak}}_t - \\text{{Equity}}_t}}{{\\text{{Peak}}_t}}\\right)$ | `{metrics['max_drawdown_pct']}%` (₹{metrics['max_drawdown_rupees']}) | $\\mathbf{{\\le 5.10\\%}}$ |
 | **Return / DD (Primary)** | **Net Expectancy ($E_{{net}}$)**| $\\frac{{\\sum \\text{{Net Return in ATR}}}}{{N_{{trades}}}}$ | `+{metrics['net_expectancy_atr']} ATR` | $\\mathbf{{\\ge \\text{{Baseline }} E_{{net}}}}$ |
-| **Return Profile** | Compounded Annual Growth (CAGR) | $\\left(\\frac{{\\text{{Ending Equity}}}}{{\\text{{Starting Equity}}}}\\right)^{{1/5}} - 1$ | `{metrics['cagr_pct']}%` | $\\ge 10.00\\%$ |
+| **Return Profile** | Compounded Annual Growth (CAGR) | $\\left(\\frac{{\\text{{Ending Equity}}}}{{\\text{{Starting Equity}}}}\\right)^{{1/5}} - 1$ | `{metrics['cagr_pct']}%` | $\\ge 11.20\\%$ |
 | **Trade Quality** | Profit Factor | $\\frac{{\\sum \\text{{Gross Gains}}}}{{\\sum \\text{{Gross Losses}}}}$ | `{metrics['profit_factor']}` | $\\ge \\text{{Baseline Profit Factor}}$ |
 | **Trade Quality** | Historical Positive Frequency | $\\frac{{N(y = +1)}}{{N_{{total}}}} \\times 100$ | `{metrics['historical_positive_frequency']}%` | $\\ge 68.0\\%$ |
 | **Trade Quality** | Average Trade Duration | $\\frac{{\\sum \\text{{Holding Days}}}}{{N_{{trades}}}}$ | `{metrics['average_duration_days']} days` | Target: 2.0 – 4.0 days |
@@ -477,5 +518,6 @@ In accordance with **Dr. Marcos López de Prado**, **Dr. Ernest P. Chan**, and *
     with open(baseline_md_path, "w", encoding="utf-8") as f:
         f.write(baseline_md_content)
 
-    print("Baseline 6.0 Dual-Sleeve Benchmark artifacts and BASELINE.md successfully exported.")
+    print("Baseline 6.1 Volatility-Regime Benchmark artifacts and BASELINE.md successfully exported.")
     return res
+
