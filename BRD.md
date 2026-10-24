@@ -212,10 +212,27 @@ $$\text{WIN} \iff \Delta \text{Calmar Ratio} \ge +20\% \quad \text{AND} \quad \t
 3. **Experiment 3 (Market Regime Filter):**
    - Filter trades based on whether NIFTY 50 is above or below its 50-day EMA.
 
-### Phase 3: Validation Rigor & Anti-Overfitting
-- **Purged Walk-Forward Cross-Validation:** Rolling 3-year train, 1-year test splits. Overlapping forward trade horizons are purged at fold seams.
-- **Sample Uniqueness Weighting ($u_i$):** Training samples are weighted inversely to concurrent overlapping trades.
-- **Deflated Sharpe Ratio (DSR):** Backtests must compute DSR to penalize for the number of experimental variations tested. An experiment is declared a failure if its OOS performance does not statistically exceed the Phase 1 Baseline as defined in `BASELINE.md`.
+### Phase 3: Validation Rigor, Dual-Horizon Protocol & Alpha Decay Tracking
+In accordance with Dr. Marcos López de Prado, Dr. Ernest P. Chan, and Euan Sinclair, every future baseline, strategy variant, and experiment MUST compute and report two synchronized validation horizons alongside an explicit model degradation metric:
+
+1. **5-Year Full Ground-Truth Backtest (Oct 2021 – Sep 2026):**
+   - Full-sample benchmark anchoring macro breadth across diverse market regimes (2022 rate hike consolidation, 2023–2024 bull run, 2025–2026 mature chop).
+   - Provides statistical sample volume ($N \ge 120$ trades) for tail-risk and drawdown boundary verification.
+
+2. **3-Year Purged & Embargoed Expanding-Window Walk-Forward (Oct 2023 – Sep 2026):**
+   - True Out-of-Sample (OOS) validation horizon.
+   - Any secondary meta-model (LightGBM, Random Forest, or scoring heuristic) MUST be trained strictly on historical bars prior to each testing fold with an embargo gap, preventing in-sample scoring illusions.
+   - Overlapping forward triple-barrier horizons are purged at all fold boundaries.
+
+3. **Mandatory Strategy Alpha Decay Parameter ($\Delta E_{OOS}$ / Decay Ratio):**
+   - Quantitative tracking of performance persistence over time:
+     $$\text{Decay Ratio} = \frac{E_{OOS, \text{Recent } 1.5Y}}{E_{OOS, \text{Early } 1.5Y}}$$
+     $$\Delta E_{OOS} = E_{OOS, \text{Recent}} - E_{OOS, \text{Early}}$$
+   - **Rejection Gatekeeper:** If an algorithm exhibits severe negative alpha decay ($\text{Decay Ratio} < 0.60$ or $\Delta E_{OOS} < -0.20\text{ ATR}$ or late-period OOS $PF < 1.30$), it is flagged for structural edge exhaustion and cannot be adopted into production, regardless of full-sample backtest figures.
+   - **Trade Velocity Invariant:** Out-of-sample trade velocity must not fall below $2.0 - 2.5\text{ trades/month}$ on average.
+
+4. **Deflated Sharpe Ratio (DSR) Multi-Trial Check:**
+   - Backtests must compute Bailey & López de Prado (2014) DSR to penalize for the cumulative number of experimental trials tested across the project lifecycle.
 
 ---
 

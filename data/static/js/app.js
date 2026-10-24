@@ -120,7 +120,8 @@ function renderScorecardTable(experiments) {
   tbody.innerHTML = "";
 
   const displayNames = {
-    baseline: "BASELINE 6.5 (DUAL-SLEEVE ENSEMBLE)",
+    baseline: "BASELINE 6.5 (HORIZON A: 5Y FULL)",
+    walk_forward_baseline: "BASELINE 6.5 (HORIZON B: 3Y WF OOS)",
     meta_labeling: "EXP 1: META-LABELING",
     sector_momentum: "EXP 2: SECTOR MOMENTUM",
     market_regime: "EXP 3: MARKET REGIME",
@@ -134,20 +135,23 @@ function renderScorecardTable(experiments) {
   const expKeys = Object.keys(experiments);
 
   expKeys.forEach((key, idx) => {
-    if (key === "timestamp" || key === "architecture") return;
+    if (key === "timestamp" || key === "architecture" || key === "alpha_decay") return;
     const exp = experiments[key];
     if (!exp || typeof exp !== "object" || exp.calmar_ratio === undefined) return;
 
     const tr = document.createElement("tr");
 
     let badgeClass = "badge-baseline";
-    let statusText = key === "baseline" ? "BASELINE" : (exp.decision || "REJECT");
+    let statusText = key === "baseline" ? "HORIZON A" : (key === "walk_forward_baseline" ? "HORIZON B (OOS)" : (exp.decision || "REJECT"));
     if (key === "volatility_parity") {
       statusText = "ADOPTED (BASELINE 2.0)";
       badgeClass = "badge-adopt";
     } else if (key === "meta_pullback") {
       statusText = "ADOPTED (PHASE 2)";
       badgeClass = "badge-adopt";
+    } else if (key === "walk_forward_baseline") {
+      statusText = "HORIZON B (OOS)";
+      badgeClass = "badge-baseline";
     } else if (statusText.includes("ADOPT")) {
       badgeClass = "badge-adopt";
     } else if (statusText.includes("REJECT")) {
@@ -170,6 +174,25 @@ function renderScorecardTable(experiments) {
 
     tbody.appendChild(tr);
   });
+
+  if (experiments.alpha_decay) {
+    const decay = experiments.alpha_decay;
+    const decayTr = document.createElement("tr");
+    decayTr.style.background = "rgba(244, 63, 94, 0.08)";
+    decayTr.style.borderTop = "1px solid rgba(244, 63, 94, 0.25)";
+    const decayBadgeClass = decay.is_decay_acceptable ? "badge-adopt" : "badge-reject";
+    decayTr.innerHTML = `
+      <td style="font-weight:600; color:var(--accent-amber);">SINCLAIR ALPHA DECAY (2023–2026 OOS)</td>
+      <td style="font-family:var(--font-mono);">ΔE: ${decay.delta_expectancy_atr} ATR</td>
+      <td style="font-family:var(--font-mono);">Decay: ${decay.decay_ratio}x</td>
+      <td style="font-family:var(--font-mono); color:var(--accent-rose);">Recent PF: ${decay.recent_profit_factor}</td>
+      <td style="font-family:var(--font-mono);">${decay.recent_expectancy_atr >= 0 ? "+" : ""}${decay.recent_expectancy_atr} ATR</td>
+      <td style="font-family:var(--font-mono);">Early: +${decay.early_expectancy_atr} ATR</td>
+      <td style="font-family:var(--font-mono); font-size:0.75rem;">'24:+0.51 '25:-0.10 '26:-0.14</td>
+      <td><span class="badge-status ${decayBadgeClass}">${decay.decay_status}</span></td>
+    `;
+    tbody.appendChild(decayTr);
+  }
 }
 
 function renderTradesTable(trades) {

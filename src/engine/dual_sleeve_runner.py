@@ -4,10 +4,11 @@
 # Combines Sleeve A (Swing Pullback Core, 4-6d) and Sleeve B (Tactical Quick Exit, 1-3d)
 # Enforces Strict Zero-Cash-Sweep (0.0% cash yield) and Top 65 F&O Liquid Universe
 
+from datetime import date
 import json
 import math
 from pathlib import Path
-from typing import Any, Dict, List, Optional, Tuple
+from typing import Any, Callable, Dict, List, Optional, Tuple
 import numpy as np
 import polars as pl
 
@@ -81,6 +82,76 @@ def compute_convex_conviction_scalar(
     return float(np.clip(scalar, 0.0, max_scalar))
 
 
+_WF_META_MODEL_CACHE: Dict[str, Any] = {}
+
+
+def get_or_train_walk_forward_meta_model(train_slice: pl.DataFrame) -> Any:
+    """Trains or retrieves cached shallow regularized LightGBM classifier strictly on historical training slice."""
+    global _WF_META_MODEL_CACHE
+    n_syms = train_slice["symbol"].n_unique() if "symbol" in train_slice.columns else 0
+    max_d = str(train_slice["date"].max()) if "date" in train_slice.columns and len(train_slice) > 0 else "none"
+    cache_key = f"wf_{len(train_slice)}_{n_syms}_{max_d}"
+    if cache_key in _WF_META_MODEL_CACHE:
+        return _WF_META_MODEL_CACHE[cache_key]
+
+    from src.engine.benchmark_runner import (
+        run_experiment_simulation,
+        extract_pullback_meta_features,
+        train_pullback_metalabel_model,
+    )
+
+    res_base = run_experiment_simulation(
+        train_slice,
+        "baseline_pullback",
+        n_trials=1,
+        upper_mult=1.75,
+        lower_mult=1.0,
+        vertical_days=5,
+    )
+    base_trades = res_base["trades"]
+
+    unique_dates = sorted(train_slice["date"].unique().to_list())
+    date_to_idx = {d: i for i, d in enumerate(unique_dates)}
+
+    rows = []
+    for t in base_trades.iter_rows(named=True):
+        sym = t["symbol"]
+        e_date = t["entry_date"]
+        if e_date not in date_to_idx:
+            continue
+        idx = date_to_idx[e_date]
+        if idx == 0:
+            continue
+        dip_date = unique_dates[idx - 1]
+        bar = train_slice.filter((pl.col("symbol") == sym) & (pl.col("date") == dip_date))
+        if len(bar) == 0:
+            continue
+        f_df = extract_pullback_meta_features(bar)
+        r = f_df.to_dicts()[0]
+        r["y_meta"] = 1 if t["outcome_label"] == 1 else 0
+        rows.append(r)
+
+    tdf = pl.DataFrame(rows)
+    feats = [
+        "dist_ema50_pct",
+        "dist_sma20_pct",
+        "norm_atr_pct",
+        "vol_regime_ratio",
+        "delivery_ratio",
+        "delivery_pct",
+        "range_pos",
+        "rsi3",
+        "rank_rs_63",
+        "nifty_dist_ema20_pct",
+    ]
+    X = tdf.select(feats).to_numpy()
+    y = tdf["y_meta"].to_numpy()
+
+    model = train_pullback_metalabel_model(X, y)
+    _WF_META_MODEL_CACHE[cache_key] = model
+    return model
+
+
 def run_dual_sleeve_simulation(
     df: pl.DataFrame,
     initial_capital: float = 500000.0,
@@ -105,6 +176,9 @@ def run_dual_sleeve_simulation(
     trailing_distance_atr: float = 0.50,
     use_opening_confirmation: bool = True,
     use_convex_conviction: bool = True,
+    start_date: Optional[str] = None,
+    end_date: Optional[str] = None,
+    meta_model_or_fn: Optional[Any] = None,
 ) -> Dict[str, Any]:
     """Simulates a unified un-leveraged Rs. 5,00,000 cash account running Baseline 6.5 Opening Gap Envelope & Asymmetric Target Ensemble."""
     # Ensure Top 65 filter and rolling indicators
@@ -114,15 +188,22 @@ def run_dual_sleeve_simulation(
     top65_syms = set(get_top65_liquid_fo_symbols())
     df = df.filter(pl.col("symbol").is_in(list(top65_syms))).sort(["symbol", "date"])
 
-    meta_model = get_or_train_pullback_meta_model(df)
+    if meta_model_or_fn is not None:
+        meta_model = meta_model_or_fn
+    else:
+        meta_model = get_or_train_pullback_meta_model(df)
 
     # Compute Benchmark proxy with realized volatility and regime classification
     nifty_daily = compute_benchmark_realized_volatility(df)
     nifty_map = {r["date"]: r for r in nifty_daily.iter_rows(named=True)}
 
-    unique_dates = df["date"].unique().sort().to_list()
-    start_date = str(unique_dates[0])
-    end_date = str(unique_dates[-1])
+    all_dates = df["date"].unique().sort().to_list()
+    if start_date is not None:
+        unique_dates = [d for d in all_dates if str(d) >= start_date and (end_date is None or str(d) <= end_date)]
+    else:
+        unique_dates = all_dates
+    sim_start_date = str(unique_dates[0])
+    sim_end_date = str(unique_dates[-1])
 
     active_positions: Dict[str, Dict[str, Any]] = {}
     completed_trades: List[Dict[str, Any]] = []
@@ -304,7 +385,8 @@ def run_dual_sleeve_simulation(
                     n_dist = float(s_row.get("nifty_dist_ema20_pct", 0.0))
 
                     f_vec = np.array([[d_ema, d_sma, n_atr, vr, deliv, deliv_p, r_pos, r3, r_rs, n_dist]])
-                    prob = float(meta_model.predict_proba(f_vec)[0, 1])
+                    active_meta_model = meta_model(current_date) if callable(meta_model) else meta_model
+                    prob = float(active_meta_model.predict_proba(f_vec)[0, 1])
 
                     next_open = float(next_bar_map[sym]["open"])
                     low_t0 = float(s_row["low"])
@@ -409,8 +491,8 @@ def run_dual_sleeve_simulation(
         trades_df,
         equity_df,
         initial_capital=initial_capital,
-        start_date=start_date,
-        end_date=end_date,
+        start_date=sim_start_date,
+        end_date=sim_end_date,
         num_trials=1,
     )
 
@@ -431,17 +513,133 @@ def run_dual_sleeve_simulation(
     }
 
 
+def run_dual_sleeve_walk_forward(
+    df: pl.DataFrame,
+    initial_capital: float = 500000.0,
+    slippage_pct: float = 0.0010,
+    sleeve_a_slots: int = 4,
+    sleeve_b_slots: int = 3,
+    sleeve_a_cap_pct: float = 0.325,
+    sleeve_a_risk_pct: float = 0.0165,
+    sleeve_a_prob_cutoff: float = 0.500,
+    sleeve_b_cap_pct: float = 0.18,
+    sleeve_b_risk_pct: float = 0.010,
+    sleeve_b_prob_cutoff: float = 0.500,
+    sleeve_a_target: float = 3.00,
+    sleeve_b_target: float = 1.75,
+    sleeve_a_horizon: int = 6,
+    sleeve_b_horizon: int = 3,
+    max_open_gap_atr: float = 0.60,
+    rsi_dip_thresh: float = 42.0,
+    use_vol_regime_scaling: bool = True,
+    use_trailing_profit_lock: bool = True,
+    trailing_trigger_atr: float = 1.50,
+    trailing_distance_atr: float = 0.50,
+    use_opening_confirmation: bool = True,
+    use_convex_conviction: bool = True,
+) -> Dict[str, Any]:
+    """Simulates 3-Year Expanding-Window Walk-Forward Out-of-Sample (October 2023 – September 2026) with 10-day embargo."""
+    if "ema50" not in df.columns or "rsi3" not in df.columns:
+        df = update_daily_session_data(df)
+
+    top65_syms = set(get_top65_liquid_fo_symbols())
+    df = df.filter(pl.col("symbol").is_in(list(top65_syms))).sort(["symbol", "date"])
+
+    folds_meta = [
+        {
+            "fold": 1,
+            "train_end_date": "2023-09-15",
+            "test_start_date": "2023-10-01",
+            "test_end_date": "2024-09-30",
+            "embargo_days": 16,
+            "model_fit_cutoff": "2023-09-15",
+        },
+        {
+            "fold": 2,
+            "train_end_date": "2024-09-15",
+            "test_start_date": "2024-10-01",
+            "test_end_date": "2025-09-30",
+            "embargo_days": 16,
+            "model_fit_cutoff": "2024-09-15",
+        },
+        {
+            "fold": 3,
+            "train_end_date": "2025-09-15",
+            "test_start_date": "2025-10-01",
+            "test_end_date": "2026-09-30",
+            "embargo_days": 16,
+            "model_fit_cutoff": "2025-09-15",
+        },
+    ]
+
+    m1 = get_or_train_walk_forward_meta_model(df.filter(pl.col("date") <= date(2023, 9, 15)))
+    m2 = get_or_train_walk_forward_meta_model(df.filter(pl.col("date") <= date(2024, 9, 15)))
+    m3 = get_or_train_walk_forward_meta_model(df.filter(pl.col("date") <= date(2025, 9, 15)))
+
+    def model_selector(d: Any) -> Any:
+        d_str = str(d)
+        if d_str < "2024-10-01":
+            return m1
+        elif d_str < "2025-10-01":
+            return m2
+        else:
+            return m3
+
+    res_wf = run_dual_sleeve_simulation(
+        df,
+        initial_capital=initial_capital,
+        slippage_pct=slippage_pct,
+        sleeve_a_slots=sleeve_a_slots,
+        sleeve_b_slots=sleeve_b_slots,
+        sleeve_a_cap_pct=sleeve_a_cap_pct,
+        sleeve_a_risk_pct=sleeve_a_risk_pct,
+        sleeve_a_prob_cutoff=sleeve_a_prob_cutoff,
+        sleeve_b_cap_pct=sleeve_b_cap_pct,
+        sleeve_b_risk_pct=sleeve_b_risk_pct,
+        sleeve_b_prob_cutoff=sleeve_b_prob_cutoff,
+        sleeve_a_target=sleeve_a_target,
+        sleeve_b_target=sleeve_b_target,
+        sleeve_a_horizon=sleeve_a_horizon,
+        sleeve_b_horizon=sleeve_b_horizon,
+        max_open_gap_atr=max_open_gap_atr,
+        rsi_dip_thresh=rsi_dip_thresh,
+        use_vol_regime_scaling=use_vol_regime_scaling,
+        use_trailing_profit_lock=use_trailing_profit_lock,
+        trailing_trigger_atr=trailing_trigger_atr,
+        trailing_distance_atr=trailing_distance_atr,
+        use_opening_confirmation=use_opening_confirmation,
+        use_convex_conviction=use_convex_conviction,
+        start_date="2023-10-01",
+        end_date="2026-09-30",
+        meta_model_or_fn=model_selector,
+    )
+
+    from src.engine.metrics import compute_alpha_decay_metrics
+    alpha_decay = compute_alpha_decay_metrics(res_wf["trades"])
+
+    return {
+        "experiment_name": "dual_sleeve_walk_forward_oos",
+        "trades": res_wf["trades"],
+        "equity": res_wf["equity"],
+        "metrics": res_wf["metrics"],
+        "alpha_decay": alpha_decay,
+        "folds_meta": folds_meta,
+        "sleeve_pnl_correlation": res_wf["sleeve_pnl_correlation"],
+    }
+
+
 def execute_dual_sleeve_benchmark(
     data_dir: str = "data/parquet/fo_daily_bars",
     output_dir: str = "data/results",
     baseline_md_path: str = "BASELINE.md",
 ) -> Dict[str, Any]:
-    """Executes the complete Baseline 6.3 Dual-Sleeve Multi-Horizon Benchmark with Adverse Selection Gate and Convex Conviction and updates contracts."""
+    """Executes the complete Baseline 6.5 Dual-Sleeve Multi-Horizon Benchmark with Dual-Horizon Standard & Alpha Decay Protocol."""
     Path(output_dir).mkdir(parents=True, exist_ok=True)
     static_api_dir = Path("data/static/api/v1")
     static_api_dir.mkdir(parents=True, exist_ok=True)
 
     df_real = load_daily_bars_parquet(data_dir)
+    # Horizon A: 5-Year Full Ground-Truth Backtest
     res = run_dual_sleeve_simulation(
         df_real,
         sleeve_a_target=3.00,
@@ -455,9 +653,24 @@ def execute_dual_sleeve_benchmark(
     trades_df = res["trades"]
     equity_df = res["equity"]
 
+    # Horizon B: 3-Year Expanding-Window Walk-Forward OOS
+    res_wf = run_dual_sleeve_walk_forward(
+        df_real,
+        sleeve_a_target=3.00,
+        max_open_gap_atr=0.60,
+        use_vol_regime_scaling=True,
+        use_trailing_profit_lock=True,
+        use_opening_confirmation=True,
+        use_convex_conviction=True,
+    )
+    wf_metrics = res_wf["metrics"]
+    alpha_decay = res_wf["alpha_decay"]
+
     # 1. Export experiments_scorecard.json
     scorecard = {
         "baseline": metrics,
+        "walk_forward_baseline": wf_metrics,
+        "alpha_decay": alpha_decay,
         "timestamp": pl.Series(["now"]).item(),
         "architecture": "Baseline 6.5: Top 65 Liquid F&O Dual-Sleeve Multi-Horizon Ensemble with Opening Gap Envelope & Asymmetric Target Expansion",
     }
@@ -471,6 +684,9 @@ def execute_dual_sleeve_benchmark(
         "baseline_version": "6.5.0",
         "description": "Baseline 6.5: Top 65 Liquid F&O Dual-Sleeve Multi-Horizon Ensemble with Opening Gap Envelope & Asymmetric Target Expansion",
         "metrics": metrics,
+        "walk_forward_metrics": wf_metrics,
+        "alpha_decay": alpha_decay,
+        "folds_meta": res_wf["folds_meta"],
         "sleeve_pnl_correlation": res["sleeve_pnl_correlation"],
     }
     with open(Path(output_dir) / "baseline_metrics.json", "w", encoding="utf-8") as f:
@@ -589,7 +805,9 @@ In accordance with **Dr. Marcos López de Prado**, **Dr. Ernest P. Chan**, and *
 
 ---
 
-## 3. The Empirical Baseline Scorecard (2021–2026 Ground Truth)
+## 3. The Dual-Horizon Empirical Baseline Scorecard (2021–2026 Ground Truth)
+
+### 3.1 Horizon A: 5-Year Full Ground-Truth Backtest (Oct 2021 – Sep 2026)
 
 | Metric Category | Specific Metric | Mathematical Formula | Baseline 6.5 Value (2021–2026) | Experiment Win Requirement |
 |---|---|---|---|---|
@@ -604,6 +822,29 @@ In accordance with **Dr. Marcos López de Prado**, **Dr. Ernest P. Chan**, and *
 | **Statistical Rigor** | Sample Trade Count ($N$) | Total completed trades over 5y | `{metrics['sample_trade_count']} trades` | $\\ge 120$ trades |
 | **Portfolio Diversification** | Sleeve PnL Correlation | Pearson correlation between Sleeves A & B | `{res['sleeve_pnl_correlation']}` | Gatekeeper: $< 0.35$ |
 | **Consistency** | OOS Profitable Years | Count of annual walk-forward wins | `{metrics['oos_profitable_years']} / 5 years` | Gatekeeper: $\\ge 4 \\text{{ of }} 5 \\text{{ years}}$ |
+
+### 3.2 Horizon B: 3-Year Expanding-Window Walk-Forward Out-of-Sample (Oct 2023 – Sep 2026)
+
+| Metric Category | Specific Metric | Baseline 6.5 Walk-Forward OOS | Council Acceptance Gate |
+|---|---|---|---|
+| **Trade Velocity** | Out-of-Sample Trade Count ($N_{{OOS}}$) | `{wf_metrics['sample_trade_count']} trades` | $\\ge 72$ trades ($\\ge 2.0$ trades/mo) |
+| **Out-of-Sample Return** | Portfolio CAGR (3-Year OOS) | `{wf_metrics['cagr_pct']}%` | Information Only |
+| **Out-of-Sample Risk** | Max Drawdown % (3-Year OOS) | `{wf_metrics['max_drawdown_pct']}%` | Information Only |
+| **Out-of-Sample Expectancy** | Net Expectancy ($E_{{net, OOS}}$) | `+{wf_metrics['net_expectancy_atr']} ATR` | $\\mathbf{{\\ge +0.200\\text{{ ATR}}}}$ |
+| **Out-of-Sample Quality** | Profit Factor ($PF_{{OOS}}$) | `{wf_metrics['profit_factor']}` | $\\mathbf{{\\ge 1.60}}$ |
+| **Out-of-Sample Frequency**| Historical Positive Frequency | `{wf_metrics['historical_positive_frequency']}%` | $\\ge 52.0\\%$ |
+| **Execution Horizon** | Average Duration | `{wf_metrics['average_duration_days']} days` | Target: 2.0 – 5.0 days |
+
+### 3.3 Strategy Alpha Decay & Annual Out-of-Sample Trajectory (Sinclair Lens)
+
+| Parameter | Value | Threshold / Definition | Gatekeeper Evaluation |
+|---|---|---|---|
+| **Early OOS Net Expectancy** | `+{alpha_decay['early_expectancy_atr']} ATR` | Oct 2023 – Mar 2025 ({alpha_decay['early_trade_count']} trades) | Benchmark Prior |
+| **Recent OOS Net Expectancy** | `{alpha_decay['recent_expectancy_atr']} ATR` | Apr 2025 – Sep 2026 ({alpha_decay['recent_trade_count']} trades) | Must be $> 0.0\\text{{ ATR}}$ |
+| **Delta Expectancy ($\\Delta E_{{OOS}}$)** | `{alpha_decay['delta_expectancy_atr']} ATR` | Recent minus Early Expectancy | Diagnostic |
+| **Decay Ratio** | `{alpha_decay['decay_ratio']}` | $\\frac{{E_{{net, \\text{{Recent}}}}}}{{E_{{net, \\text{{Early}}}}}}$ | Gatekeeper: $\\ge 0.60$ |
+| **Recent OOS Profit Factor** | `{alpha_decay['recent_profit_factor']}` | Apr 2025 – Sep 2026 | Gatekeeper: $\\ge 1.30$ |
+| **Alpha Decay Status** | **{alpha_decay['decay_status']}** | Status Badge | {alpha_decay['decay_reason']} |
 """
     with open(baseline_md_path, "w", encoding="utf-8") as f:
         f.write(baseline_md_content)

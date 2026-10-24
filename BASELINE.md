@@ -73,7 +73,9 @@ In accordance with **Dr. Marcos López de Prado**, **Dr. Ernest P. Chan**, and *
 
 ---
 
-## 3. The Empirical Baseline Scorecard (2021–2026 Ground Truth)
+## 3. The Dual-Horizon Empirical Baseline Scorecard (2021–2026 Ground Truth)
+
+### 3.1 Horizon A: 5-Year Full Ground-Truth Backtest (Oct 2021 – Sep 2026)
 
 | Metric Category | Specific Metric | Mathematical Formula | Baseline 6.5 Value (2021–2026) | Experiment Win Requirement |
 |---|---|---|---|---|
@@ -88,3 +90,26 @@ In accordance with **Dr. Marcos López de Prado**, **Dr. Ernest P. Chan**, and *
 | **Statistical Rigor** | Sample Trade Count ($N$) | Total completed trades over 5y | `123 trades` | $\ge 120$ trades |
 | **Portfolio Diversification** | Sleeve PnL Correlation | Pearson correlation between Sleeves A & B | `0.0` | Gatekeeper: $< 0.35$ |
 | **Consistency** | OOS Profitable Years | Count of annual walk-forward wins | `5 / 5 years` | Gatekeeper: $\ge 4 \text{ of } 5 \text{ years}$ |
+
+### 3.2 Horizon B: 3-Year Expanding-Window Walk-Forward Out-of-Sample (Oct 2023 – Sep 2026)
+
+| Metric Category | Specific Metric | Baseline 6.5 Walk-Forward OOS | Council Acceptance Gate |
+|---|---|---|---|
+| **Trade Velocity** | Out-of-Sample Trade Count ($N_{OOS}$) | `89 trades` | $\ge 72$ trades ($\ge 2.0$ trades/mo) |
+| **Out-of-Sample Return** | Portfolio CAGR (3-Year OOS) | `8.79%` | Information Only |
+| **Out-of-Sample Risk** | Max Drawdown % (3-Year OOS) | `8.89%` | Information Only |
+| **Out-of-Sample Expectancy** | Net Expectancy ($E_{net, OOS}$) | `+0.2149 ATR` | $\mathbf{\ge +0.200\text{ ATR}}$ |
+| **Out-of-Sample Quality** | Profit Factor ($PF_{OOS}$) | `1.95` | $\mathbf{\ge 1.60}$ |
+| **Out-of-Sample Frequency**| Historical Positive Frequency | `58.43%` | $\ge 52.0\%$ |
+| **Execution Horizon** | Average Duration | `3.7 days` | Target: 2.0 – 5.0 days |
+
+### 3.3 Strategy Alpha Decay & Annual Out-of-Sample Trajectory (Sinclair Lens)
+
+| Parameter | Value | Threshold / Definition | Gatekeeper Evaluation |
+|---|---|---|---|
+| **Early OOS Net Expectancy** | `+0.3846 ATR` | Oct 2023 – Mar 2025 (57 trades) | Benchmark Prior |
+| **Recent OOS Net Expectancy** | `-0.0874 ATR` | Apr 2025 – Sep 2026 (32 trades) | Must be $> 0.0\text{ ATR}$ |
+| **Delta Expectancy ($\Delta E_{OOS}$)** | `-0.472 ATR` | Recent minus Early Expectancy | Diagnostic |
+| **Decay Ratio** | `-0.23` | $\frac{E_{net, \text{Recent}}}{E_{net, \text{Early}}}$ | Gatekeeper: $\ge 0.60$ |
+| **Recent OOS Profit Factor** | `1.25` | Apr 2025 – Sep 2026 | Gatekeeper: $\ge 1.30$ |
+| **Alpha Decay Status** | **DECAY_DETECTED** | Status Badge | Decay Ratio -0.23 < 0.60 (Severe Alpha Decay) |

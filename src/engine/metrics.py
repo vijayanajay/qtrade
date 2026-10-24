@@ -4,7 +4,7 @@
 
 from datetime import date, datetime
 import math
-from typing import Any, Dict, Optional
+from typing import Any, Dict, Optional, Tuple
 import numpy as np
 import polars as pl
 
@@ -175,3 +175,126 @@ def compute_performance_metrics(
         "sample_trade_count": n_trades,
         "oos_profitable_years": profitable_years,
     }
+
+
+def verify_alpha_decay_gatekeeper(
+    decay_metrics: Dict[str, Any],
+    min_decay_ratio: float = 0.60,
+    min_recent_pf: float = 1.30,
+) -> Tuple[bool, str]:
+    """Evaluates whether an out-of-sample trading strategy survives the Sinclair Alpha Decay Gatekeeper."""
+    decay_ratio = float(decay_metrics.get("decay_ratio", 0.0))
+    recent_pf = float(decay_metrics.get("recent_profit_factor", 0.0))
+    recent_exp = float(decay_metrics.get("recent_expectancy_atr", 0.0))
+
+    if decay_ratio < min_decay_ratio:
+        return False, f"Decay Ratio {decay_ratio:.2f} < {min_decay_ratio:.2f} (Severe Alpha Decay)"
+    if recent_pf < min_recent_pf:
+        return False, f"Recent Profit Factor {recent_pf:.2f} < {min_recent_pf:.2f} (Unprofitable Recent Regime)"
+    if recent_exp <= 0.0:
+        return False, f"Recent Expectancy {recent_exp:.4f} <= 0.0 ATR (Exhausted Edge)"
+    return True, "Alpha decay within acceptable limits"
+
+
+def compute_alpha_decay_metrics(
+    trades_df: pl.DataFrame,
+    split_date: str = "2025-04-01",
+    min_decay_ratio: float = 0.60,
+    min_recent_pf: float = 1.30,
+) -> Dict[str, Any]:
+    """Computes strategy alpha decay metrics comparing early OOS vs recent OOS and annual slices.
+    
+    In accordance with Sinclair & Chan:
+    - Delta E_OOS = E_net,Recent - E_net,Early (ATR units)
+    - Decay Ratio = E_net,Recent / E_net,Early
+    - Annual breakdowns for years 2024, 2025, 2026
+    - Gatekeeper evaluation: flags whether strategy passes or fails decay thresholds
+    """
+    if len(trades_df) == 0:
+        return {
+            "early_expectancy_atr": 0.0,
+            "recent_expectancy_atr": 0.0,
+            "delta_expectancy_atr": 0.0,
+            "decay_ratio": 0.0,
+            "early_profit_factor": 0.0,
+            "recent_profit_factor": 0.0,
+            "early_trade_count": 0,
+            "recent_trade_count": 0,
+            "annual_breakdown": {},
+            "is_decay_acceptable": False,
+            "decay_status": "NO_TRADES",
+            "decay_reason": "No trades provided for evaluation",
+        }
+
+    df = trades_df.with_columns(pl.col("entry_date").cast(pl.Date))
+    split_dt = datetime.strptime(split_date, "%Y-%m-%d").date()
+
+    early = df.filter(pl.col("entry_date") < split_dt)
+    recent = df.filter(pl.col("entry_date") >= split_dt)
+
+    early_exp = float(early["net_pnl_in_atr"].mean()) if len(early) > 0 else 0.0
+    recent_exp = float(recent["net_pnl_in_atr"].mean()) if len(recent) > 0 else 0.0
+    delta_exp = recent_exp - early_exp
+
+    decay_ratio = (recent_exp / early_exp) if early_exp > 0 else (1.0 if recent_exp >= 0 else -1.0)
+
+    e_gains = float(early["gross_gain"].sum()) if len(early) > 0 and "gross_gain" in early.columns else 0.0
+    e_losses = float(early["gross_loss"].sum()) if len(early) > 0 and "gross_loss" in early.columns else 0.0
+    early_pf = (e_gains / e_losses) if e_losses > 0 else (e_gains if e_gains > 0 else 1.0)
+
+    r_gains = float(recent["gross_gain"].sum()) if len(recent) > 0 and "gross_gain" in recent.columns else 0.0
+    r_losses = float(recent["gross_loss"].sum()) if len(recent) > 0 and "gross_loss" in recent.columns else 0.0
+    recent_pf = (r_gains / r_losses) if r_losses > 0 else (r_gains if r_gains > 0 else 1.0)
+
+    annual_breakdown = {}
+    for y in [2024, 2025, 2026]:
+        y_slice = df.filter(
+            (pl.col("entry_date") >= date(y, 1, 1)) & (pl.col("entry_date") <= date(y, 12, 31))
+        )
+        y_count = len(y_slice)
+        if y_count > 0:
+            y_exp = float(y_slice["net_pnl_in_atr"].mean())
+            y_g = float(y_slice["gross_gain"].sum())
+            y_l = float(y_slice["gross_loss"].sum())
+            y_pf = (y_g / y_l) if y_l > 0 else (y_g if y_g > 0 else 1.0)
+            y_pos = (len(y_slice.filter(pl.col("outcome_label") == 1)) / y_count) * 100.0
+            y_net = float(y_slice["net_pnl"].sum())
+        else:
+            y_exp = 0.0
+            y_pf = 1.0
+            y_pos = 0.0
+            y_net = 0.0
+
+        annual_breakdown[str(y)] = {
+            "sample_trade_count": y_count,
+            "net_expectancy_atr": round(y_exp, 4),
+            "profit_factor": round(y_pf, 2),
+            "historical_positive_frequency": round(y_pos, 2),
+            "net_pnl_rupees": round(y_net, 2),
+        }
+
+    is_acceptable, reason = verify_alpha_decay_gatekeeper(
+        {
+            "decay_ratio": decay_ratio,
+            "recent_profit_factor": recent_pf,
+            "recent_expectancy_atr": recent_exp,
+        },
+        min_decay_ratio=min_decay_ratio,
+        min_recent_pf=min_recent_pf,
+    )
+
+    return {
+        "early_expectancy_atr": round(early_exp, 4),
+        "recent_expectancy_atr": round(recent_exp, 4),
+        "delta_expectancy_atr": round(delta_exp, 4),
+        "decay_ratio": round(decay_ratio, 2),
+        "early_profit_factor": round(early_pf, 2),
+        "recent_profit_factor": round(recent_pf, 2),
+        "early_trade_count": len(early),
+        "recent_trade_count": len(recent),
+        "annual_breakdown": annual_breakdown,
+        "is_decay_acceptable": is_acceptable,
+        "decay_status": "PASSED" if is_acceptable else "DECAY_DETECTED",
+        "decay_reason": reason,
+    }
+
