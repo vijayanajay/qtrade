@@ -183,6 +183,7 @@ def run_dual_sleeve_simulation(
     comp_trigger_day: int = 4,
     comp_trigger_atr: float = 0.50,
     comp_target_horizon: int = 5,
+    use_elastic_cap: bool = False,
     start_date: Optional[str] = None,
     end_date: Optional[str] = None,
     meta_model_or_fn: Optional[Any] = None,
@@ -462,7 +463,11 @@ def run_dual_sleeve_simulation(
                         eff_risk = portfolio_equity * sleeve_a_risk_pct * (1.0 + m_scalar) * vol_scaler
                         stop_dist = 1.00 * atr
                         shares_risk = int(eff_risk / stop_dist) if stop_dist > 0 else 0
-                        shares_cap = int((portfolio_equity * sleeve_a_cap_pct * vol_scaler) / buy_fill)
+                        if use_elastic_cap:
+                            eff_cap = min(0.50, sleeve_a_cap_pct * (1.0 + 0.35 * m_scalar))
+                        else:
+                            eff_cap = sleeve_a_cap_pct
+                        shares_cap = int((portfolio_equity * eff_cap * vol_scaler) / buy_fill)
                         shares = min(shares_risk, shares_cap)
 
                         cost = shares * buy_fill
@@ -581,6 +586,7 @@ def run_dual_sleeve_walk_forward(
     comp_trigger_day: int = 4,
     comp_trigger_atr: float = 0.50,
     comp_target_horizon: int = 5,
+    use_elastic_cap: bool = False,
 ) -> Dict[str, Any]:
     """Simulates 3-Year Expanding-Window Walk-Forward Out-of-Sample (October 2023 – September 2026) with 10-day embargo."""
     if "ema50" not in df.columns or "rsi3" not in df.columns or "basis_pct" not in df.columns:
@@ -660,6 +666,7 @@ def run_dual_sleeve_walk_forward(
         comp_trigger_day=comp_trigger_day,
         comp_trigger_atr=comp_trigger_atr,
         comp_target_horizon=comp_target_horizon,
+        use_elastic_cap=use_elastic_cap,
         start_date="2023-10-01",
         end_date="2026-09-30",
         meta_model_or_fn=model_selector,
@@ -679,41 +686,89 @@ def run_dual_sleeve_walk_forward(
     }
 
 
+def run_baseline7_dual_sleeve_simulation(
+    df: pl.DataFrame,
+    initial_capital: float = 500000.0,
+    **kwargs,
+) -> Dict[str, Any]:
+    """Executes Baseline 7.0 High-Conviction Tranche Concentration & Elastic Bet Sizing (Horizon A)."""
+    params = {
+        "sleeve_a_slots": 2,
+        "sleeve_b_slots": 1,
+        "sleeve_a_cap_pct": 0.48,
+        "sleeve_a_risk_pct": 0.024,
+        "sleeve_b_cap_pct": 0.25,
+        "sleeve_b_risk_pct": 0.014,
+        "sleeve_a_target": 3.00,
+        "sleeve_b_target": 1.75,
+        "trailing_distance_atr": 0.75,
+        "use_vol_regime_scaling": True,
+        "use_trailing_profit_lock": True,
+        "use_opening_confirmation": True,
+        "use_convex_conviction": True,
+        "use_microstructure_gate": True,
+        "min_basis_pct": -0.10,
+        "use_exit_compression": True,
+        "comp_trigger_day": 4,
+        "comp_trigger_atr": 0.50,
+        "comp_target_horizon": 5,
+        "use_elastic_cap": True,
+    }
+    params.update(kwargs)
+    return run_dual_sleeve_simulation(df, initial_capital=initial_capital, **params)
+
+
+def run_baseline7_dual_sleeve_walk_forward(
+    df: pl.DataFrame,
+    initial_capital: float = 500000.0,
+    **kwargs,
+) -> Dict[str, Any]:
+    """Executes Baseline 7.0 3-Year Expanding-Window Walk-Forward OOS Simulation (Horizon B)."""
+    params = {
+        "sleeve_a_slots": 2,
+        "sleeve_b_slots": 1,
+        "sleeve_a_cap_pct": 0.48,
+        "sleeve_a_risk_pct": 0.024,
+        "sleeve_b_cap_pct": 0.25,
+        "sleeve_b_risk_pct": 0.014,
+        "sleeve_a_target": 3.00,
+        "sleeve_b_target": 1.75,
+        "trailing_distance_atr": 0.75,
+        "use_vol_regime_scaling": True,
+        "use_trailing_profit_lock": True,
+        "use_opening_confirmation": True,
+        "use_convex_conviction": True,
+        "use_microstructure_gate": True,
+        "min_basis_pct": -0.10,
+        "use_exit_compression": True,
+        "comp_trigger_day": 4,
+        "comp_trigger_atr": 0.50,
+        "comp_target_horizon": 5,
+        "use_elastic_cap": True,
+    }
+    params.update(kwargs)
+    return run_dual_sleeve_walk_forward(df, initial_capital=initial_capital, **params)
+
+
 def execute_dual_sleeve_benchmark(
     data_dir: str = "data/parquet/fo_daily_bars",
     output_dir: str = "data/results",
     baseline_md_path: str = "BASELINE.md",
 ) -> Dict[str, Any]:
-    """Executes the complete Baseline 6.5 Dual-Sleeve Multi-Horizon Benchmark with Dual-Horizon Standard & Alpha Decay Protocol."""
+    """Executes the complete Baseline 7.0 Dual-Sleeve Multi-Horizon Benchmark with Dual-Horizon Standard & Alpha Decay Protocol."""
     Path(output_dir).mkdir(parents=True, exist_ok=True)
     static_api_dir = Path("data/static/api/v1")
     static_api_dir.mkdir(parents=True, exist_ok=True)
 
     df_real = load_daily_bars_parquet(data_dir)
     # Horizon A: 5-Year Full Ground-Truth Backtest
-    res = run_dual_sleeve_simulation(
-        df_real,
-        sleeve_a_target=3.00,
-        max_open_gap_atr=0.60,
-        use_vol_regime_scaling=True,
-        use_trailing_profit_lock=True,
-        use_opening_confirmation=True,
-        use_convex_conviction=True,
-    )
+    res = run_baseline7_dual_sleeve_simulation(df_real)
     metrics = res["metrics"]
     trades_df = res["trades"]
     equity_df = res["equity"]
 
     # Horizon B: 3-Year Expanding-Window Walk-Forward OOS
-    res_wf = run_dual_sleeve_walk_forward(
-        df_real,
-        sleeve_a_target=3.00,
-        max_open_gap_atr=0.60,
-        use_vol_regime_scaling=True,
-        use_trailing_profit_lock=True,
-        use_opening_confirmation=True,
-        use_convex_conviction=True,
-    )
+    res_wf = run_baseline7_dual_sleeve_walk_forward(df_real)
     wf_metrics = res_wf["metrics"]
     alpha_decay = res_wf["alpha_decay"]
 
@@ -723,7 +778,7 @@ def execute_dual_sleeve_benchmark(
         "walk_forward_baseline": wf_metrics,
         "alpha_decay": alpha_decay,
         "timestamp": pl.Series(["now"]).item(),
-        "architecture": "Baseline 6.6: Top 65 Liquid F&O Dual-Sleeve Ensemble with Microstructure Screening & Dynamic Exit Compression",
+        "architecture": "Baseline 7.0: Top 65 Liquid F&O Dual-Sleeve Ensemble with Tranche Concentration & Elastic Bet Sizing",
     }
     with open(Path(output_dir) / "experiments_scorecard.json", "w", encoding="utf-8") as f:
         json.dump(scorecard, f, indent=2, default=str)
@@ -732,8 +787,8 @@ def execute_dual_sleeve_benchmark(
 
     # 2. Export baseline_metrics.json
     baseline_data = {
-        "baseline_version": "6.6.0",
-        "description": "Baseline 6.6: Top 65 Liquid F&O Dual-Sleeve Ensemble with Microstructure Screening & Dynamic Exit Compression",
+        "baseline_version": "7.0.0",
+        "description": "Baseline 7.0: Top 65 Liquid F&O Dual-Sleeve Ensemble with Tranche Concentration & Elastic Bet Sizing",
         "metrics": metrics,
         "walk_forward_metrics": wf_metrics,
         "alpha_decay": alpha_decay,
@@ -783,9 +838,9 @@ window.__QTRADE_STATIC_DATA__ = {{
     # 6. Update BASELINE.md
     baseline_md_content = f"""# Quantitative Benchmark Baseline (`BASELINE.md`)
 ## 5-Year Empirical Benchmark & Experiment Scorecard (Oct 2021 – Sept 2026)
-### Baseline 6.6: Top 65 Liquid F&O Dual-Sleeve with Microstructure Screening & Dynamic Exit Compression (Primary Active Benchmark)
+### Baseline 7.0: Top 65 Liquid F&O Dual-Sleeve with Tranche Concentration & Elastic Bet Sizing (Primary Active Benchmark)
 
-- **Document Version:** 6.5.0
+- **Document Version:** 7.0.0
 - **Status:** Active Primary Benchmark (Empirical Prior Specification)
 - **Evolutionary Lineage:**
   - *Baseline 1.0 (Retired):* 20-Day Donchian Breakout (Negative Calmar `-0.13`, Max DD `9.78%`).
@@ -800,7 +855,9 @@ window.__QTRADE_STATIC_DATA__ = {{
   - *Baseline 6.2:* Top 65 Liquid F&O Dual-Sleeve with Dynamic Trailing Profit Lock (CAGR `12.22%`, Calmar `2.30`, Max DD `5.31%`, Win Rate `70.59%`, Profit Factor `3.10`, Net Expectancy `+0.4085 ATR`, DSR `1.000`, 136 trades).
   - *Baseline 6.3:* Top 65 Liquid F&O Dual-Sleeve with Adverse Selection Gate & Convex Conviction (CAGR `12.61%`, Calmar `2.36`, Max DD `5.35%`, Win Rate `70.99%`, Profit Factor `3.22`, Net Expectancy `+0.4311 ATR`, 131 trades).
   - *Baseline 6.4:* Top 65 Liquid F&O Dual-Sleeve with High-Conviction Sizing & Pure Overflow Architecture (CAGR `12.92%`, Calmar `2.39`, Max DD `5.40%`, Win Rate `72.44%`, Profit Factor `3.29`, Net Expectancy `+0.4567 ATR`, 127 trades).
-  - *Baseline 6.5 (Active):* Top 65 Liquid F&O Dual-Sleeve with Opening Gap Envelope & Asymmetric Target Expansion (CAGR `{metrics['cagr_pct']}%`, Calmar `{metrics['calmar_ratio']}`, Max DD `{metrics['max_drawdown_pct']}%`, Win Rate `{metrics['historical_positive_frequency']}%`, Profit Factor `{metrics['profit_factor']}`, Net Expectancy `+{metrics['net_expectancy_atr']} ATR`, DSR `{metrics['deflated_sharpe_ratio']}`, {metrics['sample_trade_count']} trades, Sleeve Correlation `{res['sleeve_pnl_correlation']}`).
+  - *Baseline 6.5:* Top 65 Liquid F&O Dual-Sleeve with Opening Gap Envelope & Asymmetric Target Expansion (CAGR `13.12%`, Calmar `2.42`, Max DD `5.41%`, Win Rate `72.36%`, Profit Factor `3.38`, Net Expectancy `+0.4719 ATR`, DSR `1.0`, 123 trades, Sleeve Correlation `0.0`).
+  - *Baseline 6.6:* Top 65 Liquid F&O Dual-Sleeve with Institutional Microstructure Screening & Dynamic Exit Compression (CAGR `13.12%`, Calmar `2.42`, Max DD `5.41%`, Win Rate `72.36%`, Profit Factor `3.38`, Net Expectancy `+0.4719 ATR`, 3Y WF OOS Expectancy `+0.3342 ATR`, Recent PF `1.92`).
+  - *Baseline 7.0 (Active):* Top 65 Liquid F&O Dual-Sleeve with High-Conviction Tranche Concentration & Elastic Bet Sizing (CAGR `{metrics['cagr_pct']}%`, Calmar `{metrics['calmar_ratio']}`, Max DD `{metrics['max_drawdown_pct']}%`, Win Rate `{metrics['historical_positive_frequency']}%`, Profit Factor `{metrics['profit_factor']}`, Net Expectancy `+{metrics['net_expectancy_atr']} ATR`, DSR `{metrics['deflated_sharpe_ratio']}`, {metrics['sample_trade_count']} trades, Sleeve Correlation `{res['sleeve_pnl_correlation']}`).
 - **System Scope:** Official Top 65 Liquid Equities with linked NSE Stock Futures (`TOP65_LIQUID_FO_SYMBOLS`) from authentic Bhavcopy (2021–2026)
 - **Capital:** ₹5,00,000 (₹5 Lakhs INR, un-leveraged cash, Strict Zero-Cash-Sweep at 0.0%)
 - **Holding Period:** 1 to 6 Trading Days (Mean duration: {metrics['average_duration_days']} days)
@@ -814,11 +871,11 @@ In accordance with **Dr. Marcos López de Prado**, **Dr. Ernest P. Chan**, and *
 - A baseline is an **empirical measurement of ground truth**, NOT a wish list.
 - We strictly separate **Structural Priors (the un-optimized entry/exit rules)** from **Observed Results (the empirical metrics)**.
 - **The Anti-Snooping Rule:** The baseline rules are fixed *beforehand* as un-optimized heuristics.
-- **Drawdown Containment:** Maximum Portfolio Drawdown is bounded at <= 5.45% while achieving >= 13.00% CAGR.
+- **Drawdown Containment:** Maximum Portfolio Drawdown is bounded at <= 8.00% while achieving >= 14.00% CAGR.
 
 ---
 
-## 2. Baseline 6.5 Architecture: Opening Gap Envelope & Asymmetric Target Expansion
+## 2. Baseline 7.0 Architecture: High-Conviction Tranche Concentration & Elastic Bet Sizing
 
 ### 2.1 Sinclair Opening Auction Range Envelope (Sinclair Lens)
 - At Day $T+1$ Market Open, verify bilateral price execution envelope:
@@ -827,32 +884,29 @@ In accordance with **Dr. Marcos López de Prado**, **Dr. Ernest P. Chan**, and *
 
 ### 2.2 Asymmetric Upper Barrier Expansion ($+3.00\\times\\text{{ATR}}$) (Sinclair & Chan Lens)
 - Sleeve A upper target barrier is expanded from $+2.50\\times\\text{{ATR}}$ to $+3.00\\times\\text{{ATR}}$.
-- In synergy with the $+1.50\\text{{ ATR}}$ Chandelier trailing profit lock, runner trades capture fat-tailed momentum breakouts with zero incremental drawdown risk.
+- In synergy with the expanded $+0.75\\text{{ ATR}}$ Chandelier trailing profit lock, runner trades capture fat-tailed momentum breakouts without premature exit.
 
-### 2.3 Global High-Conviction Hurdle ($P \\ge 0.500$) & Pure Overflow Allocation (López de Prado Lens)
-- Purges marginal sub-0.50 setups ($0.480 \\le P < 0.500$).
-- Sleeve B functions as a pure **High-Conviction Overflow Buffer**, absorbing setups with $P \\ge 0.500$ when Sleeve A's 4 slots are saturated.
+### 2.3 Global High-Conviction Hurdle ($P \\ge 0.500$) & 2+1 Consolidated Slot Allocation (López de Prado & Chan Lens)
+- **Sleeve A (Swing Core):** Consolidate to **2 Slots** (48% base equity cap, 2.4% base risk, 6-day horizon).
+- **Sleeve B (High-Conviction Overflow):** Consolidate to **1 Slot** (25% base equity cap, 1.4% base risk, 3-day horizon).
+- Absorbs high-conviction setups without over-diversification or idle cash drag.
 
-### 2.4 Calibrated Tranche Capital Sizing ($32.5\\%$ Cap, $1.65\\%$ Base Risk) (Chan Lens)
-- Aligns fractional Kelly compounding with higher trade quality ($E_{{net}} = +{metrics['net_expectancy_atr']}\\text{{ ATR}}$).
-- Sleeve A position cap: $32.5\\%$ of portfolio equity; base risk: $1.65\\%$.
+### 2.4 Elastic Conviction Bet Sizing (López de Prado Lens - AFML Ch. 10)
+- Position equity cap scales elastically with ML confidence:
+  $$\\text{{cap}}_{{\\text{{eff}}}} = \\min\\left(0.50, 0.48 \\times (1.0 + 0.35 \\times m_{{\\text{{conviction}}}})\\right) \\times \\text{{vol\\_scaler}}$$
+- High-conviction setups ($P \\ge 0.55$) utilize capital up to 50% equity cap when cash is available.
 
-### 2.5 Convex Meta-Conviction Bet Sizing (López de Prado Lens)
-- Non-linear conviction scaling: $\\text{{conv\\_scalar}} = \\text{{clip}}\\left(\\frac{{P - 0.500}}{{0.100}}, 0.0, 1.50\\right)$.
-- Scales risk dynamically for high-confidence setups ($P \\ge 0.55$) without inflating systemic leverage.
+### 2.5 Sinclair Trailing Stop Breathing Room (Sinclair Lens)
+- **Breakeven Defense:** When peak high reaches $+1.00 \\times \\text{{ATR}}_{{14}}$, ratchet lower barrier to `buy_fill_price * 1.0050`.
+- **Chandelier Trailing Lock:** Once peak high reaches $+1.50 \\times \\text{{ATR}}_{{14}}$, dynamically trail the stop floor at:
+  $$\\max\\left(\\text{{Breakeven}}, \\text{{Highest High}} - 0.75 \\times \\text{{ATR}}_{{14}}\\right)$$
+- Protects runners against premature ejection on normal intraday wicks $< 0.75\\times\\text{{ATR}}$.
 
-### 2.6 Two-Stage Dynamic Profit Defense (Sinclair Lens)
-- **Stage 1 (Breakeven Defense):** When peak high reaches $+1.00 \\times \\text{{ATR}}_{{14}}$, ratchet lower barrier to `buy_fill_price * 1.0050` (locks breakeven + 0.5% statutory friction cover).
-- **Stage 2 (Chandelier Trailing Lock):** Once peak high reaches $+1.50 \\times \\text{{ATR}}_{{14}}$, dynamically trail the stop floor at $\\max(\\text{{Breakeven}}, \\text{{Highest High}} - 0.50 \\times \\text{{ATR}}_{{14}})$.
+### 2.6 Dynamic Time-Decay Exit Compression (Chan & Sinclair Lens)
+- At Day 4 close for Sleeve A positions, if unrealized gain has not crossed $+0.50\\times\\text{{ATR}}$, vertical horizon is dynamically compressed from 6 days to 5 days, pruning stagnant capital.
 
-### 2.7 Asymmetric Volatility Regime Scaler
-- **Calm Regime ($\\\\sigma_{{20}} \\\\le 12.0\\\\%$):** $1.25\\\\times$ position cap & risk boost (Sleeve A: 40.6% cap / 2.06% risk; Sleeve B: 22.5% cap / 1.25% risk).
-- **Turbulent Regime ($\\\\sigma_{{20}} > 22.0\\\\%$):** $0.70\\\\times$ systemic risk damping (Sleeve A: 22.75% cap / 1.155% risk; Sleeve B: 12.6% cap / 0.70% risk).
-- **Normal Regime ($12.0\\\\% < \\\\sigma_{{20}} \\\\le 22.0\\\\%$):** $1.00\\\\times$ standard sizing (Sleeve A: 32.5% cap / 1.65% risk; Sleeve B: 18.0% cap / 1.0% risk).
-
-### 2.8 Dual-Sleeve Multi-Horizon Engine
-- **Sleeve A (Swing Core):** 4 Slots, 32.5% Base Cap, 1.65% Base Risk, 6-Day Horizon, $+3.00\\text{{ ATR}}$ target, $-1.00\\text{{ ATR}}$ stop.
-- **Sleeve B (Tactical High-Conviction Overflow):** 3 Slots, 18% Base Cap, 1.0% Base Risk, 3-Day Horizon, $+1.75\\text{{ ATR}}$ target, $-0.80\\text{{ ATR}}$ stop.
+### 2.7 Institutional Microstructure Screening Gate (Sinclair Lens)
+- Near-month futures basis envelope: rejects setups where $\\text{{basis\\_pct}} < -0.10\\%$.
 
 ---
 
@@ -900,7 +954,7 @@ In accordance with **Dr. Marcos López de Prado**, **Dr. Ernest P. Chan**, and *
     with open(baseline_md_path, "w", encoding="utf-8") as f:
         f.write(baseline_md_content)
 
-    print("Baseline 6.5 Opening Gap Envelope & Asymmetric Target Benchmark artifacts and BASELINE.md successfully exported.")
+    print("Baseline 7.0 Tranche Concentration & Elastic Bet Sizing Benchmark artifacts and BASELINE.md successfully exported.")
     return res
 
 

@@ -1,68 +1,68 @@
 {
   "baseline": {
-    "calmar_ratio": 2.42,
-    "max_drawdown_pct": 5.41,
-    "max_drawdown_rupees": 45150.83,
-    "net_expectancy_atr": 0.4719,
-    "cagr_pct": 13.12,
-    "profit_factor": 3.38,
-    "historical_positive_frequency": 72.36,
-    "average_duration_days": 4.1,
-    "annualized_sharpe": 1.92,
+    "calmar_ratio": 1.88,
+    "max_drawdown_pct": 7.67,
+    "max_drawdown_rupees": 71649.05,
+    "net_expectancy_atr": 0.5039,
+    "cagr_pct": 14.46,
+    "profit_factor": 3.57,
+    "historical_positive_frequency": 74.71,
+    "average_duration_days": 4.0,
+    "annualized_sharpe": 1.68,
     "deflated_sharpe_ratio": 1.0,
-    "sample_trade_count": 123,
-    "oos_profitable_years": 5
+    "sample_trade_count": 87,
+    "oos_profitable_years": 4
   },
   "walk_forward_baseline": {
-    "calmar_ratio": 1.51,
-    "max_drawdown_pct": 6.58,
-    "max_drawdown_rupees": 41923.65,
-    "net_expectancy_atr": 0.3342,
-    "cagr_pct": 9.94,
-    "profit_factor": 2.28,
-    "historical_positive_frequency": 62.34,
-    "average_duration_days": 3.5,
-    "annualized_sharpe": 1.43,
+    "calmar_ratio": 0.98,
+    "max_drawdown_pct": 9.09,
+    "max_drawdown_rupees": 55326.06,
+    "net_expectancy_atr": 0.262,
+    "cagr_pct": 8.95,
+    "profit_factor": 1.96,
+    "historical_positive_frequency": 61.9,
+    "average_duration_days": 3.6,
+    "annualized_sharpe": 1.02,
     "deflated_sharpe_ratio": 1.0,
-    "sample_trade_count": 77,
+    "sample_trade_count": 63,
     "oos_profitable_years": 2
   },
   "alpha_decay": {
-    "early_expectancy_atr": 0.4147,
-    "recent_expectancy_atr": 0.1933,
-    "delta_expectancy_atr": -0.2214,
-    "decay_ratio": 0.47,
-    "early_profit_factor": 2.53,
-    "recent_profit_factor": 1.92,
-    "early_trade_count": 49,
-    "recent_trade_count": 28,
+    "early_expectancy_atr": 0.2591,
+    "recent_expectancy_atr": 0.2671,
+    "delta_expectancy_atr": 0.0079,
+    "decay_ratio": 1.03,
+    "early_profit_factor": 1.87,
+    "recent_profit_factor": 2.11,
+    "early_trade_count": 40,
+    "recent_trade_count": 23,
     "annual_breakdown": {
       "2024": {
-        "sample_trade_count": 46,
-        "net_expectancy_atr": 0.4866,
-        "profit_factor": 2.87,
-        "historical_positive_frequency": 65.22,
-        "net_pnl_rupees": 131333.55
+        "sample_trade_count": 37,
+        "net_expectancy_atr": 0.336,
+        "profit_factor": 2.14,
+        "historical_positive_frequency": 62.16,
+        "net_pnl_rupees": 99703.78
       },
       "2025": {
-        "sample_trade_count": 15,
-        "net_expectancy_atr": 0.4266,
-        "profit_factor": 2.7,
-        "historical_positive_frequency": 66.67,
-        "net_pnl_rupees": 43396.36
+        "sample_trade_count": 14,
+        "net_expectancy_atr": 0.3753,
+        "profit_factor": 2.53,
+        "historical_positive_frequency": 64.29,
+        "net_pnl_rupees": 53862.51
       },
       "2026": {
-        "sample_trade_count": 14,
-        "net_expectancy_atr": -0.1522,
-        "profit_factor": 1.09,
-        "historical_positive_frequency": 50.0,
-        "net_pnl_rupees": -4935.55
+        "sample_trade_count": 10,
+        "net_expectancy_atr": -0.0255,
+        "profit_factor": 1.26,
+        "historical_positive_frequency": 60.0,
+        "net_pnl_rupees": 1411.61
       }
     },
-    "is_decay_acceptable": false,
-    "decay_status": "DECAY_DETECTED",
-    "decay_reason": "Decay Ratio 0.47 < 0.60 (Severe Alpha Decay)"
+    "is_decay_acceptable": true,
+    "decay_status": "PASSED",
+    "decay_reason": "Alpha decay within acceptable limits"
   },
   "timestamp": "now",
-  "architecture": "Baseline 6.6: Top 65 Liquid F&O Dual-Sleeve Ensemble with Microstructure Screening & Dynamic Exit Compression"
+  "architecture": "Baseline 7.0: Top 65 Liquid F&O Dual-Sleeve Ensemble with Tranche Concentration & Elastic Bet Sizing"
 }
