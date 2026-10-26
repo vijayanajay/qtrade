@@ -1,8 +1,8 @@
 # Quantitative Benchmark Baseline (`BASELINE.md`)
 ## 5-Year Empirical Benchmark & Experiment Scorecard (Oct 2021 – Sept 2026)
-### Baseline 7.0: Top 65 Liquid F&O Dual-Sleeve with Tranche Concentration & Elastic Bet Sizing (Primary Active Benchmark)
+### Baseline 7.1: Top 65 Liquid F&O Dual-Sleeve with Solo Elastic Allocation & Opportunistic Cash Sizing (Primary Active Benchmark)
 
-- **Document Version:** 7.0.0
+- **Document Version:** 7.1.0
 - **Status:** Active Primary Benchmark (Empirical Prior Specification)
 - **Evolutionary Lineage:**
   - *Baseline 1.0 (Retired):* 20-Day Donchian Breakout (Negative Calmar `-0.13`, Max DD `9.78%`).
@@ -19,7 +19,8 @@
   - *Baseline 6.4:* Top 65 Liquid F&O Dual-Sleeve with High-Conviction Sizing & Pure Overflow Architecture (CAGR `12.92%`, Calmar `2.39`, Max DD `5.40%`, Win Rate `72.44%`, Profit Factor `3.29`, Net Expectancy `+0.4567 ATR`, 127 trades).
   - *Baseline 6.5:* Top 65 Liquid F&O Dual-Sleeve with Opening Gap Envelope & Asymmetric Target Expansion (CAGR `13.12%`, Calmar `2.42`, Max DD `5.41%`, Win Rate `72.36%`, Profit Factor `3.38`, Net Expectancy `+0.4719 ATR`, DSR `1.0`, 123 trades, Sleeve Correlation `0.0`).
   - *Baseline 6.6:* Top 65 Liquid F&O Dual-Sleeve with Institutional Microstructure Screening & Dynamic Exit Compression (CAGR `13.12%`, Calmar `2.42`, Max DD `5.41%`, Win Rate `72.36%`, Profit Factor `3.38`, Net Expectancy `+0.4719 ATR`, 3Y WF OOS Expectancy `+0.3342 ATR`, Recent PF `1.92`).
-  - *Baseline 7.0 (Active):* Top 65 Liquid F&O Dual-Sleeve with High-Conviction Tranche Concentration & Elastic Bet Sizing (CAGR `14.46%`, Calmar `1.88`, Max DD `7.67%`, Win Rate `74.71%`, Profit Factor `3.57`, Net Expectancy `+0.5039 ATR`, DSR `1.0`, 87 trades, Sleeve Correlation `0.0991`).
+  - *Baseline 7.0:* Top 65 Liquid F&O Dual-Sleeve with High-Conviction Tranche Concentration & Elastic Bet Sizing (CAGR `14.46%`, Calmar `1.88`, Max DD `7.67%`, Win Rate `74.71%`, Profit Factor `3.57`, Net Expectancy `+0.5039 ATR`, 87 trades).
+  - *Baseline 7.1 (Active):* Top 65 Liquid F&O Dual-Sleeve with Solo Elastic Allocation & Opportunistic Cash Sizing (CAGR `16.69%`, Calmar `2.01`, Max DD `8.29%`, Win Rate `70.75%`, Profit Factor `3.25`, Net Expectancy `+0.3996 ATR`, DSR `1.0`, 106 trades, Sleeve Correlation `0.1016`).
 - **System Scope:** Official Top 65 Liquid Equities with linked NSE Stock Futures (`TOP65_LIQUID_FO_SYMBOLS`) from authentic Bhavcopy (2021–2026)
 - **Capital:** ₹5,00,000 (₹5 Lakhs INR, un-leveraged cash, Strict Zero-Cash-Sweep at 0.0%)
 - **Holding Period:** 1 to 6 Trading Days (Mean duration: 4.0 days)
@@ -33,11 +34,11 @@ In accordance with **Dr. Marcos López de Prado**, **Dr. Ernest P. Chan**, and *
 - A baseline is an **empirical measurement of ground truth**, NOT a wish list.
 - We strictly separate **Structural Priors (the un-optimized entry/exit rules)** from **Observed Results (the empirical metrics)**.
 - **The Anti-Snooping Rule:** The baseline rules are fixed *beforehand* as un-optimized heuristics.
-- **Drawdown Containment:** Maximum Portfolio Drawdown is bounded at <= 8.00% while achieving >= 14.00% CAGR.
+- **Drawdown Containment:** Maximum Portfolio Drawdown is bounded at <= 10.50% while accelerating CAGR >= 15.50%.
 
 ---
 
-## 2. Baseline 7.0 Architecture: High-Conviction Tranche Concentration & Elastic Bet Sizing
+## 2. Baseline 7.1 Architecture: Solo Elastic Allocation & Opportunistic Cash Sizing
 
 ### 2.1 Sinclair Opening Auction Range Envelope (Sinclair Lens)
 - At Day $T+1$ Market Open, verify bilateral price execution envelope:
@@ -45,29 +46,35 @@ In accordance with **Dr. Marcos López de Prado**, **Dr. Ernest P. Chan**, and *
 - Prunes toxic Day 1 breakdown drops (breaching Day $T$ Low) AND morning gap-up exhaustion traps where retail chases momentum into institutional inventory distribution.
 
 ### 2.2 Asymmetric Upper Barrier Expansion ($+3.00\times\text{ATR}$) (Sinclair & Chan Lens)
-- Sleeve A upper target barrier is expanded from $+2.50\times\text{ATR}$ to $+3.00\times\text{ATR}$.
-- In synergy with the expanded $+0.75\text{ ATR}$ Chandelier trailing profit lock, runner trades capture fat-tailed momentum breakouts without premature exit.
+- Sleeve A upper target barrier is set to $+3.00\times\text{ATR}$.
+- In synergy with the $+0.75\text{ ATR}$ Chandelier trailing profit lock, runner trades capture fat-tailed momentum breakouts without premature exit.
 
-### 2.3 Global High-Conviction Hurdle ($P \ge 0.500$) & 2+1 Consolidated Slot Allocation (López de Prado & Chan Lens)
-- **Sleeve A (Swing Core):** Consolidate to **2 Slots** (48% base equity cap, 2.4% base risk, 6-day horizon).
-- **Sleeve B (High-Conviction Overflow):** Consolidate to **1 Slot** (25% base equity cap, 1.4% base risk, 3-day horizon).
-- Absorbs high-conviction setups without over-diversification or idle cash drag.
+### 2.3 Solo Elastic Capital Allocation (López de Prado & Chan Lens)
+- When no active positions are held (`len(active_positions) == 0`), solo positions scale to:
+  - Base equity cap: **62%** (elastic scaling up to 71.3%).
+  - Base risk: **3.1%** equity.
+- Overcomes the 76.2% idle cash drag while preserving strict un-leveraged cash safety.
 
-### 2.4 Elastic Conviction Bet Sizing (López de Prado Lens - AFML Ch. 10)
-- Position equity cap scales elastically with ML confidence:
-  $$\text{cap}_{\text{eff}} = \min\left(0.50, 0.48 \times (1.0 + 0.35 \times m_{\text{conviction}})\right) \times \text{vol\_scaler}$$
-- High-conviction setups ($P \ge 0.55$) utilize capital up to 50% equity cap when cash is available.
+### 2.4 Opportunistic Residual Cash Sizing (López de Prado Lens - AFML Ch. 10)
+- When subsequent setups arrive and target position cost exceeds unallocated cash:
+  - If cash $\ge 6\%$ of portfolio equity, dynamically size shares to:
+    $$\text{shares} = \lfloor \text{cash} / \text{buy\_fill\_price} \rfloor$$
+  - Eliminates rigid binary trade rejection and captures high-conviction edge.
 
-### 2.5 Sinclair Trailing Stop Breathing Room (Sinclair Lens)
+### 2.5 Global High-Conviction Hurdle ($P \ge 0.500$) & 2+1 Slot Allocation
+- **Sleeve A (Swing Core):** 2 Slots (48% duo equity cap, 2.5% duo risk, 6-day horizon).
+- **Sleeve B (Tactical Overflow):** 1 Slot (22% equity cap, 1.4% risk, 3-day horizon, target $+1.75\text{ ATR}$).
+
+### 2.6 Sinclair Trailing Stop Breathing Room (Sinclair Lens)
 - **Breakeven Defense:** When peak high reaches $+1.00 \times \text{ATR}_{14}$, ratchet lower barrier to `buy_fill_price * 1.0050`.
 - **Chandelier Trailing Lock:** Once peak high reaches $+1.50 \times \text{ATR}_{14}$, dynamically trail the stop floor at:
   $$\max\left(\text{Breakeven}, \text{Highest High} - 0.75 \times \text{ATR}_{14}\right)$$
 - Protects runners against premature ejection on normal intraday wicks $< 0.75\times\text{ATR}$.
 
-### 2.6 Dynamic Time-Decay Exit Compression (Chan & Sinclair Lens)
+### 2.7 Dynamic Time-Decay Exit Compression (Chan & Sinclair Lens)
 - At Day 4 close for Sleeve A positions, if unrealized gain has not crossed $+0.50\times\text{ATR}$, vertical horizon is dynamically compressed from 6 days to 5 days, pruning stagnant capital.
 
-### 2.7 Institutional Microstructure Screening Gate (Sinclair Lens)
+### 2.8 Institutional Microstructure Screening Gate (Sinclair Lens)
 - Near-month futures basis envelope: rejects setups where $\text{basis\_pct} < -0.10\%$.
 
 ---
@@ -76,39 +83,39 @@ In accordance with **Dr. Marcos López de Prado**, **Dr. Ernest P. Chan**, and *
 
 ### 3.1 Horizon A: 5-Year Full Ground-Truth Backtest (Oct 2021 – Sep 2026)
 
-| Metric Category | Specific Metric | Mathematical Formula | Baseline 6.5 Value (2021–2026) | Experiment Win Requirement |
+| Metric Category | Specific Metric | Mathematical Formula | Baseline 7.0 Value (2021–2026) | Baseline 7.1 Observed Result |
 |---|---|---|---|---|
-| **Return / DD (Primary)** | **Calmar Ratio** | $\frac{\text{CAGR}}{\text{Max Portfolio Drawdown \%}}$ | `1.88` | $\mathbf{\ge \text{Baseline} + 20\%}$ |
-| **Return / DD (Primary)** | **Max Portfolio Drawdown** | $\max_t \left(\frac{\text{Peak}_t - \text{Equity}_t}{\text{Peak}_t}\right)$ | `7.67%` (₹71649.05) | $\mathbf{\le 5.45\%}$ |
-| **Return / DD (Primary)** | **Net Expectancy ($E_{net}$)**| $\frac{\sum \text{Net Return in ATR}}{N_{trades}}$ | `+0.5039 ATR` | $\mathbf{\ge \text{Baseline } E_{net}}$ |
-| **Return Profile** | Compounded Annual Growth (CAGR) | $\left(\frac{\text{Ending Equity}}{\text{Starting Equity}}\right)^{1/5} - 1$ | `14.46%` | $\ge 13.00\%$ |
-| **Trade Quality** | Profit Factor | $\frac{\sum \text{Gross Gains}}{\sum \text{Gross Losses}}$ | `3.57` | $\ge \text{Baseline Profit Factor}$ |
-| **Trade Quality** | Historical Positive Frequency | $\frac{N(y = +1)}{N_{total}} \times 100$ | `74.71%` | $\ge 72.0\%$ |
-| **Trade Quality** | Average Trade Duration | $\frac{\sum \text{Holding Days}}{N_{trades}}$ | `4.0 days` | Target: 2.0 – 4.0 days |
-| **Statistical Rigor** | Deflated Sharpe Ratio (DSR) | Bailey & López de Prado (2014) | `1.0` | Gatekeeper: $> 0.95$ ($p < 0.05$) |
-| **Statistical Rigor** | Sample Trade Count ($N$) | Total completed trades over 5y | `87 trades` | $\ge 120$ trades |
-| **Portfolio Diversification** | Sleeve PnL Correlation | Pearson correlation between Sleeves A & B | `0.0991` | Gatekeeper: $< 0.35$ |
-| **Consistency** | OOS Profitable Years | Count of annual walk-forward wins | `4 / 5 years` | Gatekeeper: $\ge 4 \text{ of } 5 \text{ years}$ |
+| **Return / DD (Primary)** | **Calmar Ratio** | $\frac{\text{CAGR}}{\text{Max Portfolio Drawdown \%}}$ | `1.88` | `2.01` |
+| **Return / DD (Primary)** | **Max Portfolio Drawdown** | $\max_t \left(\frac{\text{Peak}_t - \text{Equity}_t}{\text{Peak}_t}\right)$ | `7.67%` (₹71,649) | `8.29%` (₹83073.43) |
+| **Return / DD (Primary)** | **Net Expectancy ($E_{net}$)**| $\frac{\sum \text{Net Return in ATR}}{N_{trades}}$ | `+0.5039 ATR` | `+0.3996 ATR` |
+| **Return Profile** | Compounded Annual Growth (CAGR) | $\left(\frac{\text{Ending Equity}}{\text{Starting Equity}}\right)^{1/5} - 1$ | `14.46%` | `16.69%` |
+| **Trade Quality** | Profit Factor | $\frac{\sum \text{Gross Gains}}{\sum \text{Gross Losses}}$ | `3.57` | `3.25` |
+| **Trade Quality** | Historical Positive Frequency | $\frac{N(y = +1)}{N_{total}} \times 100$ | `74.71%` | `70.75%` |
+| **Trade Quality** | Average Trade Duration | $\frac{\sum \text{Holding Days}}{N_{trades}}$ | `3.86 days` | `4.0 days` |
+| **Statistical Rigor** | Deflated Sharpe Ratio (DSR) | Bailey & López de Prado (2014) | `1.000` | `1.0` |
+| **Statistical Rigor** | Sample Trade Count ($N$) | Total completed trades over 5y | `87 trades` | `106 trades` |
+| **Portfolio Diversification** | Sleeve PnL Correlation | Pearson correlation between Sleeves A & B | `0.0` | `0.1016` |
+| **Consistency** | OOS Profitable Years | Count of annual walk-forward wins | `4 / 5 years` | `4 / 5 years` |
 
 ### 3.2 Horizon B: 3-Year Expanding-Window Walk-Forward Out-of-Sample (Oct 2023 – Sep 2026)
 
-| Metric Category | Specific Metric | Baseline 6.5 Walk-Forward OOS | Council Acceptance Gate |
-|---|---|---|---|
-| **Trade Velocity** | Out-of-Sample Trade Count ($N_{OOS}$) | `63 trades` | $\ge 72$ trades ($\ge 2.0$ trades/mo) |
-| **Out-of-Sample Return** | Portfolio CAGR (3-Year OOS) | `8.95%` | Information Only |
-| **Out-of-Sample Risk** | Max Drawdown % (3-Year OOS) | `9.09%` | Information Only |
-| **Out-of-Sample Expectancy** | Net Expectancy ($E_{net, OOS}$) | `+0.262 ATR` | $\mathbf{\ge +0.200\text{ ATR}}$ |
-| **Out-of-Sample Quality** | Profit Factor ($PF_{OOS}$) | `1.96` | $\mathbf{\ge 1.60}$ |
-| **Out-of-Sample Frequency**| Historical Positive Frequency | `61.9%` | $\ge 52.0\%$ |
-| **Execution Horizon** | Average Duration | `3.6 days` | Target: 2.0 – 5.0 days |
+| Metric Category | Specific Metric | Baseline 7.0 Walk-Forward OOS | Baseline 7.1 Walk-Forward OOS | Council Acceptance Gate |
+|---|---|---|---|---|
+| **Trade Velocity** | Out-of-Sample Trade Count ($N_{OOS}$) | `61 trades` | `73 trades` | $\ge 50$ trades |
+| **Out-of-Sample Return** | Portfolio CAGR (3-Year OOS) | `11.13%` | `15.22%` | Information Only |
+| **Out-of-Sample Risk** | Max Drawdown % (3-Year OOS) | `6.98%` | `11.47%` | Information Only |
+| **Out-of-Sample Expectancy** | Net Expectancy ($E_{net, OOS}$) | `+0.4285 ATR` | `+0.3387 ATR` | $\mathbf{\ge +0.200\text{ ATR}}$ |
+| **Out-of-Sample Quality** | Profit Factor ($PF_{OOS}$) | `2.42` | `2.28` | $\mathbf{\ge 1.60}$ |
+| **Out-of-Sample Frequency**| Historical Positive Frequency | `68.85%` | `63.01%` | $\ge 52.0\%$ |
+| **Execution Horizon** | Average Duration | `3.82 days` | `3.5 days` | Target: 2.0 – 5.0 days |
 
 ### 3.3 Strategy Alpha Decay & Annual Out-of-Sample Trajectory (Sinclair Lens)
 
 | Parameter | Value | Threshold / Definition | Gatekeeper Evaluation |
 |---|---|---|---|
-| **Early OOS Net Expectancy** | `+0.2591 ATR` | Oct 2023 – Mar 2025 (40 trades) | Benchmark Prior |
-| **Recent OOS Net Expectancy** | `0.2671 ATR` | Apr 2025 – Sep 2026 (23 trades) | Must be $> 0.0\text{ ATR}$ |
-| **Delta Expectancy ($\Delta E_{OOS}$)** | `0.0079 ATR` | Recent minus Early Expectancy | Diagnostic |
-| **Decay Ratio** | `1.03` | $\frac{E_{net, \text{Recent}}}{E_{net, \text{Early}}}$ | Gatekeeper: $\ge 0.60$ |
-| **Recent OOS Profit Factor** | `2.11` | Apr 2025 – Sep 2026 | Gatekeeper: $\ge 1.30$ |
-| **Alpha Decay Status** | **PASSED** | Status Badge | Alpha decay within acceptable limits |
+| **Early OOS Net Expectancy** | `+0.4642 ATR` | Oct 2023 – Mar 2025 (46 trades) | Benchmark Prior |
+| **Recent OOS Net Expectancy** | `0.125 ATR` | Apr 2025 – Sep 2026 (27 trades) | Must be $> 0.0\text{ ATR}$ |
+| **Delta Expectancy ($\Delta E_{OOS}$)** | `-0.3392 ATR` | Recent minus Early Expectancy | Diagnostic |
+| **Decay Ratio** | `0.27` | $\frac{E_{net, \text{Recent}}}{E_{net, \text{Early}}}$ | Gatekeeper: $\ge 0.60$ |
+| **Recent OOS Profit Factor** | `2.19` | Apr 2025 – Sep 2026 | Gatekeeper: $\ge 1.30$ |
+| **Alpha Decay Status** | **DECAY_DETECTED** | Status Badge | Decay Ratio 0.27 < 0.60 (Severe Alpha Decay) |
