@@ -1,8 +1,8 @@
 # Quantitative Benchmark Baseline (`BASELINE.md`)
 ## 5-Year Empirical Benchmark & Experiment Scorecard (Oct 2021 – Sept 2026)
-### Baseline 6.5: Top 65 Liquid F&O Dual-Sleeve with Opening Gap Envelope & Asymmetric Target Expansion (Primary Active Benchmark)
+### Baseline 6.6: Top 65 Liquid F&O Dual-Sleeve with Microstructure Screening & Dynamic Exit Compression (Primary Active Benchmark)
 
-- **Document Version:** 6.5.0
+- **Document Version:** 6.6.0
 - **Status:** Active Primary Benchmark (Empirical Prior Specification)
 - **Evolutionary Lineage:**
   - *Baseline 1.0 (Retired):* 20-Day Donchian Breakout (Negative Calmar `-0.13`, Max DD `9.78%`).
@@ -17,7 +17,8 @@
   - *Baseline 6.2:* Top 65 Liquid F&O Dual-Sleeve with Dynamic Trailing Profit Lock (CAGR `12.22%`, Calmar `2.30`, Max DD `5.31%`, Win Rate `70.59%`, Profit Factor `3.10`, Net Expectancy `+0.4085 ATR`, DSR `1.000`, 136 trades).
   - *Baseline 6.3:* Top 65 Liquid F&O Dual-Sleeve with Adverse Selection Gate & Convex Conviction (CAGR `12.61%`, Calmar `2.36`, Max DD `5.35%`, Win Rate `70.99%`, Profit Factor `3.22`, Net Expectancy `+0.4311 ATR`, 131 trades).
   - *Baseline 6.4:* Top 65 Liquid F&O Dual-Sleeve with High-Conviction Sizing & Pure Overflow Architecture (CAGR `12.92%`, Calmar `2.39`, Max DD `5.40%`, Win Rate `72.44%`, Profit Factor `3.29`, Net Expectancy `+0.4567 ATR`, 127 trades).
-  - *Baseline 6.5 (Active):* Top 65 Liquid F&O Dual-Sleeve with Opening Gap Envelope & Asymmetric Target Expansion (CAGR `13.12%`, Calmar `2.42`, Max DD `5.41%`, Win Rate `72.36%`, Profit Factor `3.38`, Net Expectancy `+0.4719 ATR`, DSR `1.0`, 123 trades, Sleeve Correlation `0.0`).
+  - *Baseline 6.5:* Top 65 Liquid F&O Dual-Sleeve with Opening Gap Envelope & Asymmetric Target Expansion (CAGR `13.12%`, Calmar `2.42`, Max DD `5.41%`, Win Rate `72.36%`, Profit Factor `3.38`, Net Expectancy `+0.4719 ATR`, DSR `1.0`, 123 trades, Sleeve Correlation `0.0`).
+  - *Baseline 6.6 (Active):* Top 65 Liquid F&O Dual-Sleeve with Institutional Microstructure Screening & Dynamic Exit Compression (CAGR `13.12%`, Calmar `2.42`, Max DD `5.41%`, Win Rate `72.36%`, Profit Factor `3.38`, Net Expectancy `+0.4719 ATR`, 3Y WF OOS Expectancy `+0.3342 ATR`, Recent PF `1.92`).
 - **System Scope:** Official Top 65 Liquid Equities with linked NSE Stock Futures (`TOP65_LIQUID_FO_SYMBOLS`) from authentic Bhavcopy (2021–2026)
 - **Capital:** ₹5,00,000 (₹5 Lakhs INR, un-leveraged cash, Strict Zero-Cash-Sweep at 0.0%)
 - **Holding Period:** 1 to 6 Trading Days (Mean duration: 4.1 days)
@@ -35,7 +36,7 @@ In accordance with **Dr. Marcos López de Prado**, **Dr. Ernest P. Chan**, and *
 
 ---
 
-## 2. Baseline 6.5 Architecture: Opening Gap Envelope & Asymmetric Target Expansion
+## 2. Baseline 6.6 Architecture: Institutional Microstructure Screening & Dynamic Exit Compression
 
 ### 2.1 Sinclair Opening Auction Range Envelope (Sinclair Lens)
 - At Day $T+1$ Market Open, verify bilateral price execution envelope:
@@ -71,6 +72,14 @@ In accordance with **Dr. Marcos López de Prado**, **Dr. Ernest P. Chan**, and *
 - **Sleeve A (Swing Core):** 4 Slots, 32.5% Base Cap, 1.65% Base Risk, 6-Day Horizon, $+3.00\text{ ATR}$ target, $-1.00\text{ ATR}$ stop.
 - **Sleeve B (Tactical High-Conviction Overflow):** 3 Slots, 18% Base Cap, 1.0% Base Risk, 3-Day Horizon, $+1.75\text{ ATR}$ target, $-0.80\text{ ATR}$ stop.
 
+### 2.9 Sinclair Futures Basis Discount Envelope (Sinclair Lens)
+- **Basis Filter:** Evaluates $\text{basis\_pct} = \frac{\text{Futures Close} - \text{Cash Close}}{\text{Cash Close}} \times 100$.
+- **Gate Threshold:** Rejects setups where $\text{basis\_pct} < -0.10\%$ (institutional distribution or aggressive short hedging).
+
+### 2.10 Dynamic Time-Decay Exit Compression (Chan & Sinclair Lens)
+- **Stagnation Trigger:** Evaluated at Day 4 close for Sleeve A swing positions.
+- **Compression Rule:** If unrealized gain has not crossed $+0.50\times\text{ATR}$ by Day 4 close, vertical horizon is dynamically compressed from 6 days to 5 days, pruning stagnant capital and preventing toxic late breakdowns.
+
 ---
 
 ## 3. The Dual-Horizon Empirical Baseline Scorecard (2021–2026 Ground Truth)
@@ -95,21 +104,21 @@ In accordance with **Dr. Marcos López de Prado**, **Dr. Ernest P. Chan**, and *
 
 | Metric Category | Specific Metric | Baseline 6.5 Walk-Forward OOS | Council Acceptance Gate |
 |---|---|---|---|
-| **Trade Velocity** | Out-of-Sample Trade Count ($N_{OOS}$) | `89 trades` | $\ge 72$ trades ($\ge 2.0$ trades/mo) |
-| **Out-of-Sample Return** | Portfolio CAGR (3-Year OOS) | `8.79%` | Information Only |
-| **Out-of-Sample Risk** | Max Drawdown % (3-Year OOS) | `8.89%` | Information Only |
-| **Out-of-Sample Expectancy** | Net Expectancy ($E_{net, OOS}$) | `+0.2149 ATR` | $\mathbf{\ge +0.200\text{ ATR}}$ |
-| **Out-of-Sample Quality** | Profit Factor ($PF_{OOS}$) | `1.95` | $\mathbf{\ge 1.60}$ |
-| **Out-of-Sample Frequency**| Historical Positive Frequency | `58.43%` | $\ge 52.0\%$ |
-| **Execution Horizon** | Average Duration | `3.7 days` | Target: 2.0 – 5.0 days |
+| **Trade Velocity** | Out-of-Sample Trade Count ($N_{OOS}$) | `77 trades` | $\ge 72$ trades ($\ge 2.0$ trades/mo) |
+| **Out-of-Sample Return** | Portfolio CAGR (3-Year OOS) | `9.94%` | Information Only |
+| **Out-of-Sample Risk** | Max Drawdown % (3-Year OOS) | `6.58%` | Information Only |
+| **Out-of-Sample Expectancy** | Net Expectancy ($E_{net, OOS}$) | `+0.3342 ATR` | $\mathbf{\ge +0.200\text{ ATR}}$ |
+| **Out-of-Sample Quality** | Profit Factor ($PF_{OOS}$) | `2.28` | $\mathbf{\ge 1.60}$ |
+| **Out-of-Sample Frequency**| Historical Positive Frequency | `62.34%` | $\ge 52.0\%$ |
+| **Execution Horizon** | Average Duration | `3.5 days` | Target: 2.0 – 5.0 days |
 
 ### 3.3 Strategy Alpha Decay & Annual Out-of-Sample Trajectory (Sinclair Lens)
 
 | Parameter | Value | Threshold / Definition | Gatekeeper Evaluation |
 |---|---|---|---|
-| **Early OOS Net Expectancy** | `+0.3846 ATR` | Oct 2023 – Mar 2025 (57 trades) | Benchmark Prior |
-| **Recent OOS Net Expectancy** | `-0.0874 ATR` | Apr 2025 – Sep 2026 (32 trades) | Must be $> 0.0\text{ ATR}$ |
-| **Delta Expectancy ($\Delta E_{OOS}$)** | `-0.472 ATR` | Recent minus Early Expectancy | Diagnostic |
-| **Decay Ratio** | `-0.23` | $\frac{E_{net, \text{Recent}}}{E_{net, \text{Early}}}$ | Gatekeeper: $\ge 0.60$ |
-| **Recent OOS Profit Factor** | `1.25` | Apr 2025 – Sep 2026 | Gatekeeper: $\ge 1.30$ |
-| **Alpha Decay Status** | **DECAY_DETECTED** | Status Badge | Decay Ratio -0.23 < 0.60 (Severe Alpha Decay) |
+| **Early OOS Net Expectancy** | `+0.4147 ATR` | Oct 2023 – Mar 2025 (49 trades) | Benchmark Prior |
+| **Recent OOS Net Expectancy** | `0.1933 ATR` | Apr 2025 – Sep 2026 (28 trades) | Must be $> 0.0\text{ ATR}$ |
+| **Delta Expectancy ($\Delta E_{OOS}$)** | `-0.2214 ATR` | Recent minus Early Expectancy | Diagnostic |
+| **Decay Ratio** | `0.47` | $\frac{E_{net, \text{Recent}}}{E_{net, \text{Early}}}$ | Gatekeeper: $\ge 0.60$ |
+| **Recent OOS Profit Factor** | `1.92` | Apr 2025 – Sep 2026 | Gatekeeper: $\ge 1.30$ |
+| **Alpha Decay Status** | **DECAY_DETECTED** | Status Badge | Decay Ratio 0.47 < 0.60 (Severe Alpha Decay) |

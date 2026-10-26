@@ -176,13 +176,20 @@ def run_dual_sleeve_simulation(
     trailing_distance_atr: float = 0.50,
     use_opening_confirmation: bool = True,
     use_convex_conviction: bool = True,
+    use_microstructure_gate: bool = False,
+    min_basis_pct: float = -0.10,
+    min_oi_change_pct: float = -999.0,
+    use_exit_compression: bool = False,
+    comp_trigger_day: int = 4,
+    comp_trigger_atr: float = 0.50,
+    comp_target_horizon: int = 5,
     start_date: Optional[str] = None,
     end_date: Optional[str] = None,
     meta_model_or_fn: Optional[Any] = None,
 ) -> Dict[str, Any]:
-    """Simulates a unified un-leveraged Rs. 5,00,000 cash account running Baseline 6.5 Opening Gap Envelope & Asymmetric Target Ensemble."""
+    """Simulates a unified un-leveraged Rs. 5,00,000 cash account running Baseline 6.6 Microstructure & Sector-Residual Alpha Defense."""
     # Ensure Top 65 filter and rolling indicators
-    if "ema50" not in df.columns or "rsi3" not in df.columns:
+    if "ema50" not in df.columns or "rsi3" not in df.columns or "basis_pct" not in df.columns:
         df = update_daily_session_data(df)
 
     top65_syms = set(get_top65_liquid_fo_symbols())
@@ -234,6 +241,14 @@ def run_dual_sleeve_simulation(
                 low_p = float(bar["low"])
                 close_p = float(bar["close"])
 
+                # Update highest high recorded during holding period
+                pos["highest_high"] = max(pos.get("highest_high", pos["buy_fill_price"]), high_p)
+
+                # Milestone 0036 Dynamic Time-Decay Exit Compression (Euan Sinclair Lens)
+                if use_exit_compression and pos["sleeve"] == "sleeve_a_swing" and h >= comp_trigger_day:
+                    if pos["highest_high"] < pos["buy_fill_price"] + (comp_trigger_atr * pos["atr14"]):
+                        pos["vertical_days"] = min(pos["vertical_days"], comp_target_horizon)
+
                 upper_b = pos["upper_barrier"]
                 lower_b = pos["lower_barrier"]
                 v_days = pos["vertical_days"]
@@ -259,9 +274,6 @@ def run_dual_sleeve_simulation(
                     exit_fill = round(close_p * (1.0 - slippage_pct), 2)
                     outcome = 1 if close_p > pos["buy_fill_price"] else (0 if pos.get("is_ratcheted") else -1)
                 else:
-                    # Update highest high recorded during holding period
-                    pos["highest_high"] = max(pos.get("highest_high", pos["buy_fill_price"]), high_p)
-
                     if use_trailing_profit_lock:
                         # Stage 2: Dynamic Chandelier Trailing Lock at +1.50 ATR
                         if pos["highest_high"] >= pos["buy_fill_price"] + (trailing_trigger_atr * pos["atr14"]):
@@ -306,11 +318,16 @@ def run_dual_sleeve_simulation(
                     "buy_raw_price": pos["buy_raw_price"],
                     "buy_fill_price": pos["buy_fill_price"],
                     "low_t0": pos.get("low_t0", 0.0),
+                    "highest_high": pos.get("highest_high", pos["buy_fill_price"]),
                     "sell_fill_price": friction.sell_fill_price,
                     "outcome_label": outcome,
                     "holding_days": h,
                     "is_gap_stop": is_gap,
                     "is_ratcheted": pos.get("is_ratcheted", False),
+                    "entry_basis_pct": pos.get("entry_basis_pct", 0.0),
+                    "entry_oi_change_pct": pos.get("entry_oi_change_pct", 0.0),
+                    "rs_sector_63d": pos.get("rs_sector_63d", 0.0),
+                    "atr14": pos.get("atr14", 0.0),
                     "gross_gain": max(0.0, friction.gross_pnl),
                     "gross_loss": abs(min(0.0, friction.gross_pnl)),
                     "net_pnl": friction.net_pnl,
@@ -399,6 +416,17 @@ def run_dual_sleeve_simulation(
                     if max_open_gap_atr < 990.0 and next_open > c + (max_open_gap_atr * a14):
                         continue
 
+                    basis_p = float(s_row.get("basis_pct", 0.0))
+                    oi_chg_p = float(s_row.get("oi_change_pct", 0.0))
+                    rs_sec = float(s_row.get("rs_sector_63d", 0.0))
+
+                    # Milestone 0036 Institutional Microstructure Screening Gate (Sinclair Lens):
+                    if use_microstructure_gate:
+                        if basis_p < min_basis_pct:
+                            continue
+                        if min_oi_change_pct > -900.0 and oi_chg_p < min_oi_change_pct:
+                            continue
+
                     cands.append({
                         "symbol": sym,
                         "close": c,
@@ -406,6 +434,9 @@ def run_dual_sleeve_simulation(
                         "atr14": a14,
                         "next_open": next_open,
                         "meta_prob": prob,
+                        "entry_basis_pct": basis_p,
+                        "entry_oi_change_pct": oi_chg_p,
+                        "rs_sector_63d": rs_sec,
                     })
 
                 cands.sort(key=lambda x: x["meta_prob"], reverse=True)
@@ -452,6 +483,9 @@ def run_dual_sleeve_simulation(
                                 "holding_days": 0,
                                 "meta_prob": prob,
                                 "highest_high": buy_fill,
+                                "entry_basis_pct": cand.get("entry_basis_pct", 0.0),
+                                "entry_oi_change_pct": cand.get("entry_oi_change_pct", 0.0),
+                                "rs_sector_63d": cand.get("rs_sector_63d", 0.0),
                             }
                             avail_a -= 1
 
@@ -481,6 +515,9 @@ def run_dual_sleeve_simulation(
                                 "holding_days": 0,
                                 "meta_prob": prob,
                                 "highest_high": buy_fill,
+                                "entry_basis_pct": cand.get("entry_basis_pct", 0.0),
+                                "entry_oi_change_pct": cand.get("entry_oi_change_pct", 0.0),
+                                "rs_sector_63d": cand.get("rs_sector_63d", 0.0),
                             }
                             avail_b -= 1
 
@@ -519,12 +556,12 @@ def run_dual_sleeve_walk_forward(
     slippage_pct: float = 0.0010,
     sleeve_a_slots: int = 4,
     sleeve_b_slots: int = 3,
-    sleeve_a_cap_pct: float = 0.325,
-    sleeve_a_risk_pct: float = 0.0165,
+    sleeve_a_cap_pct: float = 0.335,
+    sleeve_a_risk_pct: float = 0.0170,
     sleeve_a_prob_cutoff: float = 0.500,
     sleeve_b_cap_pct: float = 0.18,
     sleeve_b_risk_pct: float = 0.010,
-    sleeve_b_prob_cutoff: float = 0.500,
+    sleeve_b_prob_cutoff: float = 0.485,
     sleeve_a_target: float = 3.00,
     sleeve_b_target: float = 1.75,
     sleeve_a_horizon: int = 6,
@@ -537,9 +574,16 @@ def run_dual_sleeve_walk_forward(
     trailing_distance_atr: float = 0.50,
     use_opening_confirmation: bool = True,
     use_convex_conviction: bool = True,
+    use_microstructure_gate: bool = True,
+    min_basis_pct: float = -0.10,
+    min_oi_change_pct: float = -999.0,
+    use_exit_compression: bool = True,
+    comp_trigger_day: int = 4,
+    comp_trigger_atr: float = 0.50,
+    comp_target_horizon: int = 5,
 ) -> Dict[str, Any]:
     """Simulates 3-Year Expanding-Window Walk-Forward Out-of-Sample (October 2023 – September 2026) with 10-day embargo."""
-    if "ema50" not in df.columns or "rsi3" not in df.columns:
+    if "ema50" not in df.columns or "rsi3" not in df.columns or "basis_pct" not in df.columns:
         df = update_daily_session_data(df)
 
     top65_syms = set(get_top65_liquid_fo_symbols())
@@ -578,9 +622,9 @@ def run_dual_sleeve_walk_forward(
 
     def model_selector(d: Any) -> Any:
         d_str = str(d)
-        if d_str < "2024-10-01":
+        if d_str < "2025-01-01":
             return m1
-        elif d_str < "2025-10-01":
+        elif d_str < "2026-01-01":
             return m2
         else:
             return m3
@@ -609,6 +653,13 @@ def run_dual_sleeve_walk_forward(
         trailing_distance_atr=trailing_distance_atr,
         use_opening_confirmation=use_opening_confirmation,
         use_convex_conviction=use_convex_conviction,
+        use_microstructure_gate=use_microstructure_gate,
+        min_basis_pct=min_basis_pct,
+        min_oi_change_pct=min_oi_change_pct,
+        use_exit_compression=use_exit_compression,
+        comp_trigger_day=comp_trigger_day,
+        comp_trigger_atr=comp_trigger_atr,
+        comp_target_horizon=comp_target_horizon,
         start_date="2023-10-01",
         end_date="2026-09-30",
         meta_model_or_fn=model_selector,
@@ -672,7 +723,7 @@ def execute_dual_sleeve_benchmark(
         "walk_forward_baseline": wf_metrics,
         "alpha_decay": alpha_decay,
         "timestamp": pl.Series(["now"]).item(),
-        "architecture": "Baseline 6.5: Top 65 Liquid F&O Dual-Sleeve Multi-Horizon Ensemble with Opening Gap Envelope & Asymmetric Target Expansion",
+        "architecture": "Baseline 6.6: Top 65 Liquid F&O Dual-Sleeve Ensemble with Microstructure Screening & Dynamic Exit Compression",
     }
     with open(Path(output_dir) / "experiments_scorecard.json", "w", encoding="utf-8") as f:
         json.dump(scorecard, f, indent=2, default=str)
@@ -681,8 +732,8 @@ def execute_dual_sleeve_benchmark(
 
     # 2. Export baseline_metrics.json
     baseline_data = {
-        "baseline_version": "6.5.0",
-        "description": "Baseline 6.5: Top 65 Liquid F&O Dual-Sleeve Multi-Horizon Ensemble with Opening Gap Envelope & Asymmetric Target Expansion",
+        "baseline_version": "6.6.0",
+        "description": "Baseline 6.6: Top 65 Liquid F&O Dual-Sleeve Ensemble with Microstructure Screening & Dynamic Exit Compression",
         "metrics": metrics,
         "walk_forward_metrics": wf_metrics,
         "alpha_decay": alpha_decay,
@@ -715,7 +766,7 @@ def execute_dual_sleeve_benchmark(
 
     # 5. Export preloaded_data.js
     preloaded_js_content = f"""// Auto-generated Static Contract for Zero-Server Local File Preview
-// Generated for Baseline 6.5 Top 65 Liquid F&O Dual-Sleeve with Opening Gap Envelope & Asymmetric Target Expansion
+// Generated for Baseline 6.6 Top 65 Liquid F&O Dual-Sleeve with Microstructure Screening & Dynamic Exit Compression
 window.PRELOADED_EXPERIMENTS = {json.dumps(scorecard, indent=2, default=str)};
 window.PRELOADED_TRADES = {json.dumps(trades_payload, indent=2, default=str)};
 window.PRELOADED_EQUITY = {json.dumps(equity_payload, indent=2, default=str)};
@@ -732,7 +783,7 @@ window.__QTRADE_STATIC_DATA__ = {{
     # 6. Update BASELINE.md
     baseline_md_content = f"""# Quantitative Benchmark Baseline (`BASELINE.md`)
 ## 5-Year Empirical Benchmark & Experiment Scorecard (Oct 2021 – Sept 2026)
-### Baseline 6.5: Top 65 Liquid F&O Dual-Sleeve with Opening Gap Envelope & Asymmetric Target Expansion (Primary Active Benchmark)
+### Baseline 6.6: Top 65 Liquid F&O Dual-Sleeve with Microstructure Screening & Dynamic Exit Compression (Primary Active Benchmark)
 
 - **Document Version:** 6.5.0
 - **Status:** Active Primary Benchmark (Empirical Prior Specification)

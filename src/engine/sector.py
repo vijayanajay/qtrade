@@ -74,6 +74,49 @@ STOCK_SECTOR_MAP: Dict[str, str] = {
     "MARICO": "NIFTY FMCG",
     "VBL": "NIFTY FMCG",
     "COLPAL": "NIFTY FMCG",
+    # NIFTY OIL & GAS / ENERGY
+    "RELIANCE": "NIFTY OIL & GAS",
+    "BPCL": "NIFTY OIL & GAS",
+    "ONGC": "NIFTY OIL & GAS",
+    "COALINDIA": "NIFTY OIL & GAS",
+    # NIFTY POWER / UTILITIES
+    "NTPC": "NIFTY POWER",
+    "POWERGRID": "NIFTY POWER",
+    "TATAPOWER": "NIFTY POWER",
+    "ADANIPOWER": "NIFTY POWER",
+    "ADANIGREEN": "NIFTY POWER",
+    # NIFTY FINANCIAL SERVICES & NBFC
+    "BAJAJFINSV": "NIFTY FINANCIAL SERVICES",
+    "BAJFINANCE": "NIFTY FINANCIAL SERVICES",
+    "CANBK": "NIFTY BANK",
+    "PFC": "NIFTY FINANCIAL SERVICES",
+    "RECLTD": "NIFTY FINANCIAL SERVICES",
+    "SHRIRAMFIN": "NIFTY FINANCIAL SERVICES",
+    "PAYTM": "NIFTY FINANCIAL SERVICES",
+    # NIFTY INFRA / CAPITAL GOODS / DEFENSE / PORTS
+    "LT": "NIFTY INFRA",
+    "BHEL": "NIFTY PSE",
+    "HAL": "NIFTY PSE",
+    "BEL": "NIFTY PSE",
+    "ADANIENT": "NIFTY INFRA",
+    "ADANIPORTS": "NIFTY INFRA",
+    "ULTRACEMCO": "NIFTY INFRA",
+    # NIFTY TELECOM
+    "BHARTIARTL": "NIFTY TELECOM",
+    "IDEA": "NIFTY TELECOM",
+    "INDUSTOWER": "NIFTY TELECOM",
+    # NIFTY REALTY
+    "DLF": "NIFTY REALTY",
+    # NIFTY CONSUMER & RETAIL
+    "TITAN": "NIFTY CONSUMER DURABLES",
+    "TRENT": "NIFTY RETAIL",
+    "ZOMATO": "NIFTY RETAIL",
+    "POLYCAB": "NIFTY CONSUMER DURABLES",
+    "DIXON": "NIFTY CONSUMER DURABLES",
+    # NIFTY MEDIA
+    "ZEEL": "NIFTY MEDIA",
+    # NIFTY METAL (ADDITIONAL)
+    "HINDCOPPER": "NIFTY METAL",
 }
 
 
@@ -84,6 +127,68 @@ def get_stock_sector(symbol: str) -> str:
     """
     clean_sym = symbol.strip().upper()
     return STOCK_SECTOR_MAP.get(clean_sym, "NIFTY 500")
+
+
+def compute_sector_residual_momentum(
+    df: pl.DataFrame,
+    lookback_days: int = 63,
+) -> pl.DataFrame:
+    """Computes 63-day Sector-Residual Momentum (RS_Sector = Ret_63d(stock) - Ret_63d(Sector Basket)).
+    
+    In accordance with Dr. Ernest P. Chan (Milestone 0036):
+    - Ret_63d(stock): Trailing 63-day percentage return strictly using closed bars [T - lookback, T].
+    - Ret_63d(Sector Basket): Cross-sectional equal-weighted average return of stocks within the same sector.
+    - If a sector has fewer than 2 active stocks on Date T, falls back to the broad universe mean return.
+    - RS_Sector = Ret_63d(stock) - Ret_63d(Sector Basket).
+    - Zero forward lookahead.
+    """
+    if "rs_sector_63d" in df.columns:
+        return df
+
+    sorted_df = df.sort(["symbol", "date"])
+
+    # 1. 63-day individual stock return
+    ret_expr = (
+        (pl.col("close") - pl.col("close").shift(lookback_days).over("symbol"))
+        / (pl.col("close").shift(lookback_days).over("symbol") + 1e-9)
+        * 100.0
+    )
+    sorted_df = sorted_df.with_columns(ret_expr.alias("ret_63d"))
+
+    # 2. Add sector column if not already present
+    if "sector" not in sorted_df.columns:
+        # Vectorized mapping using Python dict
+        sym_list = sorted_df["symbol"].unique().to_list()
+        sec_map_df = pl.DataFrame({
+            "symbol": sym_list,
+            "sector": [get_stock_sector(s) for s in sym_list],
+        })
+        sorted_df = sorted_df.join(sec_map_df, on="symbol", how="left")
+
+    # 3. Compute equal-weighted average return per sector on each date
+    sector_daily = (
+        sorted_df.group_by(["date", "sector"])
+        .agg(pl.col("ret_63d").mean().alias("sector_ret_63d"))
+    )
+
+    # Broad benchmark fallback for isolated sectors
+    broad_daily = (
+        sorted_df.group_by("date")
+        .agg(pl.col("ret_63d").mean().alias("broad_ret_63d"))
+    )
+
+    joined = (
+        sorted_df.join(sector_daily, on=["date", "sector"], how="left")
+        .join(broad_daily, on="date", how="left")
+    )
+
+    # 4. Sector-Residual Momentum: Ret(stock) - Ret(Sector)
+    # If sector return is null/empty, fall back to broad return
+    eff_sec_ret = pl.coalesce([pl.col("sector_ret_63d"), pl.col("broad_ret_63d"), pl.lit(0.0)])
+    rs_expr = (pl.col("ret_63d") - eff_sec_ret).fill_null(0.0).alias("rs_sector_63d")
+
+    result = joined.with_columns(rs_expr).drop(["ret_63d", "sector_ret_63d", "broad_ret_63d"])
+    return result
 
 
 def compute_relative_sector_strength(

@@ -111,6 +111,24 @@ def update_daily_session_data(df: pl.DataFrame) -> pl.DataFrame:
         )
         df = df.join(nifty_daily.select(["date", "nifty_dist_ema20_pct"]), on="date", how="left")
 
+    # Milestone 0036: F&O Microstructure Envelopes (Basis & Open Interest)
+    if "futures_close" in df.columns and "basis_pct" not in df.columns:
+        df = df.with_columns(
+            (((pl.col("futures_close") - pl.col("close")) / (pl.col("close") + 1e-9)) * 100.0).fill_null(0.0).alias("basis_pct")
+        )
+    if "futures_oi" in df.columns and "futures_change_oi" in df.columns and "oi_change_pct" not in df.columns:
+        prev_oi = pl.col("futures_oi") - pl.col("futures_change_oi")
+        df = df.with_columns(
+            (
+                (pl.col("futures_change_oi") / pl.when(prev_oi > 0).then(prev_oi).otherwise(pl.col("futures_oi") + 1e-9)) * 100.0
+            ).fill_null(0.0).alias("oi_change_pct")
+        )
+
+    # Milestone 0036: Sector-Residual Momentum
+    if "rs_sector_63d" not in df.columns:
+        from src.engine.sector import compute_sector_residual_momentum
+        df = compute_sector_residual_momentum(df, lookback_days=63)
+
     # Final cleanup of nulls / NaNs
     fill_expressions = [
         pl.col(c).fill_nan(0.0).fill_null(0.0).alias(c)
