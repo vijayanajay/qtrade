@@ -189,11 +189,23 @@ def run_daily_conviction_scan(
         rank_rs = float(row.get("rank_rs_63", 0.50))
         norm_atr = float(row.get("norm_atr_pct", 2.0))
 
-        # Primary Dip Absorption Condition
-        # Stock dips near/below 20 EMA or oversold RSI3, with delivery volume absorption and absorption candle
+        # Primary Dip Absorption Condition (Baseline 7.2 Multi-Tier RS Leader Dip)
+        # Tier 1 (Super-Leaders RS >= 0.80): RSI3 <= 48.0, deliv >= 1.08
+        # Tier 2 (Leaders RS >= 0.65): RSI3 <= 44.0, deliv >= 1.10
+        # Tier 3 (Broad): RSI3 <= 40.0, deliv >= 1.10
+        if rank_rs >= 0.80:
+            oversold = (rsi3_val <= 48.0 or close_p <= ema20_p * 1.01)
+            deliv_req = 1.08
+        elif rank_rs >= 0.65:
+            oversold = (rsi3_val <= 44.0 or close_p <= ema20_p * 1.01)
+            deliv_req = 1.10
+        else:
+            oversold = (rsi3_val <= 40.0 or close_p <= ema20_p * 1.01)
+            deliv_req = 1.10
+
         is_primary_dip = (
-            (close_p <= ema20_p * 1.01 or rsi3_val <= 38.0)
-            and deliv_ratio >= 1.05
+            oversold
+            and deliv_ratio >= deliv_req
             and range_pos >= 0.35
         )
 

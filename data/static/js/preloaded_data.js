@@ -1,102 +1,102 @@
 // Auto-generated Static Contract for Zero-Server Local File Preview
-// Generated for Baseline 7.1 Top 65 Liquid F&O Dual-Sleeve with Solo Elastic Allocation & Opportunistic Cash Sizing
+// Generated for Baseline 7.2 Top 65 Liquid F&O Multi-Tier RS Leader Dip Engine, Acceleration Profit Ratchet & 3-Slot Elastic Sizing
 window.PRELOADED_EXPERIMENTS = {
   "baseline": {
-    "calmar_ratio": 2.01,
-    "max_drawdown_pct": 8.29,
-    "max_drawdown_rupees": 83073.43,
-    "net_expectancy_atr": 0.3996,
-    "cagr_pct": 16.69,
-    "profit_factor": 3.25,
-    "historical_positive_frequency": 70.75,
+    "calmar_ratio": 2.26,
+    "max_drawdown_pct": 8.52,
+    "max_drawdown_rupees": 85769.61,
+    "net_expectancy_atr": 0.4258,
+    "cagr_pct": 19.29,
+    "profit_factor": 3.63,
+    "historical_positive_frequency": 72.32,
     "average_duration_days": 4.0,
-    "annualized_sharpe": 1.55,
+    "annualized_sharpe": 1.68,
     "deflated_sharpe_ratio": 1.0,
-    "sample_trade_count": 106,
+    "sample_trade_count": 112,
     "oos_profitable_years": 4
   },
   "walk_forward_baseline": {
-    "calmar_ratio": 1.33,
-    "max_drawdown_pct": 11.47,
-    "max_drawdown_rupees": 81298.68,
-    "net_expectancy_atr": 0.3387,
-    "cagr_pct": 15.22,
-    "profit_factor": 2.28,
+    "calmar_ratio": 1.58,
+    "max_drawdown_pct": 11.6,
+    "max_drawdown_rupees": 80631.49,
+    "net_expectancy_atr": 0.344,
+    "cagr_pct": 18.36,
+    "profit_factor": 2.62,
     "historical_positive_frequency": 63.01,
-    "average_duration_days": 3.5,
-    "annualized_sharpe": 1.31,
+    "average_duration_days": 3.7,
+    "annualized_sharpe": 1.4,
     "deflated_sharpe_ratio": 1.0,
     "sample_trade_count": 73,
     "oos_profitable_years": 2
   },
   "alpha_decay": {
-    "early_expectancy_atr": 0.4642,
-    "recent_expectancy_atr": 0.125,
-    "delta_expectancy_atr": -0.3392,
-    "decay_ratio": 0.27,
-    "early_profit_factor": 2.35,
-    "recent_profit_factor": 2.19,
-    "early_trade_count": 46,
-    "recent_trade_count": 27,
+    "early_expectancy_atr": 0.3827,
+    "recent_expectancy_atr": 0.2853,
+    "delta_expectancy_atr": -0.0975,
+    "decay_ratio": 0.75,
+    "early_profit_factor": 2.26,
+    "recent_profit_factor": 3.21,
+    "early_trade_count": 44,
+    "recent_trade_count": 29,
     "annual_breakdown": {
       "2024": {
-        "sample_trade_count": 43,
-        "net_expectancy_atr": 0.5447,
-        "profit_factor": 2.8,
-        "historical_positive_frequency": 67.44,
-        "net_pnl_rupees": 192401.65
+        "sample_trade_count": 40,
+        "net_expectancy_atr": 0.5022,
+        "profit_factor": 2.84,
+        "historical_positive_frequency": 65.0,
+        "net_pnl_rupees": 185734.38
       },
       "2025": {
-        "sample_trade_count": 14,
-        "net_expectancy_atr": 0.3753,
-        "profit_factor": 2.52,
-        "historical_positive_frequency": 64.29,
-        "net_pnl_rupees": 76165.86
+        "sample_trade_count": 13,
+        "net_expectancy_atr": 0.4259,
+        "profit_factor": 2.72,
+        "historical_positive_frequency": 61.54,
+        "net_pnl_rupees": 86085.81
       },
       "2026": {
-        "sample_trade_count": 14,
-        "net_expectancy_atr": -0.2159,
-        "profit_factor": 1.4,
-        "historical_positive_frequency": 50.0,
-        "net_pnl_rupees": 8199.44
+        "sample_trade_count": 17,
+        "net_expectancy_atr": 0.0937,
+        "profit_factor": 3.07,
+        "historical_positive_frequency": 64.71,
+        "net_pnl_rupees": 76226.07
       }
     },
-    "is_decay_acceptable": false,
-    "decay_status": "DECAY_DETECTED",
-    "decay_reason": "Decay Ratio 0.27 < 0.60 (Severe Alpha Decay)"
+    "is_decay_acceptable": true,
+    "decay_status": "PASSED",
+    "decay_reason": "Alpha decay within acceptable limits"
   },
   "timestamp": "now",
-  "architecture": "Baseline 7.1: Top 65 Liquid F&O Dual-Sleeve Ensemble with Solo Elastic Allocation & Opportunistic Cash Sizing"
+  "architecture": "Baseline 7.2: Top 65 Liquid F&O Multi-Tier RS Leader Dip Engine, Acceleration Profit Ratchet & 3-Slot Elastic Sizing"
 };
 window.PRELOADED_TRADES = {
-  "total_count": 106,
-  "total_trades": 106,
+  "total_count": 112,
+  "total_trades": 112,
   "trades": [
     {
       "trade_id": 0,
       "symbol": "INFY",
       "sleeve": "sleeve_a_swing",
       "entry_date": "2022-01-07",
-      "exit_date": "2022-01-14",
+      "exit_date": "2022-01-13",
       "shares": 196,
       "buy_raw_price": 1815.45,
       "buy_fill_price": 1817.27,
       "low_t0": 1800.0,
-      "highest_high": 1933.0,
-      "sell_fill_price": 1880.12,
+      "highest_high": 1912.5,
+      "sell_fill_price": 1870.74,
       "outcome_label": 1,
-      "holding_days": 6,
-      "is_gap_stop": true,
+      "holding_days": 5,
+      "is_gap_stop": false,
       "is_ratcheted": true,
       "entry_basis_pct": 0.36307624601147026,
       "entry_oi_change_pct": 7.387694690308858,
       "rs_sector_63d": 0.0,
       "atr14": 32.77857142857143,
-      "gross_gain": 12319.49,
+      "gross_gain": 10481.01,
       "gross_loss": 0.0,
-      "net_pnl": 11515.13,
-      "net_pnl_in_atr": 1.7923,
-      "total_statutory_charges": 804.36
+      "net_pnl": 9678.55,
+      "net_pnl_in_atr": 1.5065,
+      "total_statutory_charges": 802.46
     },
     {
       "trade_id": 1,
@@ -104,7 +104,7 @@ window.PRELOADED_TRADES = {
       "sleeve": "sleeve_a_swing",
       "entry_date": "2022-04-04",
       "exit_date": "2022-04-11",
-      "shares": 445,
+      "shares": 444,
       "buy_raw_price": 572.0,
       "buy_fill_price": 572.57,
       "low_t0": 561.45,
@@ -118,11 +118,11 @@ window.PRELOADED_TRADES = {
       "entry_oi_change_pct": 4.097205916881897,
       "rs_sector_63d": 12.609258501711713,
       "atr14": 19.796428571428546,
-      "gross_gain": 1423.11,
+      "gross_gain": 1419.91,
       "gross_loss": 0.0,
-      "net_pnl": 855.37,
+      "net_pnl": 853.45,
       "net_pnl_in_atr": 0.0971,
-      "total_statutory_charges": 567.74
+      "total_statutory_charges": 566.46
     },
     {
       "trade_id": 2,
@@ -130,7 +130,7 @@ window.PRELOADED_TRADES = {
       "sleeve": "sleeve_a_swing",
       "entry_date": "2022-09-06",
       "exit_date": "2022-09-13",
-      "shares": 1629,
+      "shares": 1623,
       "buy_raw_price": 224.0,
       "buy_fill_price": 224.22,
       "low_t0": 221.7,
@@ -144,11 +144,11 @@ window.PRELOADED_TRADES = {
       "entry_oi_change_pct": 7.380801017164654,
       "rs_sector_63d": -9.686367560902081,
       "atr14": 4.417857142857138,
-      "gross_gain": 3821.63,
+      "gross_gain": 3807.56,
       "gross_loss": 0.0,
-      "net_pnl": 3005.9,
+      "net_pnl": 2994.83,
       "net_pnl_in_atr": 0.4177,
-      "total_statutory_charges": 815.73
+      "total_statutory_charges": 812.73
     },
     {
       "trade_id": 3,
@@ -182,12 +182,12 @@ window.PRELOADED_TRADES = {
       "sleeve": "sleeve_a_swing",
       "entry_date": "2023-05-11",
       "exit_date": "2023-05-17",
-      "shares": 2557,
+      "shares": 2548,
       "buy_raw_price": 179.4,
       "buy_fill_price": 179.58,
       "low_t0": 172.8,
       "highest_high": 190.0,
-      "sell_fill_price": 185.04,
+      "sell_fill_price": 186.13,
       "outcome_label": 1,
       "holding_days": 5,
       "is_gap_stop": false,
@@ -196,11 +196,11 @@ window.PRELOADED_TRADES = {
       "entry_oi_change_pct": 2.646274907983247,
       "rs_sector_63d": 9.177761405934906,
       "atr14": 4.360714285714287,
-      "gross_gain": 13962.75,
+      "gross_gain": 16690.93,
       "gross_loss": 0.0,
-      "net_pnl": 12927.77,
-      "net_pnl_in_atr": 1.1594,
-      "total_statutory_charges": 1034.98
+      "net_pnl": 15656.7,
+      "net_pnl_in_atr": 1.4091,
+      "total_statutory_charges": 1034.23
     },
     {
       "trade_id": 5,
@@ -208,7 +208,7 @@ window.PRELOADED_TRADES = {
       "sleeve": "sleeve_a_swing",
       "entry_date": "2023-05-11",
       "exit_date": "2023-05-17",
-      "shares": 185,
+      "shares": 184,
       "buy_raw_price": 302.0,
       "buy_fill_price": 302.3,
       "low_t0": 293.0,
@@ -222,71 +222,45 @@ window.PRELOADED_TRADES = {
       "entry_oi_change_pct": -7.6006124234470684,
       "rs_sector_63d": -1.1544121959827818,
       "atr14": 8.035714285714281,
-      "gross_gain": 223.48,
+      "gross_gain": 222.27,
       "gross_loss": 0.0,
-      "net_pnl": 98.95,
+      "net_pnl": 98.42,
       "net_pnl_in_atr": 0.0666,
-      "total_statutory_charges": 124.53
+      "total_statutory_charges": 123.85
     },
     {
       "trade_id": 6,
-      "symbol": "ITC",
-      "sleeve": "sleeve_b_tactical",
-      "entry_date": "2023-05-22",
-      "exit_date": "2023-05-24",
-      "shares": 343,
-      "buy_raw_price": 421.95,
-      "buy_fill_price": 422.37,
-      "low_t0": 411.35,
-      "highest_high": 434.75,
-      "sell_fill_price": 433.07,
-      "outcome_label": 1,
-      "holding_days": 3,
-      "is_gap_stop": false,
-      "is_ratcheted": true,
-      "entry_basis_pct": 0.26199833273725043,
-      "entry_oi_change_pct": -7.2445437966939235,
-      "rs_sector_63d": -0.5265164786304268,
-      "atr14": 7.657142857142844,
-      "gross_gain": 3669.43,
-      "gross_loss": 0.0,
-      "net_pnl": 3343.66,
-      "net_pnl_in_atr": 1.2731,
-      "total_statutory_charges": 325.77
-    },
-    {
-      "trade_id": 7,
       "symbol": "RELIANCE",
       "sleeve": "sleeve_a_swing",
       "entry_date": "2023-05-26",
-      "exit_date": "2023-05-31",
-      "shares": 192,
+      "exit_date": "2023-05-30",
+      "shares": 191,
       "buy_raw_price": 2458.0,
       "buy_fill_price": 2460.46,
       "low_t0": 2416.05,
       "highest_high": 2537.7,
-      "sell_fill_price": 2497.5,
+      "sell_fill_price": 2511.88,
       "outcome_label": 1,
-      "holding_days": 4,
-      "is_gap_stop": true,
+      "holding_days": 3,
+      "is_gap_stop": false,
       "is_ratcheted": true,
       "entry_basis_pct": 0.0717227812045035,
       "entry_oi_change_pct": -92.67166499039956,
       "rs_sector_63d": -6.48194657287516,
       "atr14": 31.221428571428564,
-      "gross_gain": 7112.06,
+      "gross_gain": 9821.6,
       "gross_loss": 0.0,
-      "net_pnl": 6054.79,
-      "net_pnl_in_atr": 1.0101,
-      "total_statutory_charges": 1057.27
+      "net_pnl": 8766.98,
+      "net_pnl_in_atr": 1.4702,
+      "total_statutory_charges": 1054.62
     },
     {
-      "trade_id": 8,
+      "trade_id": 7,
       "symbol": "POWERGRID",
       "sleeve": "sleeve_a_swing",
       "entry_date": "2023-06-01",
       "exit_date": "2023-06-08",
-      "shares": 2055,
+      "shares": 2056,
       "buy_raw_price": 232.95,
       "buy_fill_price": 233.18,
       "low_t0": 230.0,
@@ -300,14 +274,14 @@ window.PRELOADED_TRADES = {
       "entry_oi_change_pct": 1.2461576804851708,
       "rs_sector_63d": -24.52275632845091,
       "atr14": 4.70357142857143,
-      "gross_gain": 16906.59,
+      "gross_gain": 16914.81,
       "gross_loss": 0.0,
-      "net_pnl": 15824.08,
+      "net_pnl": 15831.79,
       "net_pnl_in_atr": 1.6371,
-      "total_statutory_charges": 1082.51
+      "total_statutory_charges": 1083.02
     },
     {
-      "trade_id": 9,
+      "trade_id": 8,
       "symbol": "NTPC",
       "sleeve": "sleeve_a_swing",
       "entry_date": "2023-06-02",
@@ -317,7 +291,7 @@ window.PRELOADED_TRADES = {
       "buy_fill_price": 176.08,
       "low_t0": 171.85,
       "highest_high": 184.35,
-      "sell_fill_price": 181.97,
+      "sell_fill_price": 182.7,
       "outcome_label": 1,
       "holding_days": 6,
       "is_gap_stop": false,
@@ -326,14 +300,14 @@ window.PRELOADED_TRADES = {
       "entry_oi_change_pct": -2.4090541632983022,
       "rs_sector_63d": -36.88596666772913,
       "atr14": 2.9392857142857167,
-      "gross_gain": 1956.84,
+      "gross_gain": 2199.2,
       "gross_loss": 0.0,
-      "net_pnl": 1824.89,
-      "net_pnl_in_atr": 1.8701,
-      "total_statutory_charges": 131.95
+      "net_pnl": 2067.0,
+      "net_pnl_in_atr": 2.1182,
+      "total_statutory_charges": 132.2
     },
     {
-      "trade_id": 10,
+      "trade_id": 9,
       "symbol": "MARUTI",
       "sleeve": "sleeve_a_swing",
       "entry_date": "2023-06-21",
@@ -357,6 +331,32 @@ window.PRELOADED_TRADES = {
       "net_pnl": -8982.14,
       "net_pnl_in_atr": -1.2132,
       "total_statutory_charges": 1091.04
+    },
+    {
+      "trade_id": 10,
+      "symbol": "ADANIENT",
+      "sleeve": "sleeve_a_swing",
+      "entry_date": "2023-06-23",
+      "exit_date": "2023-06-23",
+      "shares": 25,
+      "buy_raw_price": 2392.3,
+      "buy_fill_price": 2394.69,
+      "low_t0": 2360.0,
+      "highest_high": 2394.69,
+      "sell_fill_price": 2323.06,
+      "outcome_label": -1,
+      "holding_days": 1,
+      "is_gap_stop": false,
+      "is_ratcheted": false,
+      "entry_basis_pct": 0.177286474084815,
+      "entry_oi_change_pct": -2.410847647498133,
+      "rs_sector_63d": 15.740675533165266,
+      "atr14": 69.30714285714284,
+      "gross_gain": 0.0,
+      "gross_loss": 1790.81,
+      "net_pnl": -1922.0,
+      "net_pnl_in_atr": -1.1093,
+      "total_statutory_charges": 131.19
     },
     {
       "trade_id": 11,
@@ -416,7 +416,7 @@ window.PRELOADED_TRADES = {
       "sleeve": "sleeve_a_swing",
       "entry_date": "2023-07-17",
       "exit_date": "2023-07-20",
-      "shares": 1821,
+      "shares": 1816,
       "buy_raw_price": 188.45,
       "buy_fill_price": 188.64,
       "low_t0": 184.75,
@@ -430,11 +430,11 @@ window.PRELOADED_TRADES = {
       "entry_oi_change_pct": -1.6843166918809886,
       "rs_sector_63d": -2.7188467324187915,
       "atr14": 3.9142857142857133,
-      "gross_gain": 7050.09,
+      "gross_gain": 7030.73,
       "gross_loss": 0.0,
-      "net_pnl": 6279.36,
+      "net_pnl": 6262.1,
       "net_pnl_in_atr": 0.881,
-      "total_statutory_charges": 770.73
+      "total_statutory_charges": 768.63
     },
     {
       "trade_id": 14,
@@ -442,7 +442,7 @@ window.PRELOADED_TRADES = {
       "sleeve": "sleeve_a_swing",
       "entry_date": "2023-07-31",
       "exit_date": "2023-08-03",
-      "shares": 109,
+      "shares": 108,
       "buy_raw_price": 4020.0,
       "buy_fill_price": 4024.02,
       "low_t0": 4000.05,
@@ -456,11 +456,11 @@ window.PRELOADED_TRADES = {
       "entry_oi_change_pct": 5.926946933149552,
       "rs_sector_63d": 5.8852071396885535,
       "atr14": 116.57857142857142,
-      "gross_gain": 10012.74,
+      "gross_gain": 9920.88,
       "gross_loss": 0.0,
-      "net_pnl": 9027.56,
+      "net_pnl": 8944.73,
       "net_pnl_in_atr": 0.7104,
-      "total_statutory_charges": 985.18
+      "total_statutory_charges": 976.15
     },
     {
       "trade_id": 15,
@@ -468,7 +468,7 @@ window.PRELOADED_TRADES = {
       "sleeve": "sleeve_a_swing",
       "entry_date": "2023-08-16",
       "exit_date": "2023-08-18",
-      "shares": 205,
+      "shares": 204,
       "buy_raw_price": 2450.0,
       "buy_fill_price": 2452.45,
       "low_t0": 2400.05,
@@ -482,19 +482,45 @@ window.PRELOADED_TRADES = {
       "entry_oi_change_pct": -2.883729947172006,
       "rs_sector_63d": 12.847964095712388,
       "atr14": 68.78214285714287,
-      "gross_gain": 41756.45,
+      "gross_gain": 41552.76,
       "gross_loss": 0.0,
-      "net_pnl": 40595.84,
+      "net_pnl": 40397.82,
       "net_pnl_in_atr": 2.8791,
-      "total_statutory_charges": 1160.61
+      "total_statutory_charges": 1154.94
     },
     {
       "trade_id": 16,
+      "symbol": "SUNPHARMA",
+      "sleeve": "sleeve_a_swing",
+      "entry_date": "2023-09-01",
+      "exit_date": "2023-09-07",
+      "shares": 476,
+      "buy_raw_price": 1112.0,
+      "buy_fill_price": 1113.11,
+      "low_t0": 1101.7,
+      "highest_high": 1149.0,
+      "sell_fill_price": 1133.7,
+      "outcome_label": 1,
+      "holding_days": 5,
+      "is_gap_stop": false,
+      "is_ratcheted": true,
+      "entry_basis_pct": -0.11694854264112857,
+      "entry_oi_change_pct": -77.2355469291557,
+      "rs_sector_63d": 6.273705288234199,
+      "atr14": 18.889285714285702,
+      "gross_gain": 9799.89,
+      "gross_loss": 0.0,
+      "net_pnl": 8612.19,
+      "net_pnl_in_atr": 0.9578,
+      "total_statutory_charges": 1187.7
+    },
+    {
+      "trade_id": 17,
       "symbol": "ADANIPORTS",
       "sleeve": "sleeve_a_swing",
       "entry_date": "2023-09-04",
       "exit_date": "2023-09-08",
-      "shares": 593,
+      "shares": 91,
       "buy_raw_price": 807.55,
       "buy_fill_price": 808.36,
       "low_t0": 779.65,
@@ -508,37 +534,11 @@ window.PRELOADED_TRADES = {
       "entry_oi_change_pct": 2.2433097752719764,
       "rs_sector_63d": -0.18881409801572602,
       "atr14": 28.339285714285705,
-      "gross_gain": 9376.78,
+      "gross_gain": 1438.93,
       "gross_loss": 0.0,
-      "net_pnl": 8301.72,
+      "net_pnl": 1273.96,
       "net_pnl_in_atr": 0.494,
-      "total_statutory_charges": 1075.06
-    },
-    {
-      "trade_id": 17,
-      "symbol": "ADANIENT",
-      "sleeve": "sleeve_a_swing",
-      "entry_date": "2023-09-05",
-      "exit_date": "2023-09-12",
-      "shares": 50,
-      "buy_raw_price": 2482.0,
-      "buy_fill_price": 2484.48,
-      "low_t0": 2450.05,
-      "highest_high": 2630.25,
-      "sell_fill_price": 2555.56,
-      "outcome_label": 1,
-      "holding_days": 6,
-      "is_gap_stop": false,
-      "is_ratcheted": true,
-      "entry_basis_pct": 0.6638063628265787,
-      "entry_oi_change_pct": -2.144548113076173,
-      "rs_sector_63d": -8.079419316664415,
-      "atr14": 96.16785714285707,
-      "gross_gain": 3553.9,
-      "gross_loss": 0.0,
-      "net_pnl": 3274.15,
-      "net_pnl_in_atr": 0.6809,
-      "total_statutory_charges": 279.75
+      "total_statutory_charges": 164.97
     },
     {
       "trade_id": 18,
@@ -546,7 +546,7 @@ window.PRELOADED_TRADES = {
       "sleeve": "sleeve_a_swing",
       "entry_date": "2023-09-14",
       "exit_date": "2023-09-21",
-      "shares": 108,
+      "shares": 107,
       "buy_raw_price": 5067.95,
       "buy_fill_price": 5073.02,
       "low_t0": 4849.45,
@@ -560,11 +560,11 @@ window.PRELOADED_TRADES = {
       "entry_oi_change_pct": 7.459867799811143,
       "rs_sector_63d": 17.7116605477948,
       "atr14": 120.31785714285726,
-      "gross_gain": 14205.46,
+      "gross_gain": 14073.93,
       "gross_loss": 0.0,
-      "net_pnl": 12973.09,
+      "net_pnl": 12852.97,
       "net_pnl_in_atr": 0.9984,
-      "total_statutory_charges": 1232.37
+      "total_statutory_charges": 1220.96
     },
     {
       "trade_id": 19,
@@ -572,7 +572,7 @@ window.PRELOADED_TRADES = {
       "sleeve": "sleeve_a_swing",
       "entry_date": "2023-09-27",
       "exit_date": "2023-09-28",
-      "shares": 497,
+      "shares": 495,
       "buy_raw_price": 1126.15,
       "buy_fill_price": 1127.28,
       "low_t0": 1118.5,
@@ -586,40 +586,14 @@ window.PRELOADED_TRADES = {
       "entry_oi_change_pct": -15.351314207180897,
       "rs_sector_63d": 6.411948755626818,
       "atr14": 14.614285714285709,
-      "gross_gain": 2243.38,
+      "gross_gain": 2234.36,
       "gross_loss": 0.0,
-      "net_pnl": 995.91,
+      "net_pnl": 991.91,
       "net_pnl_in_atr": 0.1371,
-      "total_statutory_charges": 1247.47
+      "total_statutory_charges": 1242.45
     },
     {
       "trade_id": 20,
-      "symbol": "ADANIPORTS",
-      "sleeve": "sleeve_b_tactical",
-      "entry_date": "2023-10-16",
-      "exit_date": "2023-10-16",
-      "shares": 169,
-      "buy_raw_price": 818.5,
-      "buy_fill_price": 819.32,
-      "low_t0": 805.85,
-      "highest_high": 819.32,
-      "sell_fill_price": 803.97,
-      "outcome_label": -1,
-      "holding_days": 1,
-      "is_gap_stop": false,
-      "is_ratcheted": false,
-      "entry_basis_pct": 0.3379416282637936,
-      "entry_oi_change_pct": 1.1889317928603043,
-      "rs_sector_63d": 2.1830472181308362,
-      "atr14": 18.18214285714286,
-      "gross_gain": 0.0,
-      "gross_loss": 2593.9,
-      "net_pnl": -2898.95,
-      "net_pnl_in_atr": -0.9434,
-      "total_statutory_charges": 305.05
-    },
-    {
-      "trade_id": 21,
       "symbol": "PERSISTENT",
       "sleeve": "sleeve_a_swing",
       "entry_date": "2023-10-19",
@@ -645,12 +619,12 @@ window.PRELOADED_TRADES = {
       "total_statutory_charges": 986.82
     },
     {
-      "trade_id": 22,
+      "trade_id": 21,
       "symbol": "NTPC",
       "sleeve": "sleeve_a_swing",
       "entry_date": "2023-10-26",
       "exit_date": "2023-10-30",
-      "shares": 1939,
+      "shares": 1937,
       "buy_raw_price": 230.85,
       "buy_fill_price": 231.08,
       "low_t0": 228.35,
@@ -664,14 +638,14 @@ window.PRELOADED_TRADES = {
       "entry_oi_change_pct": -24.851518184851518,
       "rs_sector_63d": 12.865105151602533,
       "atr14": 4.689285714285715,
-      "gross_gain": 7017.53,
+      "gross_gain": 7010.29,
       "gross_loss": 0.0,
-      "net_pnl": 6014.46,
+      "net_pnl": 6008.24,
       "net_pnl_in_atr": 0.6615,
-      "total_statutory_charges": 1003.07
+      "total_statutory_charges": 1002.05
     },
     {
-      "trade_id": 23,
+      "trade_id": 22,
       "symbol": "RECLTD",
       "sleeve": "sleeve_a_swing",
       "entry_date": "2023-10-27",
@@ -697,7 +671,7 @@ window.PRELOADED_TRADES = {
       "total_statutory_charges": 401.69
     },
     {
-      "trade_id": 24,
+      "trade_id": 23,
       "symbol": "SHRIRAMFIN",
       "sleeve": "sleeve_a_swing",
       "entry_date": "2023-12-14",
@@ -707,7 +681,7 @@ window.PRELOADED_TRADES = {
       "buy_fill_price": 2008.01,
       "low_t0": 1976.05,
       "highest_high": 2130.0,
-      "sell_fill_price": 2092.89,
+      "sell_fill_price": 2104.54,
       "outcome_label": 1,
       "holding_days": 2,
       "is_gap_stop": false,
@@ -716,14 +690,14 @@ window.PRELOADED_TRADES = {
       "entry_oi_change_pct": 2.6428212430892946,
       "rs_sector_63d": -10.969386534146327,
       "atr14": 46.696428571428605,
-      "gross_gain": 23852.4,
+      "gross_gain": 27126.05,
       "gross_loss": 0.0,
-      "net_pnl": 22573.67,
-      "net_pnl_in_atr": 1.7203,
-      "total_statutory_charges": 1278.73
+      "net_pnl": 25843.91,
+      "net_pnl_in_atr": 1.9696,
+      "total_statutory_charges": 1282.14
     },
     {
-      "trade_id": 25,
+      "trade_id": 24,
       "symbol": "M&M",
       "sleeve": "sleeve_a_swing",
       "entry_date": "2023-12-22",
@@ -733,7 +707,7 @@ window.PRELOADED_TRADES = {
       "buy_fill_price": 1631.63,
       "low_t0": 1620.4,
       "highest_high": 1758.0,
-      "sell_fill_price": 1754.16,
+      "sell_fill_price": 1717.52,
       "outcome_label": 1,
       "holding_days": 5,
       "is_gap_stop": false,
@@ -742,19 +716,19 @@ window.PRELOADED_TRADES = {
       "entry_oi_change_pct": -4.133067348486977,
       "rs_sector_63d": -11.288681526542351,
       "atr14": 41.42857142857143,
-      "gross_gain": 14213.48,
+      "gross_gain": 9963.24,
       "gross_loss": 0.0,
-      "net_pnl": 13778.12,
-      "net_pnl_in_atr": 2.867,
-      "total_statutory_charges": 435.36
+      "net_pnl": 9532.27,
+      "net_pnl_in_atr": 1.9835,
+      "total_statutory_charges": 430.97
     },
     {
-      "trade_id": 26,
+      "trade_id": 25,
       "symbol": "SHRIRAMFIN",
       "sleeve": "sleeve_a_swing",
       "entry_date": "2023-12-22",
       "exit_date": "2024-01-01",
-      "shares": 230,
+      "shares": 231,
       "buy_raw_price": 2029.9,
       "buy_fill_price": 2031.93,
       "low_t0": 1972.0,
@@ -768,19 +742,19 @@ window.PRELOADED_TRADES = {
       "entry_oi_change_pct": -1.5608064166486018,
       "rs_sector_63d": -8.3620281644406,
       "atr14": 64.98928571428573,
-      "gross_gain": 3420.12,
+      "gross_gain": 3434.99,
       "gross_loss": 0.0,
-      "net_pnl": 2377.93,
+      "net_pnl": 2388.26,
       "net_pnl_in_atr": 0.1591,
-      "total_statutory_charges": 1042.19
+      "total_statutory_charges": 1046.73
     },
     {
-      "trade_id": 27,
+      "trade_id": 26,
       "symbol": "TECHM",
       "sleeve": "sleeve_a_swing",
       "entry_date": "2024-01-05",
       "exit_date": "2024-01-11",
-      "shares": 382,
+      "shares": 381,
       "buy_raw_price": 1254.9,
       "buy_fill_price": 1256.15,
       "low_t0": 1231.7,
@@ -795,13 +769,13 @@ window.PRELOADED_TRADES = {
       "rs_sector_63d": -9.148865548609999,
       "atr14": 36.28928571428571,
       "gross_gain": 0.0,
-      "gross_loss": 3057.87,
-      "net_pnl": -4121.15,
+      "gross_loss": 3049.87,
+      "net_pnl": -4110.36,
       "net_pnl_in_atr": -0.2973,
-      "total_statutory_charges": 1063.28
+      "total_statutory_charges": 1060.49
     },
     {
-      "trade_id": 28,
+      "trade_id": 27,
       "symbol": "M&M",
       "sleeve": "sleeve_a_swing",
       "entry_date": "2024-01-10",
@@ -827,12 +801,12 @@ window.PRELOADED_TRADES = {
       "total_statutory_charges": 423.28
     },
     {
-      "trade_id": 29,
+      "trade_id": 28,
       "symbol": "ZOMATO",
       "sleeve": "sleeve_a_swing",
       "entry_date": "2024-01-19",
       "exit_date": "2024-01-23",
-      "shares": 4533,
+      "shares": 4522,
       "buy_raw_price": 130.5,
       "buy_fill_price": 130.63,
       "low_t0": 121.6,
@@ -846,19 +820,19 @@ window.PRELOADED_TRADES = {
       "entry_oi_change_pct": 0.0,
       "rs_sector_63d": -18.948543405112908,
       "atr14": 4.714285714285717,
-      "gross_gain": 2354.89,
+      "gross_gain": 2349.18,
       "gross_loss": 0.0,
-      "net_pnl": 1036.43,
+      "net_pnl": 1033.92,
       "net_pnl_in_atr": 0.0485,
-      "total_statutory_charges": 1318.46
+      "total_statutory_charges": 1315.26
     },
     {
-      "trade_id": 30,
+      "trade_id": 29,
       "symbol": "POWERGRID",
       "sleeve": "sleeve_a_swing",
       "entry_date": "2024-01-19",
       "exit_date": "2024-01-24",
-      "shares": 307,
+      "shares": 306,
       "buy_raw_price": 235.0,
       "buy_fill_price": 235.23,
       "low_t0": 226.05,
@@ -872,19 +846,19 @@ window.PRELOADED_TRADES = {
       "entry_oi_change_pct": -4.428771456723539,
       "rs_sector_63d": -21.383193897804546,
       "atr14": 4.917857142857138,
-      "gross_gain": 207.23,
+      "gross_gain": 206.55,
       "gross_loss": 0.0,
-      "net_pnl": 46.52,
+      "net_pnl": 46.36,
       "net_pnl_in_atr": 0.0308,
-      "total_statutory_charges": 160.71
+      "total_statutory_charges": 160.19
     },
     {
-      "trade_id": 31,
+      "trade_id": 30,
       "symbol": "ADANIENT",
       "sleeve": "sleeve_a_swing",
       "entry_date": "2024-01-25",
       "exit_date": "2024-01-25",
-      "shares": 204,
+      "shares": 203,
       "buy_raw_price": 2903.45,
       "buy_fill_price": 2906.35,
       "low_t0": 2871.25,
@@ -899,18 +873,18 @@ window.PRELOADED_TRADES = {
       "rs_sector_63d": -3.6356882304073466,
       "atr14": 79.54642857142858,
       "gross_gain": 0.0,
-      "gross_loss": 16804.18,
-      "net_pnl": -18104.45,
+      "gross_loss": 16721.81,
+      "net_pnl": -18015.71,
       "net_pnl_in_atr": -1.1157,
-      "total_statutory_charges": 1300.27
+      "total_statutory_charges": 1293.9
     },
     {
-      "trade_id": 32,
+      "trade_id": 31,
       "symbol": "VBL",
       "sleeve": "sleeve_a_swing",
       "entry_date": "2024-01-29",
       "exit_date": "2024-02-05",
-      "shares": 422,
+      "shares": 421,
       "buy_raw_price": 1250.0,
       "buy_fill_price": 1251.25,
       "low_t0": 1221.0,
@@ -924,14 +898,14 @@ window.PRELOADED_TRADES = {
       "entry_oi_change_pct": 0.0,
       "rs_sector_63d": 23.40833425209469,
       "atr14": 34.546428571428564,
-      "gross_gain": 10554.22,
+      "gross_gain": 10529.21,
       "gross_loss": 0.0,
-      "net_pnl": 9369.77,
+      "net_pnl": 9347.57,
       "net_pnl_in_atr": 0.6427,
-      "total_statutory_charges": 1184.45
+      "total_statutory_charges": 1181.64
     },
     {
-      "trade_id": 33,
+      "trade_id": 32,
       "symbol": "TRENT",
       "sleeve": "sleeve_a_swing",
       "entry_date": "2024-02-01",
@@ -957,7 +931,7 @@ window.PRELOADED_TRADES = {
       "total_statutory_charges": 261.62
     },
     {
-      "trade_id": 34,
+      "trade_id": 33,
       "symbol": "HAL",
       "sleeve": "sleeve_a_swing",
       "entry_date": "2024-02-07",
@@ -983,7 +957,7 @@ window.PRELOADED_TRADES = {
       "total_statutory_charges": 1050.03
     },
     {
-      "trade_id": 35,
+      "trade_id": 34,
       "symbol": "ULTRACEMCO",
       "sleeve": "sleeve_a_swing",
       "entry_date": "2024-02-15",
@@ -1009,12 +983,12 @@ window.PRELOADED_TRADES = {
       "total_statutory_charges": 1052.28
     },
     {
-      "trade_id": 36,
+      "trade_id": 35,
       "symbol": "BHARTIARTL",
       "sleeve": "sleeve_a_swing",
       "entry_date": "2024-02-26",
       "exit_date": "2024-02-29",
-      "shares": 427,
+      "shares": 426,
       "buy_raw_price": 1118.1,
       "buy_fill_price": 1119.22,
       "low_t0": 1115.3,
@@ -1029,13 +1003,13 @@ window.PRELOADED_TRADES = {
       "rs_sector_63d": -8.96250112799192,
       "atr14": 24.20714285714288,
       "gross_gain": 0.0,
-      "gross_loss": 635.42,
-      "net_pnl": -1696.9,
+      "gross_loss": 633.93,
+      "net_pnl": -1692.9,
       "net_pnl_in_atr": -0.1642,
-      "total_statutory_charges": 1061.48
+      "total_statutory_charges": 1058.97
     },
     {
-      "trade_id": 37,
+      "trade_id": 36,
       "symbol": "INFY",
       "sleeve": "sleeve_a_swing",
       "entry_date": "2024-02-28",
@@ -1061,7 +1035,7 @@ window.PRELOADED_TRADES = {
       "total_statutory_charges": 423.43
     },
     {
-      "trade_id": 38,
+      "trade_id": 37,
       "symbol": "TRENT",
       "sleeve": "sleeve_a_swing",
       "entry_date": "2024-03-07",
@@ -1087,12 +1061,12 @@ window.PRELOADED_TRADES = {
       "total_statutory_charges": 440.71
     },
     {
-      "trade_id": 39,
+      "trade_id": 38,
       "symbol": "HCLTECH",
       "sleeve": "sleeve_a_swing",
       "entry_date": "2024-03-06",
       "exit_date": "2024-03-13",
-      "shares": 293,
+      "shares": 292,
       "buy_raw_price": 1613.0,
       "buy_fill_price": 1614.61,
       "low_t0": 1607.05,
@@ -1106,19 +1080,19 @@ window.PRELOADED_TRADES = {
       "entry_oi_change_pct": -0.40137909741161937,
       "rs_sector_63d": 4.710773119185102,
       "atr14": 33.02142857142859,
-      "gross_gain": 6591.62,
+      "gross_gain": 6569.12,
       "gross_loss": 0.0,
-      "net_pnl": 5533.4,
+      "net_pnl": 5514.5,
       "net_pnl_in_atr": 0.5719,
-      "total_statutory_charges": 1058.22
+      "total_statutory_charges": 1054.62
     },
     {
-      "trade_id": 40,
+      "trade_id": 39,
       "symbol": "TATASTEEL",
       "sleeve": "sleeve_a_swing",
       "entry_date": "2024-03-15",
       "exit_date": "2024-03-20",
-      "shares": 1385,
+      "shares": 1374,
       "buy_raw_price": 142.9,
       "buy_fill_price": 143.04,
       "low_t0": 138.35,
@@ -1132,14 +1106,14 @@ window.PRELOADED_TRADES = {
       "entry_oi_change_pct": 2.591264667535854,
       "rs_sector_63d": -11.843144449852122,
       "atr14": 5.107142857142857,
-      "gross_gain": 7516.53,
+      "gross_gain": 7456.84,
       "gross_loss": 0.0,
-      "net_pnl": 7068.44,
+      "net_pnl": 7012.31,
       "net_pnl_in_atr": 0.9993,
-      "total_statutory_charges": 448.09
+      "total_statutory_charges": 444.53
     },
     {
-      "trade_id": 41,
+      "trade_id": 40,
       "symbol": "VBL",
       "sleeve": "sleeve_a_swing",
       "entry_date": "2024-03-14",
@@ -1165,7 +1139,7 @@ window.PRELOADED_TRADES = {
       "total_statutory_charges": 1087.64
     },
     {
-      "trade_id": 42,
+      "trade_id": 41,
       "symbol": "HEROMOTOCO",
       "sleeve": "sleeve_a_swing",
       "entry_date": "2024-04-05",
@@ -1191,7 +1165,7 @@ window.PRELOADED_TRADES = {
       "total_statutory_charges": 439.41
     },
     {
-      "trade_id": 43,
+      "trade_id": 42,
       "symbol": "TRENT",
       "sleeve": "sleeve_a_swing",
       "entry_date": "2024-04-04",
@@ -1217,17 +1191,17 @@ window.PRELOADED_TRADES = {
       "total_statutory_charges": 1110.85
     },
     {
-      "trade_id": 44,
+      "trade_id": 43,
       "symbol": "CANBK",
       "sleeve": "sleeve_a_swing",
       "entry_date": "2024-04-22",
       "exit_date": "2024-04-29",
-      "shares": 860,
+      "shares": 858,
       "buy_raw_price": 585.05,
       "buy_fill_price": 585.64,
       "low_t0": 562.7,
       "highest_high": 624.75,
-      "sell_fill_price": 620.23,
+      "sell_fill_price": 616.61,
       "outcome_label": 1,
       "holding_days": 6,
       "is_gap_stop": false,
@@ -1236,14 +1210,14 @@ window.PRELOADED_TRADES = {
       "entry_oi_change_pct": -9.914484233030466,
       "rs_sector_63d": 18.034956792162863,
       "atr14": 14.342857142857156,
-      "gross_gain": 29751.66,
+      "gross_gain": 26576.51,
       "gross_loss": 0.0,
-      "net_pnl": 28601.5,
-      "net_pnl_in_atr": 2.3188,
-      "total_statutory_charges": 1150.16
+      "net_pnl": 25432.24,
+      "net_pnl_in_atr": 2.0666,
+      "total_statutory_charges": 1144.27
     },
     {
-      "trade_id": 45,
+      "trade_id": 44,
       "symbol": "MARUTI",
       "sleeve": "sleeve_a_swing",
       "entry_date": "2024-05-08",
@@ -1269,12 +1243,12 @@ window.PRELOADED_TRADES = {
       "total_statutory_charges": 1452.41
     },
     {
-      "trade_id": 46,
+      "trade_id": 45,
       "symbol": "BEL",
       "sleeve": "sleeve_a_swing",
       "entry_date": "2024-05-14",
       "exit_date": "2024-05-17",
-      "shares": 398,
+      "shares": 377,
       "buy_raw_price": 225.75,
       "buy_fill_price": 225.98,
       "low_t0": 221.0,
@@ -1288,14 +1262,14 @@ window.PRELOADED_TRADES = {
       "entry_oi_change_pct": 7.858286629303443,
       "rs_sector_63d": -3.0947109386394906,
       "atr14": 6.514285714285718,
-      "gross_gain": 7683.09,
+      "gross_gain": 7277.7,
       "gross_loss": 0.0,
-      "net_pnl": 7475.24,
+      "net_pnl": 7080.82,
       "net_pnl_in_atr": 2.8832,
-      "total_statutory_charges": 207.85
+      "total_statutory_charges": 196.88
     },
     {
-      "trade_id": 47,
+      "trade_id": 46,
       "symbol": "DIXON",
       "sleeve": "sleeve_a_swing",
       "entry_date": "2024-05-16",
@@ -1321,38 +1295,38 @@ window.PRELOADED_TRADES = {
       "total_statutory_charges": 1078.29
     },
     {
-      "trade_id": 48,
+      "trade_id": 47,
       "symbol": "BAJAJ-AUTO",
-      "sleeve": "sleeve_b_tactical",
+      "sleeve": "sleeve_a_swing",
       "entry_date": "2024-05-17",
-      "exit_date": "2024-05-22",
+      "exit_date": "2024-05-24",
       "shares": 21,
       "buy_raw_price": 8891.0,
       "buy_fill_price": 8899.89,
       "low_t0": 8710.0,
-      "highest_high": 8958.35,
-      "sell_fill_price": 8796.74,
-      "outcome_label": -1,
-      "holding_days": 3,
+      "highest_high": 9024.0,
+      "sell_fill_price": 8939.25,
+      "outcome_label": 1,
+      "holding_days": 5,
       "is_gap_stop": false,
       "is_ratcheted": false,
       "entry_basis_pct": 0.48186116762563813,
       "entry_oi_change_pct": 2.879808737231037,
       "rs_sector_63d": -3.2750293052332857,
       "atr14": 253.92500000000032,
-      "gross_gain": 0.0,
-      "gross_loss": 2166.17,
-      "net_pnl": -2579.29,
-      "net_pnl_in_atr": -0.4837,
-      "total_statutory_charges": 413.12
+      "gross_gain": 826.54,
+      "gross_loss": 0.0,
+      "net_pnl": 410.32,
+      "net_pnl_in_atr": 0.0769,
+      "total_statutory_charges": 416.22
     },
     {
-      "trade_id": 49,
+      "trade_id": 48,
       "symbol": "ICICIBANK",
       "sleeve": "sleeve_a_swing",
       "entry_date": "2024-05-23",
       "exit_date": "2024-05-27",
-      "shares": 272,
+      "shares": 158,
       "buy_raw_price": 1115.55,
       "buy_fill_price": 1116.67,
       "low_t0": 1098.1,
@@ -1366,19 +1340,19 @@ window.PRELOADED_TRADES = {
       "entry_oi_change_pct": -1.2207256177332277,
       "rs_sector_63d": 15.30481090395579,
       "atr14": 20.203571428571472,
-      "gross_gain": 1214.33,
+      "gross_gain": 705.38,
       "gross_loss": 0.0,
-      "net_pnl": 538.04,
+      "net_pnl": 312.55,
       "net_pnl_in_atr": 0.0979,
-      "total_statutory_charges": 676.29
+      "total_statutory_charges": 392.83
     },
     {
-      "trade_id": 50,
+      "trade_id": 49,
       "symbol": "MARUTI",
       "sleeve": "sleeve_a_swing",
       "entry_date": "2024-05-21",
       "exit_date": "2024-05-28",
-      "shares": 39,
+      "shares": 34,
       "buy_raw_price": 12600.15,
       "buy_fill_price": 12612.75,
       "low_t0": 12322.3,
@@ -1392,19 +1366,19 @@ window.PRELOADED_TRADES = {
       "entry_oi_change_pct": -3.401039206424185,
       "rs_sector_63d": -1.1559689580138226,
       "atr14": 300.47857142857146,
-      "gross_gain": 7528.16,
+      "gross_gain": 6563.01,
       "gross_loss": 0.0,
-      "net_pnl": 6427.15,
+      "net_pnl": 5603.14,
       "net_pnl_in_atr": 0.5485,
-      "total_statutory_charges": 1101.01
+      "total_statutory_charges": 959.87
     },
     {
-      "trade_id": 51,
+      "trade_id": 50,
       "symbol": "ZOMATO",
       "sleeve": "sleeve_a_swing",
       "entry_date": "2024-05-28",
       "exit_date": "2024-05-31",
-      "shares": 1649,
+      "shares": 1829,
       "buy_raw_price": 184.35,
       "buy_fill_price": 184.53,
       "low_t0": 178.4,
@@ -1419,23 +1393,23 @@ window.PRELOADED_TRADES = {
       "rs_sector_63d": 0.4584137102438959,
       "atr14": 9.45,
       "gross_gain": 0.0,
-      "gross_loss": 15887.04,
-      "net_pnl": -16546.85,
-      "net_pnl_in_atr": -1.0618,
-      "total_statutory_charges": 659.81
+      "gross_loss": 17621.23,
+      "net_pnl": -18353.08,
+      "net_pnl_in_atr": -1.0619,
+      "total_statutory_charges": 731.85
     },
     {
-      "trade_id": 52,
+      "trade_id": 51,
       "symbol": "HINDALCO",
       "sleeve": "sleeve_a_swing",
       "entry_date": "2024-06-05",
       "exit_date": "2024-06-06",
-      "shares": 434,
+      "shares": 359,
       "buy_raw_price": 627.0,
       "buy_fill_price": 627.63,
       "low_t0": 594.25,
       "highest_high": 700.65,
-      "sell_fill_price": 679.68,
+      "sell_fill_price": 686.43,
       "outcome_label": 1,
       "holding_days": 2,
       "is_gap_stop": false,
@@ -1444,19 +1418,19 @@ window.PRELOADED_TRADES = {
       "entry_oi_change_pct": -8.362678352505412,
       "rs_sector_63d": 7.000273234862622,
       "atr14": 27.057142857142853,
-      "gross_gain": 22591.0,
+      "gross_gain": 21110.28,
       "gross_loss": 0.0,
-      "net_pnl": 21962.21,
-      "net_pnl_in_atr": 1.8703,
-      "total_statutory_charges": 628.79
+      "net_pnl": 20587.64,
+      "net_pnl_in_atr": 2.1195,
+      "total_statutory_charges": 522.64
     },
     {
-      "trade_id": 53,
+      "trade_id": 52,
       "symbol": "VEDL",
       "sleeve": "sleeve_a_swing",
       "entry_date": "2024-06-05",
       "exit_date": "2024-06-10",
-      "shares": 935,
+      "shares": 929,
       "buy_raw_price": 419.0,
       "buy_fill_price": 419.42,
       "low_t0": 366.3,
@@ -1470,45 +1444,45 @@ window.PRELOADED_TRADES = {
       "entry_oi_change_pct": -3.1318841733683676,
       "rs_sector_63d": 37.984659944444545,
       "atr14": 25.735714285714277,
-      "gross_gain": 22244.59,
+      "gross_gain": 22101.84,
       "gross_loss": 0.0,
-      "net_pnl": 21349.99,
+      "net_pnl": 21212.98,
       "net_pnl_in_atr": 0.8873,
-      "total_statutory_charges": 894.6
+      "total_statutory_charges": 888.86
     },
     {
-      "trade_id": 54,
+      "trade_id": 53,
       "symbol": "HAL",
-      "sleeve": "sleeve_b_tactical",
+      "sleeve": "sleeve_a_swing",
       "entry_date": "2024-06-06",
-      "exit_date": "2024-06-10",
-      "shares": 27,
+      "exit_date": "2024-06-13",
+      "shares": 37,
       "buy_raw_price": 4450.0,
       "buy_fill_price": 4454.45,
       "low_t0": 3920.0,
-      "highest_high": 4844.0,
-      "sell_fill_price": 4807.89,
+      "highest_high": 5117.55,
+      "sell_fill_price": 5094.6,
       "outcome_label": 1,
-      "holding_days": 3,
+      "holding_days": 6,
       "is_gap_stop": false,
-      "is_ratcheted": false,
+      "is_ratcheted": true,
       "entry_basis_pct": 0.4719466654446985,
       "entry_oi_change_pct": 11.553702389401467,
       "rs_sector_63d": 14.239448490300536,
       "atr14": 362.4357142857142,
-      "gross_gain": 9542.88,
+      "gross_gain": 23685.55,
       "gross_loss": 0.0,
-      "net_pnl": 9265.7,
-      "net_pnl_in_atr": 0.9469,
-      "total_statutory_charges": 277.18
+      "net_pnl": 23294.73,
+      "net_pnl_in_atr": 1.7371,
+      "total_statutory_charges": 390.82
     },
     {
-      "trade_id": 55,
+      "trade_id": 54,
       "symbol": "BHEL",
       "sleeve": "sleeve_a_swing",
       "entry_date": "2024-06-07",
       "exit_date": "2024-06-14",
-      "shares": 1055,
+      "shares": 885,
       "buy_raw_price": 279.0,
       "buy_fill_price": 279.28,
       "low_t0": 267.0,
@@ -1522,19 +1496,19 @@ window.PRELOADED_TRADES = {
       "entry_oi_change_pct": -3.8772563176895307,
       "rs_sector_63d": -13.479594344912247,
       "atr14": 21.27857142857143,
-      "gross_gain": 27547.11,
+      "gross_gain": 23108.23,
       "gross_loss": 0.0,
-      "net_pnl": 26863.73,
+      "net_pnl": 22534.98,
       "net_pnl_in_atr": 1.1967,
-      "total_statutory_charges": 683.38
+      "total_statutory_charges": 573.25
     },
     {
-      "trade_id": 56,
+      "trade_id": 55,
       "symbol": "INDUSTOWER",
       "sleeve": "sleeve_a_swing",
       "entry_date": "2024-06-20",
       "exit_date": "2024-06-26",
-      "shares": 1285,
+      "shares": 1290,
       "buy_raw_price": 335.75,
       "buy_fill_price": 336.09,
       "low_t0": 311.4,
@@ -1548,19 +1522,19 @@ window.PRELOADED_TRADES = {
       "entry_oi_change_pct": 19.23564189189189,
       "rs_sector_63d": 8.996249436926085,
       "atr14": 18.98571428571429,
-      "gross_gain": 25255.71,
+      "gross_gain": 25353.98,
       "gross_loss": 0.0,
-      "net_pnl": 24269.73,
+      "net_pnl": 24364.16,
       "net_pnl_in_atr": 0.9948,
-      "total_statutory_charges": 985.98
+      "total_statutory_charges": 989.82
     },
     {
-      "trade_id": 57,
+      "trade_id": 56,
       "symbol": "VEDL",
       "sleeve": "sleeve_a_swing",
       "entry_date": "2024-06-27",
       "exit_date": "2024-07-02",
-      "shares": 1003,
+      "shares": 1007,
       "buy_raw_price": 442.0,
       "buy_fill_price": 442.44,
       "low_t0": 426.05,
@@ -1574,19 +1548,19 @@ window.PRELOADED_TRADES = {
       "entry_oi_change_pct": -49.911646586345384,
       "rs_sector_63d": 33.56140443485204,
       "atr14": 15.364285714285712,
-      "gross_gain": 14471.28,
+      "gross_gain": 14529.0,
       "gross_loss": 0.0,
-      "net_pnl": 13470.03,
+      "net_pnl": 13523.74,
       "net_pnl_in_atr": 0.8741,
-      "total_statutory_charges": 1001.25
+      "total_statutory_charges": 1005.26
     },
     {
-      "trade_id": 58,
+      "trade_id": 57,
       "symbol": "POLYCAB",
       "sleeve": "sleeve_a_swing",
       "entry_date": "2024-07-01",
       "exit_date": "2024-07-02",
-      "shares": 45,
+      "shares": 38,
       "buy_raw_price": 6750.0,
       "buy_fill_price": 6756.75,
       "low_t0": 6616.0,
@@ -1601,18 +1575,18 @@ window.PRELOADED_TRADES = {
       "rs_sector_63d": 5.203706830220938,
       "atr14": 206.5785714285714,
       "gross_gain": 0.0,
-      "gross_loss": 9590.85,
-      "net_pnl": -10256.67,
+      "gross_loss": 8098.94,
+      "net_pnl": -8661.17,
       "net_pnl_in_atr": -1.1033,
-      "total_statutory_charges": 665.82
+      "total_statutory_charges": 562.23
     },
     {
-      "trade_id": 59,
+      "trade_id": 58,
       "symbol": "HDFCBANK",
       "sleeve": "sleeve_a_swing",
       "entry_date": "2024-07-10",
       "exit_date": "2024-07-16",
-      "shares": 487,
+      "shares": 490,
       "buy_raw_price": 1629.95,
       "buy_fill_price": 1631.58,
       "low_t0": 1620.35,
@@ -1627,18 +1601,18 @@ window.PRELOADED_TRADES = {
       "rs_sector_63d": 11.25223939055747,
       "atr14": 36.73928571428574,
       "gross_gain": 0.0,
-      "gross_loss": 6550.13,
-      "net_pnl": -8309.25,
+      "gross_loss": 6590.48,
+      "net_pnl": -8360.44,
       "net_pnl_in_atr": -0.4644,
-      "total_statutory_charges": 1759.12
+      "total_statutory_charges": 1769.96
     },
     {
-      "trade_id": 60,
+      "trade_id": 59,
       "symbol": "HEROMOTOCO",
       "sleeve": "sleeve_a_swing",
       "entry_date": "2024-07-19",
       "exit_date": "2024-07-19",
-      "shares": 140,
+      "shares": 141,
       "buy_raw_price": 5519.95,
       "buy_fill_price": 5525.47,
       "low_t0": 5417.1,
@@ -1653,18 +1627,18 @@ window.PRELOADED_TRADES = {
       "rs_sector_63d": 10.36211076341921,
       "atr14": 127.04642857142842,
       "gross_gain": 0.0,
-      "gross_loss": 18541.59,
-      "net_pnl": -20241.59,
+      "gross_loss": 18674.03,
+      "net_pnl": -20386.17,
       "net_pnl_in_atr": -1.138,
-      "total_statutory_charges": 1700.0
+      "total_statutory_charges": 1712.14
     },
     {
-      "trade_id": 61,
+      "trade_id": 60,
       "symbol": "VBL",
       "sleeve": "sleeve_a_swing",
       "entry_date": "2024-07-22",
       "exit_date": "2024-07-23",
-      "shares": 394,
+      "shares": 396,
       "buy_raw_price": 1560.0,
       "buy_fill_price": 1561.56,
       "low_t0": 1539.0,
@@ -1679,13 +1653,13 @@ window.PRELOADED_TRADES = {
       "rs_sector_63d": -4.009685759394046,
       "atr14": 39.27500000000003,
       "gross_gain": 0.0,
-      "gross_loss": 16075.2,
-      "net_pnl": -17425.91,
+      "gross_loss": 16156.8,
+      "net_pnl": -17514.37,
       "net_pnl_in_atr": -1.1261,
-      "total_statutory_charges": 1350.71
+      "total_statutory_charges": 1357.57
     },
     {
-      "trade_id": 62,
+      "trade_id": 61,
       "symbol": "HAL",
       "sleeve": "sleeve_a_swing",
       "entry_date": "2024-07-23",
@@ -1711,17 +1685,17 @@ window.PRELOADED_TRADES = {
       "total_statutory_charges": 540.35
     },
     {
-      "trade_id": 63,
+      "trade_id": 62,
       "symbol": "COALINDIA",
       "sleeve": "sleeve_a_swing",
       "entry_date": "2024-07-24",
       "exit_date": "2024-07-31",
-      "shares": 1225,
+      "shares": 1232,
       "buy_raw_price": 486.7,
       "buy_fill_price": 487.19,
       "low_t0": 464.55,
       "highest_high": 525.6,
-      "sell_fill_price": 514.8,
+      "sell_fill_price": 518.22,
       "outcome_label": 1,
       "holding_days": 6,
       "is_gap_stop": false,
@@ -1730,19 +1704,19 @@ window.PRELOADED_TRADES = {
       "entry_oi_change_pct": -33.991879280043634,
       "rs_sector_63d": 17.013163474044333,
       "atr14": 13.710714285714277,
-      "gross_gain": 33826.29,
+      "gross_gain": 38233.03,
       "gross_loss": 0.0,
-      "net_pnl": 32464.88,
-      "net_pnl_in_atr": 1.9329,
-      "total_statutory_charges": 1361.41
+      "net_pnl": 36859.46,
+      "net_pnl_in_atr": 2.1821,
+      "total_statutory_charges": 1373.57
     },
     {
-      "trade_id": 64,
+      "trade_id": 63,
       "symbol": "BEL",
       "sleeve": "sleeve_a_swing",
       "entry_date": "2024-07-24",
       "exit_date": "2024-07-31",
-      "shares": 794,
+      "shares": 797,
       "buy_raw_price": 302.5,
       "buy_fill_price": 302.8,
       "low_t0": 281.1,
@@ -1756,14 +1730,14 @@ window.PRELOADED_TRADES = {
       "entry_oi_change_pct": -27.29002624671916,
       "rs_sector_63d": 2.7430071508641696,
       "atr14": 12.524999999999993,
-      "gross_gain": 11145.78,
+      "gross_gain": 11187.89,
       "gross_loss": 0.0,
-      "net_pnl": 10599.9,
+      "net_pnl": 10639.94,
       "net_pnl_in_atr": 1.0659,
-      "total_statutory_charges": 545.88
+      "total_statutory_charges": 547.95
     },
     {
-      "trade_id": 65,
+      "trade_id": 64,
       "symbol": "TRENT",
       "sleeve": "sleeve_a_swing",
       "entry_date": "2024-08-06",
@@ -1789,12 +1763,12 @@ window.PRELOADED_TRADES = {
       "total_statutory_charges": 589.97
     },
     {
-      "trade_id": 66,
+      "trade_id": 65,
       "symbol": "INFY",
       "sleeve": "sleeve_a_swing",
       "entry_date": "2024-08-06",
       "exit_date": "2024-08-13",
-      "shares": 356,
+      "shares": 359,
       "buy_raw_price": 1760.2,
       "buy_fill_price": 1761.96,
       "low_t0": 1718.55,
@@ -1808,24 +1782,24 @@ window.PRELOADED_TRADES = {
       "entry_oi_change_pct": 4.441177286471192,
       "rs_sector_63d": 4.193312841397521,
       "atr14": 43.4321428571429,
-      "gross_gain": 11993.57,
+      "gross_gain": 12094.64,
       "gross_loss": 0.0,
-      "net_pnl": 10587.08,
+      "net_pnl": 10676.31,
       "net_pnl_in_atr": 0.6847,
-      "total_statutory_charges": 1406.49
+      "total_statutory_charges": 1418.33
     },
     {
-      "trade_id": 67,
+      "trade_id": 66,
       "symbol": "BHARTIARTL",
       "sleeve": "sleeve_a_swing",
       "entry_date": "2024-08-22",
       "exit_date": "2024-08-29",
-      "shares": 444,
+      "shares": 448,
       "buy_raw_price": 1473.7,
       "buy_fill_price": 1475.17,
       "low_t0": 1447.7,
       "highest_high": 1571.7,
-      "sell_fill_price": 1568.61,
+      "sell_fill_price": 1547.11,
       "outcome_label": 1,
       "holding_days": 6,
       "is_gap_stop": false,
@@ -1834,14 +1808,14 @@ window.PRELOADED_TRADES = {
       "entry_oi_change_pct": -0.23223409196470043,
       "rs_sector_63d": -8.410809208250091,
       "atr14": 31.67142857142861,
-      "gross_gain": 41485.72,
+      "gross_gain": 32227.46,
       "gross_loss": 0.0,
-      "net_pnl": 39987.07,
-      "net_pnl_in_atr": 2.8436,
-      "total_statutory_charges": 1498.65
+      "net_pnl": 30725.31,
+      "net_pnl_in_atr": 2.1655,
+      "total_statutory_charges": 1502.15
     },
     {
-      "trade_id": 68,
+      "trade_id": 67,
       "symbol": "ZOMATO",
       "sleeve": "sleeve_a_swing",
       "entry_date": "2024-09-05",
@@ -1867,7 +1841,7 @@ window.PRELOADED_TRADES = {
       "total_statutory_charges": 1538.16
     },
     {
-      "trade_id": 69,
+      "trade_id": 68,
       "symbol": "POLYCAB",
       "sleeve": "sleeve_a_swing",
       "entry_date": "2024-09-06",
@@ -1893,7 +1867,7 @@ window.PRELOADED_TRADES = {
       "total_statutory_charges": 611.82
     },
     {
-      "trade_id": 70,
+      "trade_id": 69,
       "symbol": "TECHM",
       "sleeve": "sleeve_a_swing",
       "entry_date": "2024-09-11",
@@ -1919,12 +1893,12 @@ window.PRELOADED_TRADES = {
       "total_statutory_charges": 1366.9
     },
     {
-      "trade_id": 71,
+      "trade_id": 70,
       "symbol": "INFY",
       "sleeve": "sleeve_a_swing",
       "entry_date": "2024-09-23",
       "exit_date": "2024-09-24",
-      "shares": 436,
+      "shares": 71,
       "buy_raw_price": 1909.0,
       "buy_fill_price": 1910.91,
       "low_t0": 1867.4,
@@ -1939,10 +1913,36 @@ window.PRELOADED_TRADES = {
       "rs_sector_63d": 3.0686874967303837,
       "atr14": 36.02857142857142,
       "gross_gain": 0.0,
-      "gross_loss": 16523.96,
-      "net_pnl": -18358.49,
+      "gross_loss": 2690.83,
+      "net_pnl": -2989.57,
       "net_pnl_in_atr": -1.1687,
-      "total_statutory_charges": 1834.53
+      "total_statutory_charges": 298.74
+    },
+    {
+      "trade_id": 71,
+      "symbol": "TECHM",
+      "sleeve": "sleeve_a_swing",
+      "entry_date": "2024-09-23",
+      "exit_date": "2024-09-27",
+      "shares": 524,
+      "buy_raw_price": 1624.95,
+      "buy_fill_price": 1626.57,
+      "low_t0": 1582.4,
+      "highest_high": 1664.8,
+      "sell_fill_price": 1607.64,
+      "outcome_label": -1,
+      "holding_days": 5,
+      "is_gap_stop": false,
+      "is_ratcheted": false,
+      "entry_basis_pct": -0.11097068524391017,
+      "entry_oi_change_pct": -0.02308615753993905,
+      "rs_sector_63d": -5.3934453790546435,
+      "atr14": 38.01428571428572,
+      "gross_gain": 0.0,
+      "gross_loss": 9921.91,
+      "net_pnl": -11805.87,
+      "net_pnl_in_atr": -0.5927,
+      "total_statutory_charges": 1883.96
     },
     {
       "trade_id": 72,
@@ -1950,7 +1950,7 @@ window.PRELOADED_TRADES = {
       "sleeve": "sleeve_a_swing",
       "entry_date": "2024-10-04",
       "exit_date": "2024-10-04",
-      "shares": 1356,
+      "shares": 1361,
       "buy_raw_price": 510.0,
       "buy_fill_price": 510.51,
       "low_t0": 508.1,
@@ -1965,10 +1965,10 @@ window.PRELOADED_TRADES = {
       "rs_sector_63d": 29.249995977136784,
       "atr14": 7.310714285714283,
       "gross_gain": 0.0,
-      "gross_loss": 10590.36,
-      "net_pnl": -12117.88,
+      "gross_loss": 10629.41,
+      "net_pnl": -12162.57,
       "net_pnl_in_atr": -1.2224,
-      "total_statutory_charges": 1527.52
+      "total_statutory_charges": 1533.16
     },
     {
       "trade_id": 73,
@@ -1976,7 +1976,7 @@ window.PRELOADED_TRADES = {
       "sleeve": "sleeve_a_swing",
       "entry_date": "2024-10-09",
       "exit_date": "2024-10-10",
-      "shares": 82,
+      "shares": 83,
       "buy_raw_price": 3354.5,
       "buy_fill_price": 3357.85,
       "low_t0": 3278.0,
@@ -1990,11 +1990,11 @@ window.PRELOADED_TRADES = {
       "entry_oi_change_pct": 1.8753167764825138,
       "rs_sector_63d": 7.425499561922875,
       "atr14": 102.96071428571427,
-      "gross_gain": 1100.07,
+      "gross_gain": 1113.49,
       "gross_loss": 0.0,
-      "net_pnl": 486.99,
+      "net_pnl": 492.92,
       "net_pnl_in_atr": 0.0577,
-      "total_statutory_charges": 613.08
+      "total_statutory_charges": 620.57
     },
     {
       "trade_id": 74,
@@ -2024,11 +2024,37 @@ window.PRELOADED_TRADES = {
     },
     {
       "trade_id": 75,
+      "symbol": "SUNPHARMA",
+      "sleeve": "sleeve_a_swing",
+      "entry_date": "2024-10-25",
+      "exit_date": "2024-10-29",
+      "shares": 371,
+      "buy_raw_price": 1856.8,
+      "buy_fill_price": 1858.66,
+      "low_t0": 1829.45,
+      "highest_high": 1922.7,
+      "sell_fill_price": 1888.19,
+      "outcome_label": 1,
+      "holding_days": 3,
+      "is_gap_stop": false,
+      "is_ratcheted": true,
+      "entry_basis_pct": 0.302882795175341,
+      "entry_oi_change_pct": 0.12064733535798976,
+      "rs_sector_63d": 1.0457497938364586,
+      "atr14": 34.564285714285724,
+      "gross_gain": 10956.82,
+      "gross_loss": 0.0,
+      "net_pnl": 9412.95,
+      "net_pnl_in_atr": 0.734,
+      "total_statutory_charges": 1543.87
+    },
+    {
+      "trade_id": 76,
       "symbol": "ICICIBANK",
       "sleeve": "sleeve_a_swing",
       "entry_date": "2024-10-25",
       "exit_date": "2024-10-29",
-      "shares": 510,
+      "shares": 222,
       "buy_raw_price": 1247.25,
       "buy_fill_price": 1248.5,
       "low_t0": 1241.05,
@@ -2042,19 +2068,19 @@ window.PRELOADED_TRADES = {
       "entry_oi_change_pct": -5.108428907697701,
       "rs_sector_63d": 7.99919184997069,
       "atr14": 25.410714285714302,
-      "gross_gain": 38205.5,
+      "gross_gain": 16630.63,
       "gross_loss": 0.0,
-      "net_pnl": 36750.8,
+      "net_pnl": 15997.41,
       "net_pnl_in_atr": 2.8358,
-      "total_statutory_charges": 1454.7
+      "total_statutory_charges": 633.22
     },
     {
-      "trade_id": 76,
+      "trade_id": 77,
       "symbol": "BHARTIARTL",
       "sleeve": "sleeve_a_swing",
       "entry_date": "2024-10-30",
       "exit_date": "2024-11-04",
-      "shares": 381,
+      "shares": 378,
       "buy_raw_price": 1627.8,
       "buy_fill_price": 1629.43,
       "low_t0": 1610.0,
@@ -2069,18 +2095,44 @@ window.PRELOADED_TRADES = {
       "rs_sector_63d": 31.90378917245242,
       "atr14": 34.38571428571429,
       "gross_gain": 0.0,
-      "gross_loss": 13707.54,
-      "net_pnl": -15073.07,
+      "gross_loss": 13599.61,
+      "net_pnl": -14954.38,
       "net_pnl_in_atr": -1.1505,
-      "total_statutory_charges": 1365.53
+      "total_statutory_charges": 1354.77
     },
     {
-      "trade_id": 77,
+      "trade_id": 78,
+      "symbol": "HDFCBANK",
+      "sleeve": "sleeve_a_swing",
+      "entry_date": "2024-11-19",
+      "exit_date": "2024-11-26",
+      "shares": 406,
+      "buy_raw_price": 1714.0,
+      "buy_fill_price": 1715.71,
+      "low_t0": 1695.0,
+      "highest_high": 1810.0,
+      "sell_fill_price": 1784.47,
+      "outcome_label": 1,
+      "holding_days": 5,
+      "is_gap_stop": false,
+      "is_ratcheted": true,
+      "entry_basis_pct": -0.005864758665172155,
+      "entry_oi_change_pct": -2.2219826036949177,
+      "rs_sector_63d": 9.588301053990499,
+      "atr14": 34.58214285714286,
+      "gross_gain": 27914.94,
+      "gross_loss": 0.0,
+      "net_pnl": 26337.9,
+      "net_pnl_in_atr": 1.8759,
+      "total_statutory_charges": 1577.04
+    },
+    {
+      "trade_id": 79,
       "symbol": "TECHM",
       "sleeve": "sleeve_a_swing",
       "entry_date": "2024-12-20",
       "exit_date": "2024-12-20",
-      "shares": 396,
+      "shares": 404,
       "buy_raw_price": 1770.0,
       "buy_fill_price": 1771.77,
       "low_t0": 1735.0,
@@ -2095,13 +2147,39 @@ window.PRELOADED_TRADES = {
       "rs_sector_63d": 2.38189004078009,
       "atr14": 32.40357142857147,
       "gross_gain": 0.0,
-      "gross_loss": 13519.44,
-      "net_pnl": -15064.74,
+      "gross_loss": 13792.56,
+      "net_pnl": -15369.1,
       "net_pnl_in_atr": -1.174,
-      "total_statutory_charges": 1545.3
+      "total_statutory_charges": 1576.54
     },
     {
-      "trade_id": 78,
+      "trade_id": 80,
+      "symbol": "INFY",
+      "sleeve": "sleeve_a_swing",
+      "entry_date": "2024-12-31",
+      "exit_date": "2024-12-31",
+      "shares": 372,
+      "buy_raw_price": 1892.3,
+      "buy_fill_price": 1894.19,
+      "low_t0": 1886.5,
+      "highest_high": 1897.0,
+      "sell_fill_price": 1853.01,
+      "outcome_label": -1,
+      "holding_days": 1,
+      "is_gap_stop": false,
+      "is_ratcheted": false,
+      "entry_basis_pct": 0.4879328436513681,
+      "entry_oi_change_pct": -0.7991144685354747,
+      "rs_sector_63d": -4.674751612225978,
+      "atr14": 39.32500000000003,
+      "gross_gain": 0.0,
+      "gross_loss": 15319.82,
+      "net_pnl": -16869.97,
+      "net_pnl_in_atr": -1.1532,
+      "total_statutory_charges": 1550.15
+    },
+    {
+      "trade_id": 81,
       "symbol": "ULTRACEMCO",
       "sleeve": "sleeve_a_swing",
       "entry_date": "2025-01-08",
@@ -2127,7 +2205,7 @@ window.PRELOADED_TRADES = {
       "total_statutory_charges": 1508.57
     },
     {
-      "trade_id": 79,
+      "trade_id": 82,
       "symbol": "BAJFINANCE",
       "sleeve": "sleeve_a_swing",
       "entry_date": "2025-05-05",
@@ -2153,7 +2231,7 @@ window.PRELOADED_TRADES = {
       "total_statutory_charges": 973.17
     },
     {
-      "trade_id": 80,
+      "trade_id": 83,
       "symbol": "HINDUNILVR",
       "sleeve": "sleeve_a_swing",
       "entry_date": "2025-05-16",
@@ -2179,12 +2257,12 @@ window.PRELOADED_TRADES = {
       "total_statutory_charges": 1488.58
     },
     {
-      "trade_id": 81,
+      "trade_id": 84,
       "symbol": "PAYTM",
       "sleeve": "sleeve_a_swing",
       "entry_date": "2025-05-16",
       "exit_date": "2025-05-22",
-      "shares": 314,
+      "shares": 315,
       "buy_raw_price": 858.3,
       "buy_fill_price": 859.16,
       "low_t0": 838.1,
@@ -2199,18 +2277,18 @@ window.PRELOADED_TRADES = {
       "rs_sector_63d": 0.7423626910135184,
       "atr14": 39.84642857142858,
       "gross_gain": 0.0,
-      "gross_loss": 12769.85,
-      "net_pnl": -13356.19,
+      "gross_loss": 12810.51,
+      "net_pnl": -13398.72,
       "net_pnl_in_atr": -1.0675,
-      "total_statutory_charges": 586.34
+      "total_statutory_charges": 588.21
     },
     {
-      "trade_id": 82,
+      "trade_id": 85,
       "symbol": "INDUSTOWER",
       "sleeve": "sleeve_a_swing",
       "entry_date": "2025-05-22",
       "exit_date": "2025-05-28",
-      "shares": 1209,
+      "shares": 1211,
       "buy_raw_price": 386.0,
       "buy_fill_price": 386.39,
       "low_t0": 385.05,
@@ -2224,19 +2302,19 @@ window.PRELOADED_TRADES = {
       "entry_oi_change_pct": -0.4598155096053485,
       "rs_sector_63d": 12.096769857677705,
       "atr14": 12.22499999999999,
-      "gross_gain": 5469.52,
+      "gross_gain": 5478.56,
       "gross_loss": 0.0,
-      "net_pnl": 4425.66,
+      "net_pnl": 4432.96,
       "net_pnl_in_atr": 0.2994,
-      "total_statutory_charges": 1043.86
+      "total_statutory_charges": 1045.6
     },
     {
-      "trade_id": 83,
+      "trade_id": 86,
       "symbol": "RELIANCE",
       "sleeve": "sleeve_a_swing",
       "entry_date": "2025-05-30",
       "exit_date": "2025-06-05",
-      "shares": 467,
+      "shares": 468,
       "buy_raw_price": 1418.0,
       "buy_fill_price": 1419.42,
       "low_t0": 1408.6,
@@ -2250,14 +2328,14 @@ window.PRELOADED_TRADES = {
       "entry_oi_change_pct": -63.01864101022249,
       "rs_sector_63d": 3.2141172475936397,
       "atr14": 25.37142857142859,
-      "gross_gain": 10060.11,
+      "gross_gain": 10081.66,
       "gross_loss": 0.0,
-      "net_pnl": 8576.49,
+      "net_pnl": 8594.86,
       "net_pnl_in_atr": 0.7238,
-      "total_statutory_charges": 1483.62
+      "total_statutory_charges": 1486.8
     },
     {
-      "trade_id": 84,
+      "trade_id": 87,
       "symbol": "HDFCBANK",
       "sleeve": "sleeve_a_swing",
       "entry_date": "2025-05-30",
@@ -2283,7 +2361,7 @@ window.PRELOADED_TRADES = {
       "total_statutory_charges": 599.24
     },
     {
-      "trade_id": 85,
+      "trade_id": 88,
       "symbol": "APOLLOHOSP",
       "sleeve": "sleeve_a_swing",
       "entry_date": "2025-06-12",
@@ -2309,7 +2387,7 @@ window.PRELOADED_TRADES = {
       "total_statutory_charges": 1506.31
     },
     {
-      "trade_id": 86,
+      "trade_id": 89,
       "symbol": "POLYCAB",
       "sleeve": "sleeve_a_swing",
       "entry_date": "2025-10-20",
@@ -2335,43 +2413,17 @@ window.PRELOADED_TRADES = {
       "total_statutory_charges": 1879.7
     },
     {
-      "trade_id": 87,
-      "symbol": "MARUTI",
-      "sleeve": "sleeve_b_tactical",
-      "entry_date": "2025-11-03",
-      "exit_date": "2025-11-03",
-      "shares": 6,
-      "buy_raw_price": 16016.0,
-      "buy_fill_price": 16032.02,
-      "low_t0": 15949.0,
-      "highest_high": 16100.0,
-      "sell_fill_price": 15824.75,
-      "outcome_label": -1,
-      "holding_days": 1,
-      "is_gap_stop": false,
-      "is_ratcheted": false,
-      "entry_basis_pct": 0.6239960459656108,
-      "entry_oi_change_pct": 6.129217791411043,
-      "rs_sector_63d": 7.12631864463955,
-      "atr14": 239.28571428571428,
-      "gross_gain": 0.0,
-      "gross_loss": 1243.6,
-      "net_pnl": -1456.1,
-      "net_pnl_in_atr": -1.0142,
-      "total_statutory_charges": 212.5
-    },
-    {
-      "trade_id": 88,
+      "trade_id": 90,
       "symbol": "IDEA",
       "sleeve": "sleeve_a_swing",
       "entry_date": "2025-10-31",
       "exit_date": "2025-11-04",
-      "shares": 97348,
+      "shares": 97484,
       "buy_raw_price": 8.73,
       "buy_fill_price": 8.74,
       "low_t0": 8.21,
       "highest_high": 9.96,
-      "sell_fill_price": 9.57,
+      "sell_fill_price": 9.7,
       "outcome_label": 1,
       "holding_days": 3,
       "is_gap_stop": false,
@@ -2380,19 +2432,19 @@ window.PRELOADED_TRADES = {
       "entry_oi_change_pct": 3.174142244460329,
       "rs_sector_63d": 13.610668605745445,
       "atr14": 0.5092857142857143,
-      "gross_gain": 80922.47,
+      "gross_gain": 93708.44,
       "gross_loss": 0.0,
-      "net_pnl": 78947.99,
-      "net_pnl_in_atr": 1.5924,
-      "total_statutory_charges": 1974.48
+      "net_pnl": 91718.06,
+      "net_pnl_in_atr": 1.8474,
+      "total_statutory_charges": 1990.38
     },
     {
-      "trade_id": 89,
+      "trade_id": 91,
       "symbol": "HINDALCO",
       "sleeve": "sleeve_a_swing",
       "entry_date": "2025-11-07",
       "exit_date": "2025-11-14",
-      "shares": 1113,
+      "shares": 1130,
       "buy_raw_price": 788.5,
       "buy_fill_price": 789.29,
       "low_t0": 770.15,
@@ -2406,14 +2458,14 @@ window.PRELOADED_TRADES = {
       "entry_oi_change_pct": 16.93816452770379,
       "rs_sector_63d": -3.3574417854707796,
       "atr14": 20.55000000000001,
-      "gross_gain": 15093.95,
+      "gross_gain": 15324.5,
       "gross_loss": 0.0,
-      "net_pnl": 13125.94,
+      "net_pnl": 13326.43,
       "net_pnl_in_atr": 0.5739,
-      "total_statutory_charges": 1968.01
+      "total_statutory_charges": 1998.07
     },
     {
-      "trade_id": 90,
+      "trade_id": 92,
       "symbol": "EICHERMOT",
       "sleeve": "sleeve_a_swing",
       "entry_date": "2025-11-10",
@@ -2439,12 +2491,12 @@ window.PRELOADED_TRADES = {
       "total_statutory_charges": 333.08
     },
     {
-      "trade_id": 91,
+      "trade_id": 93,
       "symbol": "EICHERMOT",
       "sleeve": "sleeve_a_swing",
       "entry_date": "2025-11-18",
       "exit_date": "2025-11-24",
-      "shares": 135,
+      "shares": 137,
       "buy_raw_price": 6835.0,
       "buy_fill_price": 6841.83,
       "low_t0": 6675.0,
@@ -2458,19 +2510,19 @@ window.PRELOADED_TRADES = {
       "entry_oi_change_pct": -6.14801558058743,
       "rs_sector_63d": 1.6712643137791972,
       "atr14": 142.46428571428572,
-      "gross_gain": 56715.53,
+      "gross_gain": 57555.76,
       "gross_loss": 0.0,
-      "net_pnl": 54604.0,
+      "net_pnl": 55412.94,
       "net_pnl_in_atr": 2.8391,
-      "total_statutory_charges": 2111.53
+      "total_statutory_charges": 2142.82
     },
     {
-      "trade_id": 92,
+      "trade_id": 94,
       "symbol": "SBIN",
       "sleeve": "sleeve_a_swing",
       "entry_date": "2025-12-05",
       "exit_date": "2025-12-08",
-      "shares": 196,
+      "shares": 199,
       "buy_raw_price": 948.85,
       "buy_fill_price": 949.8,
       "low_t0": 944.45,
@@ -2484,19 +2536,19 @@ window.PRELOADED_TRADES = {
       "entry_oi_change_pct": 4.307799200972729,
       "rs_sector_63d": 1.7757943295117204,
       "atr14": 13.860714285714298,
-      "gross_gain": 2379.67,
+      "gross_gain": 2416.09,
       "gross_loss": 0.0,
-      "net_pnl": 1963.48,
+      "net_pnl": 1993.52,
       "net_pnl_in_atr": 0.7227,
-      "total_statutory_charges": 416.19
+      "total_statutory_charges": 422.57
     },
     {
-      "trade_id": 93,
+      "trade_id": 95,
       "symbol": "BPCL",
       "sleeve": "sleeve_a_swing",
       "entry_date": "2025-12-03",
       "exit_date": "2025-12-09",
-      "shares": 2532,
+      "shares": 2571,
       "buy_raw_price": 359.0,
       "buy_fill_price": 359.36,
       "low_t0": 354.25,
@@ -2511,18 +2563,18 @@ window.PRELOADED_TRADES = {
       "rs_sector_63d": 6.3575736184893845,
       "atr14": 7.946428571428568,
       "gross_gain": 0.0,
-      "gross_loss": 11821.91,
-      "net_pnl": -13831.86,
+      "gross_loss": 12004.0,
+      "net_pnl": -14044.91,
       "net_pnl_in_atr": -0.6875,
-      "total_statutory_charges": 2009.95
+      "total_statutory_charges": 2040.91
     },
     {
-      "trade_id": 94,
+      "trade_id": 96,
       "symbol": "COFORGE",
       "sleeve": "sleeve_a_swing",
       "entry_date": "2025-12-15",
       "exit_date": "2025-12-22",
-      "shares": 362,
+      "shares": 367,
       "buy_raw_price": 1855.0,
       "buy_fill_price": 1856.85,
       "low_t0": 1825.8,
@@ -2536,24 +2588,24 @@ window.PRELOADED_TRADES = {
       "entry_oi_change_pct": -1.956171845982419,
       "rs_sector_63d": -2.7739246258843036,
       "atr14": 47.46428571428573,
-      "gross_gain": 3610.95,
+      "gross_gain": 3660.83,
       "gross_loss": 0.0,
-      "net_pnl": 2113.32,
+      "net_pnl": 2142.51,
       "net_pnl_in_atr": 0.123,
-      "total_statutory_charges": 1497.63
+      "total_statutory_charges": 1518.32
     },
     {
-      "trade_id": 95,
+      "trade_id": 97,
       "symbol": "CANBK",
       "sleeve": "sleeve_a_swing",
       "entry_date": "2026-01-13",
       "exit_date": "2026-01-20",
-      "shares": 6407,
+      "shares": 6504,
       "buy_raw_price": 150.99,
       "buy_fill_price": 151.14,
       "low_t0": 146.96,
       "highest_high": 159.1,
-      "sell_fill_price": 156.36,
+      "sell_fill_price": 157.22,
       "outcome_label": 1,
       "holding_days": 5,
       "is_gap_stop": false,
@@ -2562,19 +2614,19 @@ window.PRELOADED_TRADES = {
       "entry_oi_change_pct": 1.3724053724053724,
       "rs_sector_63d": 9.43462609136012,
       "atr14": 3.4364285714285643,
-      "gross_gain": 33438.2,
+      "gross_gain": 39537.88,
       "gross_loss": 0.0,
-      "net_pnl": 31251.42,
-      "net_pnl_in_atr": 1.4194,
-      "total_statutory_charges": 2186.78
+      "net_pnl": 37312.19,
+      "net_pnl_in_atr": 1.6694,
+      "total_statutory_charges": 2225.69
     },
     {
-      "trade_id": 96,
+      "trade_id": 98,
       "symbol": "PAYTM",
       "sleeve": "sleeve_a_swing",
       "entry_date": "2026-05-27",
       "exit_date": "2026-06-01",
-      "shares": 698,
+      "shares": 712,
       "buy_raw_price": 1140.0,
       "buy_fill_price": 1141.14,
       "low_t0": 1098.6,
@@ -2589,18 +2641,18 @@ window.PRELOADED_TRADES = {
       "rs_sector_63d": 1.5194779579283733,
       "atr14": 46.37142857142859,
       "gross_gain": 0.0,
-      "gross_loss": 33134.06,
-      "net_pnl": -34869.95,
+      "gross_loss": 33798.64,
+      "net_pnl": -35569.33,
       "net_pnl_in_atr": -1.0773,
-      "total_statutory_charges": 1735.89
+      "total_statutory_charges": 1770.69
     },
     {
-      "trade_id": 97,
+      "trade_id": 99,
       "symbol": "COFORGE",
       "sleeve": "sleeve_a_swing",
       "entry_date": "2026-07-03",
       "exit_date": "2026-07-08",
-      "shares": 528,
+      "shares": 538,
       "buy_raw_price": 1460.4,
       "buy_fill_price": 1461.86,
       "low_t0": 1390.1,
@@ -2614,19 +2666,19 @@ window.PRELOADED_TRADES = {
       "entry_oi_change_pct": -4.361660466027022,
       "rs_sector_63d": 31.687127549242042,
       "atr14": 54.250000000000036,
-      "gross_gain": 3083.31,
+      "gross_gain": 3141.7,
       "gross_loss": 0.0,
-      "net_pnl": 1364.68,
+      "net_pnl": 1390.53,
       "net_pnl_in_atr": 0.0476,
-      "total_statutory_charges": 1718.63
+      "total_statutory_charges": 1751.17
     },
     {
-      "trade_id": 98,
+      "trade_id": 100,
       "symbol": "HAL",
       "sleeve": "sleeve_a_swing",
       "entry_date": "2026-07-09",
       "exit_date": "2026-07-13",
-      "shares": 177,
+      "shares": 181,
       "buy_raw_price": 4350.0,
       "buy_fill_price": 4354.35,
       "low_t0": 4305.8,
@@ -2640,19 +2692,45 @@ window.PRELOADED_TRADES = {
       "entry_oi_change_pct": -2.534363063540302,
       "rs_sector_63d": -5.523917288516849,
       "atr14": 93.7642857142857,
-      "gross_gain": 16953.06,
+      "gross_gain": 17336.18,
       "gross_loss": 0.0,
-      "net_pnl": 15222.61,
+      "net_pnl": 15566.62,
       "net_pnl_in_atr": 0.9172,
-      "total_statutory_charges": 1730.45
+      "total_statutory_charges": 1769.56
     },
     {
-      "trade_id": 99,
+      "trade_id": 101,
+      "symbol": "COFORGE",
+      "sleeve": "sleeve_a_swing",
+      "entry_date": "2026-07-27",
+      "exit_date": "2026-07-28",
+      "shares": 667,
+      "buy_raw_price": 1495.5,
+      "buy_fill_price": 1497.0,
+      "low_t0": 1430.0,
+      "highest_high": 1692.8,
+      "sell_fill_price": 1646.19,
+      "outcome_label": 1,
+      "holding_days": 2,
+      "is_gap_stop": false,
+      "is_ratcheted": false,
+      "entry_basis_pct": -0.06735367414287913,
+      "entry_oi_change_pct": -45.58053703912929,
+      "rs_sector_63d": 22.472687811862183,
+      "atr14": 50.27857142857145,
+      "gross_gain": 99512.73,
+      "gross_loss": 0.0,
+      "net_pnl": 97190.5,
+      "net_pnl_in_atr": 2.8981,
+      "total_statutory_charges": 2322.23
+    },
+    {
+      "trade_id": 102,
       "symbol": "BHARTIARTL",
       "sleeve": "sleeve_a_swing",
       "entry_date": "2026-07-29",
       "exit_date": "2026-08-03",
-      "shares": 511,
+      "shares": 566,
       "buy_raw_price": 1915.2,
       "buy_fill_price": 1917.12,
       "low_t0": 1892.4,
@@ -2666,19 +2744,71 @@ window.PRELOADED_TRADES = {
       "entry_oi_change_pct": -37.717354244800546,
       "rs_sector_63d": -6.506662758546324,
       "atr14": 32.26428571428572,
-      "gross_gain": 16931.88,
+      "gross_gain": 18754.3,
       "gross_loss": 0.0,
-      "net_pnl": 14737.12,
+      "net_pnl": 16323.31,
       "net_pnl_in_atr": 0.8939,
-      "total_statutory_charges": 2194.76
+      "total_statutory_charges": 2430.99
     },
     {
-      "trade_id": 100,
+      "trade_id": 103,
+      "symbol": "ADANIENT",
+      "sleeve": "sleeve_a_swing",
+      "entry_date": "2026-08-13",
+      "exit_date": "2026-08-18",
+      "shares": 361,
+      "buy_raw_price": 2986.2,
+      "buy_fill_price": 2989.19,
+      "low_t0": 2943.0,
+      "highest_high": 3058.6,
+      "sell_fill_price": 3001.14,
+      "outcome_label": 1,
+      "holding_days": 4,
+      "is_gap_stop": false,
+      "is_ratcheted": true,
+      "entry_basis_pct": 0.04019157986401417,
+      "entry_oi_change_pct": -0.6487756044971508,
+      "rs_sector_63d": 14.337818020329825,
+      "atr14": 59.057142857142935,
+      "gross_gain": 4315.32,
+      "gross_loss": 0.0,
+      "net_pnl": 1912.61,
+      "net_pnl_in_atr": 0.0897,
+      "total_statutory_charges": 2402.71
+    },
+    {
+      "trade_id": 104,
+      "symbol": "DIXON",
+      "sleeve": "sleeve_a_swing",
+      "entry_date": "2026-08-14",
+      "exit_date": "2026-08-19",
+      "shares": 11,
+      "buy_raw_price": 14009.0,
+      "buy_fill_price": 14023.01,
+      "low_t0": 13645.0,
+      "highest_high": 14550.0,
+      "sell_fill_price": 14079.04,
+      "outcome_label": 1,
+      "holding_days": 4,
+      "is_gap_stop": false,
+      "is_ratcheted": true,
+      "entry_basis_pct": 0.27787673672958474,
+      "entry_oi_change_pct": -4.748977172790885,
+      "rs_sector_63d": 9.832831813324248,
+      "atr14": 377.57142857142856,
+      "gross_gain": 616.34,
+      "gross_loss": 0.0,
+      "net_pnl": 272.88,
+      "net_pnl_in_atr": 0.0657,
+      "total_statutory_charges": 343.46
+    },
+    {
+      "trade_id": 105,
       "symbol": "INDUSINDBK",
       "sleeve": "sleeve_a_swing",
       "entry_date": "2026-08-28",
       "exit_date": "2026-08-31",
-      "shares": 984,
+      "shares": 1092,
       "buy_raw_price": 997.0,
       "buy_fill_price": 998.0,
       "low_t0": 994.5,
@@ -2693,18 +2823,18 @@ window.PRELOADED_TRADES = {
       "rs_sector_63d": 6.0462658073721975,
       "atr14": 15.749999999999991,
       "gross_gain": 0.0,
-      "gross_loss": 16459.37,
-      "net_pnl": -18624.82,
+      "gross_loss": 18265.88,
+      "net_pnl": -20669.0,
       "net_pnl_in_atr": -1.2018,
-      "total_statutory_charges": 2165.45
+      "total_statutory_charges": 2403.12
     },
     {
-      "trade_id": 101,
+      "trade_id": 106,
       "symbol": "EICHERMOT",
       "sleeve": "sleeve_a_swing",
       "entry_date": "2026-09-02",
       "exit_date": "2026-09-02",
-      "shares": 15,
+      "shares": 17,
       "buy_raw_price": 7860.0,
       "buy_fill_price": 7867.86,
       "low_t0": 7860.0,
@@ -2719,18 +2849,18 @@ window.PRELOADED_TRADES = {
       "rs_sector_63d": 0.8743750336026057,
       "atr14": 114.53571428571429,
       "gross_gain": 0.0,
-      "gross_loss": 1834.35,
-      "net_pnl": -2094.73,
+      "gross_loss": 2078.93,
+      "net_pnl": -2374.04,
       "net_pnl_in_atr": -1.2193,
-      "total_statutory_charges": 260.38
+      "total_statutory_charges": 295.11
     },
     {
-      "trade_id": 102,
+      "trade_id": 107,
       "symbol": "PNB",
       "sleeve": "sleeve_a_swing",
       "entry_date": "2026-09-01",
       "exit_date": "2026-09-04",
-      "shares": 8471,
+      "shares": 9407,
       "buy_raw_price": 114.49,
       "buy_fill_price": 114.6,
       "low_t0": 113.16,
@@ -2744,19 +2874,19 @@ window.PRELOADED_TRADES = {
       "entry_oi_change_pct": -0.5161952485887644,
       "rs_sector_63d": 4.421786239354288,
       "atr14": 2.232142857142858,
-      "gross_gain": 15718.03,
+      "gross_gain": 17454.78,
       "gross_loss": 0.0,
-      "net_pnl": 13544.15,
+      "net_pnl": 15040.71,
       "net_pnl_in_atr": 0.7163,
-      "total_statutory_charges": 2173.88
+      "total_statutory_charges": 2414.07
     },
     {
-      "trade_id": 103,
+      "trade_id": 108,
       "symbol": "BAJFINANCE",
       "sleeve": "sleeve_a_swing",
       "entry_date": "2026-09-03",
       "exit_date": "2026-09-09",
-      "shares": 116,
+      "shares": 128,
       "buy_raw_price": 1057.1,
       "buy_fill_price": 1058.16,
       "low_t0": 1034.8,
@@ -2771,18 +2901,18 @@ window.PRELOADED_TRADES = {
       "rs_sector_63d": 7.346271075596441,
       "atr14": 19.24285714285715,
       "gross_gain": 0.0,
-      "gross_loss": 2352.14,
-      "net_pnl": -2622.49,
+      "gross_loss": 2595.47,
+      "net_pnl": -2893.8,
       "net_pnl_in_atr": -1.1749,
-      "total_statutory_charges": 270.35
+      "total_statutory_charges": 298.33
     },
     {
-      "trade_id": 104,
+      "trade_id": 109,
       "symbol": "INDUSINDBK",
       "sleeve": "sleeve_a_swing",
       "entry_date": "2026-09-09",
       "exit_date": "2026-09-11",
-      "shares": 695,
+      "shares": 771,
       "buy_raw_price": 994.0,
       "buy_fill_price": 994.99,
       "low_t0": 988.3,
@@ -2797,18 +2927,44 @@ window.PRELOADED_TRADES = {
       "rs_sector_63d": 11.98796084511082,
       "atr14": 20.564285714285727,
       "gross_gain": 0.0,
-      "gross_loss": 14973.08,
-      "net_pnl": -16494.44,
+      "gross_loss": 16610.42,
+      "net_pnl": -18298.14,
       "net_pnl_in_atr": -1.1541,
-      "total_statutory_charges": 1521.36
+      "total_statutory_charges": 1687.72
     },
     {
-      "trade_id": 105,
+      "trade_id": 110,
+      "symbol": "PNB",
+      "sleeve": "sleeve_a_swing",
+      "entry_date": "2026-09-09",
+      "exit_date": "2026-09-11",
+      "shares": 2833,
+      "buy_raw_price": 115.25,
+      "buy_fill_price": 115.37,
+      "low_t0": 114.95,
+      "highest_high": 118.2,
+      "sell_fill_price": 115.83,
+      "outcome_label": 1,
+      "holding_days": 3,
+      "is_gap_stop": false,
+      "is_ratcheted": true,
+      "entry_basis_pct": 0.41379310344471204,
+      "entry_oi_change_pct": -0.6788427347664457,
+      "rs_sector_63d": 7.358831994630851,
+      "atr14": 2.0650000000000026,
+      "gross_gain": 1316.64,
+      "gross_loss": 0.0,
+      "net_pnl": 588.92,
+      "net_pnl_in_atr": 0.1007,
+      "total_statutory_charges": 727.72
+    },
+    {
+      "trade_id": 111,
       "symbol": "TITAN",
       "sleeve": "sleeve_a_swing",
       "entry_date": "2026-09-10",
       "exit_date": "2026-09-15",
-      "shares": 82,
+      "shares": 26,
       "buy_raw_price": 5000.5,
       "buy_fill_price": 5005.5,
       "low_t0": 4968.0,
@@ -2823,10 +2979,10 @@ window.PRELOADED_TRADES = {
       "rs_sector_63d": 12.596112131322078,
       "atr14": 75.61428571428561,
       "gross_gain": 0.0,
-      "gross_loss": 6604.32,
-      "net_pnl": -7509.68,
+      "gross_loss": 2094.05,
+      "net_pnl": -2381.12,
       "net_pnl_in_atr": -1.2112,
-      "total_statutory_charges": 905.36
+      "total_statutory_charges": 287.07
     }
   ]
 };
@@ -3095,4679 +3251,4679 @@ window.PRELOADED_EQUITY = {
     },
     {
       "date": "2022-01-13",
-      "equity": 515587.88
+      "equity": 509677.66
     },
     {
       "date": "2022-01-14",
-      "equity": 511514.24
+      "equity": 509677.66
     },
     {
       "date": "2022-01-17",
-      "equity": 511514.24
+      "equity": 509677.66
     },
     {
       "date": "2022-01-18",
-      "equity": 511514.24
+      "equity": 509677.66
     },
     {
       "date": "2022-01-19",
-      "equity": 511514.24
+      "equity": 509677.66
     },
     {
       "date": "2022-01-20",
-      "equity": 511514.24
+      "equity": 509677.66
     },
     {
       "date": "2022-01-21",
-      "equity": 511514.24
+      "equity": 509677.66
     },
     {
       "date": "2022-01-24",
-      "equity": 511514.24
+      "equity": 509677.66
     },
     {
       "date": "2022-01-25",
-      "equity": 511514.24
+      "equity": 509677.66
     },
     {
       "date": "2022-01-27",
-      "equity": 511514.24
+      "equity": 509677.66
     },
     {
       "date": "2022-01-28",
-      "equity": 511514.24
+      "equity": 509677.66
     },
     {
       "date": "2022-01-31",
-      "equity": 511514.24
+      "equity": 509677.66
     },
     {
       "date": "2022-02-01",
-      "equity": 511514.24
+      "equity": 509677.66
     },
     {
       "date": "2022-02-02",
-      "equity": 511514.24
+      "equity": 509677.66
     },
     {
       "date": "2022-02-03",
-      "equity": 511514.24
+      "equity": 509677.66
     },
     {
       "date": "2022-02-04",
-      "equity": 511514.24
+      "equity": 509677.66
     },
     {
       "date": "2022-02-07",
-      "equity": 511514.24
+      "equity": 509677.66
     },
     {
       "date": "2022-02-08",
-      "equity": 511514.24
+      "equity": 509677.66
     },
     {
       "date": "2022-02-09",
-      "equity": 511514.24
+      "equity": 509677.66
     },
     {
       "date": "2022-02-10",
-      "equity": 511514.24
+      "equity": 509677.66
     },
     {
       "date": "2022-02-11",
-      "equity": 511514.24
+      "equity": 509677.66
     },
     {
       "date": "2022-02-14",
-      "equity": 511514.24
+      "equity": 509677.66
     },
     {
       "date": "2022-02-15",
-      "equity": 511514.24
+      "equity": 509677.66
     },
     {
       "date": "2022-02-16",
-      "equity": 511514.24
+      "equity": 509677.66
     },
     {
       "date": "2022-02-17",
-      "equity": 511514.24
+      "equity": 509677.66
     },
     {
       "date": "2022-02-18",
-      "equity": 511514.24
+      "equity": 509677.66
     },
     {
       "date": "2022-02-21",
-      "equity": 511514.24
+      "equity": 509677.66
     },
     {
       "date": "2022-02-22",
-      "equity": 511514.24
+      "equity": 509677.66
     },
     {
       "date": "2022-02-23",
-      "equity": 511514.24
+      "equity": 509677.66
     },
     {
       "date": "2022-02-24",
-      "equity": 511514.24
+      "equity": 509677.66
     },
     {
       "date": "2022-02-25",
-      "equity": 511514.24
+      "equity": 509677.66
     },
     {
       "date": "2022-02-28",
-      "equity": 511514.24
+      "equity": 509677.66
     },
     {
       "date": "2022-03-02",
-      "equity": 511514.24
+      "equity": 509677.66
     },
     {
       "date": "2022-03-03",
-      "equity": 511514.24
+      "equity": 509677.66
     },
     {
       "date": "2022-03-04",
-      "equity": 511514.24
+      "equity": 509677.66
     },
     {
       "date": "2022-03-07",
-      "equity": 511514.24
+      "equity": 509677.66
     },
     {
       "date": "2022-03-08",
-      "equity": 511514.24
+      "equity": 509677.66
     },
     {
       "date": "2022-03-09",
-      "equity": 511514.24
+      "equity": 509677.66
     },
     {
       "date": "2022-03-10",
-      "equity": 511514.24
+      "equity": 509677.66
     },
     {
       "date": "2022-03-11",
-      "equity": 511514.24
+      "equity": 509677.66
     },
     {
       "date": "2022-03-14",
-      "equity": 511514.24
+      "equity": 509677.66
     },
     {
       "date": "2022-03-15",
-      "equity": 511514.24
+      "equity": 509677.66
     },
     {
       "date": "2022-03-16",
-      "equity": 511514.24
+      "equity": 509677.66
     },
     {
       "date": "2022-03-17",
-      "equity": 511514.24
+      "equity": 509677.66
     },
     {
       "date": "2022-03-21",
-      "equity": 511514.24
+      "equity": 509677.66
     },
     {
       "date": "2022-03-22",
-      "equity": 511514.24
+      "equity": 509677.66
     },
     {
       "date": "2022-03-23",
-      "equity": 511514.24
+      "equity": 509677.66
     },
     {
       "date": "2022-03-24",
-      "equity": 511514.24
+      "equity": 509677.66
     },
     {
       "date": "2022-03-25",
-      "equity": 511514.24
+      "equity": 509677.66
     },
     {
       "date": "2022-03-28",
-      "equity": 511514.24
+      "equity": 509677.66
     },
     {
       "date": "2022-03-29",
-      "equity": 511514.24
+      "equity": 509677.66
     },
     {
       "date": "2022-03-30",
-      "equity": 511514.24
+      "equity": 509677.66
     },
     {
       "date": "2022-03-31",
-      "equity": 511514.24
+      "equity": 509677.66
     },
     {
       "date": "2022-04-01",
-      "equity": 511514.24
+      "equity": 509677.66
     },
     {
       "date": "2022-04-04",
-      "equity": 518158.09
+      "equity": 516306.58
     },
     {
       "date": "2022-04-05",
-      "equity": 517868.84
+      "equity": 516017.98
     },
     {
       "date": "2022-04-06",
-      "equity": 515376.84
+      "equity": 513531.58
     },
     {
       "date": "2022-04-07",
-      "equity": 512484.34
+      "equity": 510645.58
     },
     {
       "date": "2022-04-08",
-      "equity": 515599.34
+      "equity": 513753.58
     },
     {
       "date": "2022-04-11",
-      "equity": 512370.5
+      "equity": 510532.0
     },
     {
       "date": "2022-04-12",
-      "equity": 512370.5
+      "equity": 510532.0
     },
     {
       "date": "2022-04-13",
-      "equity": 512370.5
+      "equity": 510532.0
     },
     {
       "date": "2022-04-18",
-      "equity": 512370.5
+      "equity": 510532.0
     },
     {
       "date": "2022-04-19",
-      "equity": 512370.5
+      "equity": 510532.0
     },
     {
       "date": "2022-04-20",
-      "equity": 512370.5
+      "equity": 510532.0
     },
     {
       "date": "2022-04-21",
-      "equity": 512370.5
+      "equity": 510532.0
     },
     {
       "date": "2022-04-22",
-      "equity": 512370.5
+      "equity": 510532.0
     },
     {
       "date": "2022-04-25",
-      "equity": 512370.5
+      "equity": 510532.0
     },
     {
       "date": "2022-04-26",
-      "equity": 512370.5
+      "equity": 510532.0
     },
     {
       "date": "2022-04-27",
-      "equity": 512370.5
+      "equity": 510532.0
     },
     {
       "date": "2022-04-28",
-      "equity": 512370.5
+      "equity": 510532.0
     },
     {
       "date": "2022-04-29",
-      "equity": 512370.5
+      "equity": 510532.0
     },
     {
       "date": "2022-05-02",
-      "equity": 512370.5
+      "equity": 510532.0
     },
     {
       "date": "2022-05-04",
-      "equity": 512370.5
+      "equity": 510532.0
     },
     {
       "date": "2022-05-05",
-      "equity": 512370.5
+      "equity": 510532.0
     },
     {
       "date": "2022-05-06",
-      "equity": 512370.5
+      "equity": 510532.0
     },
     {
       "date": "2022-05-09",
-      "equity": 512370.5
+      "equity": 510532.0
     },
     {
       "date": "2022-05-10",
-      "equity": 512370.5
+      "equity": 510532.0
     },
     {
       "date": "2022-05-11",
-      "equity": 512370.5
+      "equity": 510532.0
     },
     {
       "date": "2022-05-12",
-      "equity": 512370.5
+      "equity": 510532.0
     },
     {
       "date": "2022-05-13",
-      "equity": 512370.5
+      "equity": 510532.0
     },
     {
       "date": "2022-05-16",
-      "equity": 512370.5
+      "equity": 510532.0
     },
     {
       "date": "2022-05-17",
-      "equity": 512370.5
+      "equity": 510532.0
     },
     {
       "date": "2022-05-18",
-      "equity": 512370.5
+      "equity": 510532.0
     },
     {
       "date": "2022-05-19",
-      "equity": 512370.5
+      "equity": 510532.0
     },
     {
       "date": "2022-05-20",
-      "equity": 512370.5
+      "equity": 510532.0
     },
     {
       "date": "2022-05-23",
-      "equity": 512370.5
+      "equity": 510532.0
     },
     {
       "date": "2022-05-24",
-      "equity": 512370.5
+      "equity": 510532.0
     },
     {
       "date": "2022-05-25",
-      "equity": 512370.5
+      "equity": 510532.0
     },
     {
       "date": "2022-05-26",
-      "equity": 512370.5
+      "equity": 510532.0
     },
     {
       "date": "2022-05-27",
-      "equity": 512370.5
+      "equity": 510532.0
     },
     {
       "date": "2022-05-30",
-      "equity": 512370.5
+      "equity": 510532.0
     },
     {
       "date": "2022-05-31",
-      "equity": 512370.5
+      "equity": 510532.0
     },
     {
       "date": "2022-06-01",
-      "equity": 512370.5
+      "equity": 510532.0
     },
     {
       "date": "2022-06-02",
-      "equity": 512370.5
+      "equity": 510532.0
     },
     {
       "date": "2022-06-03",
-      "equity": 512370.5
+      "equity": 510532.0
     },
     {
       "date": "2022-06-06",
-      "equity": 512370.5
+      "equity": 510532.0
     },
     {
       "date": "2022-06-07",
-      "equity": 512370.5
+      "equity": 510532.0
     },
     {
       "date": "2022-06-08",
-      "equity": 512370.5
+      "equity": 510532.0
     },
     {
       "date": "2022-06-09",
-      "equity": 512370.5
+      "equity": 510532.0
     },
     {
       "date": "2022-06-10",
-      "equity": 512370.5
+      "equity": 510532.0
     },
     {
       "date": "2022-06-13",
-      "equity": 512370.5
+      "equity": 510532.0
     },
     {
       "date": "2022-06-14",
-      "equity": 512370.5
+      "equity": 510532.0
     },
     {
       "date": "2022-06-15",
-      "equity": 512370.5
+      "equity": 510532.0
     },
     {
       "date": "2022-06-16",
-      "equity": 512370.5
+      "equity": 510532.0
     },
     {
       "date": "2022-06-17",
-      "equity": 512370.5
+      "equity": 510532.0
     },
     {
       "date": "2022-06-20",
-      "equity": 512370.5
+      "equity": 510532.0
     },
     {
       "date": "2022-06-21",
-      "equity": 512370.5
+      "equity": 510532.0
     },
     {
       "date": "2022-06-22",
-      "equity": 512370.5
+      "equity": 510532.0
     },
     {
       "date": "2022-06-23",
-      "equity": 512370.5
+      "equity": 510532.0
     },
     {
       "date": "2022-06-24",
-      "equity": 512370.5
+      "equity": 510532.0
     },
     {
       "date": "2022-06-27",
-      "equity": 512370.5
+      "equity": 510532.0
     },
     {
       "date": "2022-06-28",
-      "equity": 512370.5
+      "equity": 510532.0
     },
     {
       "date": "2022-06-29",
-      "equity": 512370.5
+      "equity": 510532.0
     },
     {
       "date": "2022-06-30",
-      "equity": 512370.5
+      "equity": 510532.0
     },
     {
       "date": "2022-07-01",
-      "equity": 512370.5
+      "equity": 510532.0
     },
     {
       "date": "2022-07-04",
-      "equity": 512370.5
+      "equity": 510532.0
     },
     {
       "date": "2022-07-05",
-      "equity": 512370.5
+      "equity": 510532.0
     },
     {
       "date": "2022-07-06",
-      "equity": 512370.5
+      "equity": 510532.0
     },
     {
       "date": "2022-07-07",
-      "equity": 512370.5
+      "equity": 510532.0
     },
     {
       "date": "2022-07-08",
-      "equity": 512370.5
+      "equity": 510532.0
     },
     {
       "date": "2022-07-11",
-      "equity": 512370.5
+      "equity": 510532.0
     },
     {
       "date": "2022-07-12",
-      "equity": 512370.5
+      "equity": 510532.0
     },
     {
       "date": "2022-07-13",
-      "equity": 512370.5
+      "equity": 510532.0
     },
     {
       "date": "2022-07-14",
-      "equity": 512370.5
+      "equity": 510532.0
     },
     {
       "date": "2022-07-15",
-      "equity": 512370.5
+      "equity": 510532.0
     },
     {
       "date": "2022-07-18",
-      "equity": 512370.5
+      "equity": 510532.0
     },
     {
       "date": "2022-07-19",
-      "equity": 512370.5
+      "equity": 510532.0
     },
     {
       "date": "2022-07-20",
-      "equity": 512370.5
+      "equity": 510532.0
     },
     {
       "date": "2022-07-21",
-      "equity": 512370.5
+      "equity": 510532.0
     },
     {
       "date": "2022-07-22",
-      "equity": 512370.5
+      "equity": 510532.0
     },
     {
       "date": "2022-07-25",
-      "equity": 512370.5
+      "equity": 510532.0
     },
     {
       "date": "2022-07-26",
-      "equity": 512370.5
+      "equity": 510532.0
     },
     {
       "date": "2022-07-27",
-      "equity": 512370.5
+      "equity": 510532.0
     },
     {
       "date": "2022-07-28",
-      "equity": 512370.5
+      "equity": 510532.0
     },
     {
       "date": "2022-07-29",
-      "equity": 512370.5
+      "equity": 510532.0
     },
     {
       "date": "2022-08-01",
-      "equity": 512370.5
+      "equity": 510532.0
     },
     {
       "date": "2022-08-02",
-      "equity": 512370.5
+      "equity": 510532.0
     },
     {
       "date": "2022-08-03",
-      "equity": 512370.5
+      "equity": 510532.0
     },
     {
       "date": "2022-08-04",
-      "equity": 512370.5
+      "equity": 510532.0
     },
     {
       "date": "2022-08-05",
-      "equity": 512370.5
+      "equity": 510532.0
     },
     {
       "date": "2022-08-08",
-      "equity": 512370.5
+      "equity": 510532.0
     },
     {
       "date": "2022-08-10",
-      "equity": 512370.5
+      "equity": 510532.0
     },
     {
       "date": "2022-08-11",
-      "equity": 512370.5
+      "equity": 510532.0
     },
     {
       "date": "2022-08-12",
-      "equity": 512370.5
+      "equity": 510532.0
     },
     {
       "date": "2022-08-16",
-      "equity": 512370.5
+      "equity": 510532.0
     },
     {
       "date": "2022-08-17",
-      "equity": 512370.5
+      "equity": 510532.0
     },
     {
       "date": "2022-08-18",
-      "equity": 512370.5
+      "equity": 510532.0
     },
     {
       "date": "2022-08-19",
-      "equity": 512370.5
+      "equity": 510532.0
     },
     {
       "date": "2022-08-22",
-      "equity": 512370.5
+      "equity": 510532.0
     },
     {
       "date": "2022-08-23",
-      "equity": 512370.5
+      "equity": 510532.0
     },
     {
       "date": "2022-08-24",
-      "equity": 512370.5
+      "equity": 510532.0
     },
     {
       "date": "2022-08-25",
-      "equity": 512370.5
+      "equity": 510532.0
     },
     {
       "date": "2022-08-26",
-      "equity": 512370.5
+      "equity": 510532.0
     },
     {
       "date": "2022-08-29",
-      "equity": 512370.5
+      "equity": 510532.0
     },
     {
       "date": "2022-08-30",
-      "equity": 512370.5
+      "equity": 510532.0
     },
     {
       "date": "2022-09-01",
-      "equity": 512370.5
+      "equity": 510532.0
     },
     {
       "date": "2022-09-02",
-      "equity": 512370.5
+      "equity": 510532.0
     },
     {
       "date": "2022-09-05",
-      "equity": 512370.5
+      "equity": 510532.0
     },
     {
       "date": "2022-09-06",
-      "equity": 513699.47
+      "equity": 511855.99
     },
     {
       "date": "2022-09-07",
-      "equity": 513630.62
+      "equity": 511791.04
     },
     {
       "date": "2022-09-08",
-      "equity": 513721.37
+      "equity": 511881.79
     },
     {
       "date": "2022-09-09",
-      "equity": 510568.37
+      "equity": 508737.79
     },
     {
       "date": "2022-09-12",
-      "equity": 511899.32
+      "equity": 510062.44
     },
     {
       "date": "2022-09-13",
-      "equity": 515283.14
+      "equity": 513433.54
     },
     {
       "date": "2022-09-14",
-      "equity": 515283.14
+      "equity": 513433.54
     },
     {
       "date": "2022-09-15",
-      "equity": 515283.14
+      "equity": 513433.54
     },
     {
       "date": "2022-09-16",
-      "equity": 515283.14
+      "equity": 513433.54
     },
     {
       "date": "2022-09-19",
-      "equity": 515283.14
+      "equity": 513433.54
     },
     {
       "date": "2022-09-20",
-      "equity": 515283.14
+      "equity": 513433.54
     },
     {
       "date": "2022-09-21",
-      "equity": 515283.14
+      "equity": 513433.54
     },
     {
       "date": "2022-09-22",
-      "equity": 515283.14
+      "equity": 513433.54
     },
     {
       "date": "2022-09-23",
-      "equity": 515283.14
+      "equity": 513433.54
     },
     {
       "date": "2022-09-26",
-      "equity": 515283.14
+      "equity": 513433.54
     },
     {
       "date": "2022-09-27",
-      "equity": 515283.14
+      "equity": 513433.54
     },
     {
       "date": "2022-09-28",
-      "equity": 515283.14
+      "equity": 513433.54
     },
     {
       "date": "2022-09-29",
-      "equity": 515283.14
+      "equity": 513433.54
     },
     {
       "date": "2022-09-30",
-      "equity": 515283.14
+      "equity": 513433.54
     },
     {
       "date": "2022-10-03",
-      "equity": 515283.14
+      "equity": 513433.54
     },
     {
       "date": "2022-10-04",
-      "equity": 515283.14
+      "equity": 513433.54
     },
     {
       "date": "2022-10-06",
-      "equity": 515283.14
+      "equity": 513433.54
     },
     {
       "date": "2022-10-07",
-      "equity": 515283.14
+      "equity": 513433.54
     },
     {
       "date": "2022-10-10",
-      "equity": 515283.14
+      "equity": 513433.54
     },
     {
       "date": "2022-10-11",
-      "equity": 515283.14
+      "equity": 513433.54
     },
     {
       "date": "2022-10-12",
-      "equity": 515283.14
+      "equity": 513433.54
     },
     {
       "date": "2022-10-13",
-      "equity": 515283.14
+      "equity": 513433.54
     },
     {
       "date": "2022-10-14",
-      "equity": 515283.14
+      "equity": 513433.54
     },
     {
       "date": "2022-10-17",
-      "equity": 515283.14
+      "equity": 513433.54
     },
     {
       "date": "2022-10-18",
-      "equity": 515283.14
+      "equity": 513433.54
     },
     {
       "date": "2022-10-19",
-      "equity": 515283.14
+      "equity": 513433.54
     },
     {
       "date": "2022-10-20",
-      "equity": 515283.14
+      "equity": 513433.54
     },
     {
       "date": "2022-10-21",
-      "equity": 515283.14
+      "equity": 513433.54
     },
     {
       "date": "2022-10-24",
-      "equity": 515283.14
+      "equity": 513433.54
     },
     {
       "date": "2022-10-25",
-      "equity": 515283.14
+      "equity": 513433.54
     },
     {
       "date": "2022-10-27",
-      "equity": 515283.14
+      "equity": 513433.54
     },
     {
       "date": "2022-10-28",
-      "equity": 515283.14
+      "equity": 513433.54
     },
     {
       "date": "2022-10-31",
-      "equity": 515283.14
+      "equity": 513433.54
     },
     {
       "date": "2022-11-01",
-      "equity": 515283.14
+      "equity": 513433.54
     },
     {
       "date": "2022-11-02",
-      "equity": 515283.14
+      "equity": 513433.54
     },
     {
       "date": "2022-11-03",
-      "equity": 515283.14
+      "equity": 513433.54
     },
     {
       "date": "2022-11-04",
-      "equity": 515283.14
+      "equity": 513433.54
     },
     {
       "date": "2022-11-07",
-      "equity": 515283.14
+      "equity": 513433.54
     },
     {
       "date": "2022-11-09",
-      "equity": 515283.14
+      "equity": 513433.54
     },
     {
       "date": "2022-11-10",
-      "equity": 515283.14
+      "equity": 513433.54
     },
     {
       "date": "2022-11-11",
-      "equity": 515283.14
+      "equity": 513433.54
     },
     {
       "date": "2022-11-14",
-      "equity": 515283.14
+      "equity": 513433.54
     },
     {
       "date": "2022-11-15",
-      "equity": 515283.14
+      "equity": 513433.54
     },
     {
       "date": "2022-11-16",
-      "equity": 515283.14
+      "equity": 513433.54
     },
     {
       "date": "2022-11-17",
-      "equity": 515283.14
+      "equity": 513433.54
     },
     {
       "date": "2022-11-18",
-      "equity": 515283.14
+      "equity": 513433.54
     },
     {
       "date": "2022-11-21",
-      "equity": 515283.14
+      "equity": 513433.54
     },
     {
       "date": "2022-11-22",
-      "equity": 515283.14
+      "equity": 513433.54
     },
     {
       "date": "2022-11-23",
-      "equity": 515283.14
+      "equity": 513433.54
     },
     {
       "date": "2022-11-24",
-      "equity": 515283.14
+      "equity": 513433.54
     },
     {
       "date": "2022-11-25",
-      "equity": 515283.14
+      "equity": 513433.54
     },
     {
       "date": "2022-11-28",
-      "equity": 515283.14
+      "equity": 513433.54
     },
     {
       "date": "2022-11-29",
-      "equity": 515283.14
+      "equity": 513433.54
     },
     {
       "date": "2022-11-30",
-      "equity": 515283.14
+      "equity": 513433.54
     },
     {
       "date": "2022-12-01",
-      "equity": 515283.14
+      "equity": 513433.54
     },
     {
       "date": "2022-12-02",
-      "equity": 515283.14
+      "equity": 513433.54
     },
     {
       "date": "2022-12-05",
-      "equity": 515283.14
+      "equity": 513433.54
     },
     {
       "date": "2022-12-06",
-      "equity": 515283.14
+      "equity": 513433.54
     },
     {
       "date": "2022-12-07",
-      "equity": 515283.14
+      "equity": 513433.54
     },
     {
       "date": "2022-12-08",
-      "equity": 515283.14
+      "equity": 513433.54
     },
     {
       "date": "2022-12-09",
-      "equity": 515283.14
+      "equity": 513433.54
     },
     {
       "date": "2022-12-12",
-      "equity": 515283.14
+      "equity": 513433.54
     },
     {
       "date": "2022-12-13",
-      "equity": 515283.14
+      "equity": 513433.54
     },
     {
       "date": "2022-12-14",
-      "equity": 515283.14
+      "equity": 513433.54
     },
     {
       "date": "2022-12-15",
-      "equity": 515283.14
+      "equity": 513433.54
     },
     {
       "date": "2022-12-16",
-      "equity": 515283.14
+      "equity": 513433.54
     },
     {
       "date": "2022-12-19",
-      "equity": 515283.14
+      "equity": 513433.54
     },
     {
       "date": "2022-12-20",
-      "equity": 515283.14
+      "equity": 513433.54
     },
     {
       "date": "2022-12-21",
-      "equity": 515283.14
+      "equity": 513433.54
     },
     {
       "date": "2022-12-22",
-      "equity": 515283.14
+      "equity": 513433.54
     },
     {
       "date": "2022-12-23",
-      "equity": 515283.14
+      "equity": 513433.54
     },
     {
       "date": "2022-12-26",
-      "equity": 515283.14
+      "equity": 513433.54
     },
     {
       "date": "2022-12-27",
-      "equity": 515283.14
+      "equity": 513433.54
     },
     {
       "date": "2022-12-28",
-      "equity": 515283.14
+      "equity": 513433.54
     },
     {
       "date": "2022-12-29",
-      "equity": 515283.14
+      "equity": 513433.54
     },
     {
       "date": "2022-12-30",
-      "equity": 515283.14
+      "equity": 513433.54
     },
     {
       "date": "2023-01-02",
-      "equity": 515283.14
+      "equity": 513433.54
     },
     {
       "date": "2023-01-03",
-      "equity": 515283.14
+      "equity": 513433.54
     },
     {
       "date": "2023-01-04",
-      "equity": 515283.14
+      "equity": 513433.54
     },
     {
       "date": "2023-01-05",
-      "equity": 515283.14
+      "equity": 513433.54
     },
     {
       "date": "2023-01-06",
-      "equity": 515283.14
+      "equity": 513433.54
     },
     {
       "date": "2023-01-09",
-      "equity": 515283.14
+      "equity": 513433.54
     },
     {
       "date": "2023-01-10",
-      "equity": 515283.14
+      "equity": 513433.54
     },
     {
       "date": "2023-01-11",
-      "equity": 515283.14
+      "equity": 513433.54
     },
     {
       "date": "2023-01-12",
-      "equity": 515283.14
+      "equity": 513433.54
     },
     {
       "date": "2023-01-13",
-      "equity": 515283.14
+      "equity": 513433.54
     },
     {
       "date": "2023-01-16",
-      "equity": 515283.14
+      "equity": 513433.54
     },
     {
       "date": "2023-01-17",
-      "equity": 515283.14
+      "equity": 513433.54
     },
     {
       "date": "2023-01-18",
-      "equity": 515283.14
+      "equity": 513433.54
     },
     {
       "date": "2023-01-19",
-      "equity": 515283.14
+      "equity": 513433.54
     },
     {
       "date": "2023-01-20",
-      "equity": 515283.14
+      "equity": 513433.54
     },
     {
       "date": "2023-01-23",
-      "equity": 515283.14
+      "equity": 513433.54
     },
     {
       "date": "2023-01-24",
-      "equity": 515283.14
+      "equity": 513433.54
     },
     {
       "date": "2023-01-25",
-      "equity": 515283.14
+      "equity": 513433.54
     },
     {
       "date": "2023-01-27",
-      "equity": 515283.14
+      "equity": 513433.54
     },
     {
       "date": "2023-01-30",
-      "equity": 515283.14
+      "equity": 513433.54
     },
     {
       "date": "2023-01-31",
-      "equity": 515283.14
+      "equity": 513433.54
     },
     {
       "date": "2023-02-01",
-      "equity": 515283.14
+      "equity": 513433.54
     },
     {
       "date": "2023-02-02",
-      "equity": 515283.14
+      "equity": 513433.54
     },
     {
       "date": "2023-02-03",
-      "equity": 515283.14
+      "equity": 513433.54
     },
     {
       "date": "2023-02-06",
-      "equity": 515283.14
+      "equity": 513433.54
     },
     {
       "date": "2023-02-07",
-      "equity": 515283.14
+      "equity": 513433.54
     },
     {
       "date": "2023-02-08",
-      "equity": 515283.14
+      "equity": 513433.54
     },
     {
       "date": "2023-02-09",
-      "equity": 515283.14
+      "equity": 513433.54
     },
     {
       "date": "2023-02-10",
-      "equity": 515283.14
+      "equity": 513433.54
     },
     {
       "date": "2023-02-13",
-      "equity": 515283.14
+      "equity": 513433.54
     },
     {
       "date": "2023-02-14",
-      "equity": 515283.14
+      "equity": 513433.54
     },
     {
       "date": "2023-02-15",
-      "equity": 515283.14
+      "equity": 513433.54
     },
     {
       "date": "2023-02-16",
-      "equity": 515283.14
+      "equity": 513433.54
     },
     {
       "date": "2023-02-17",
-      "equity": 515283.14
+      "equity": 513433.54
     },
     {
       "date": "2023-02-20",
-      "equity": 515283.14
+      "equity": 513433.54
     },
     {
       "date": "2023-02-21",
-      "equity": 515283.14
+      "equity": 513433.54
     },
     {
       "date": "2023-02-22",
-      "equity": 515283.14
+      "equity": 513433.54
     },
     {
       "date": "2023-02-23",
-      "equity": 515283.14
+      "equity": 513433.54
     },
     {
       "date": "2023-02-24",
-      "equity": 515283.14
+      "equity": 513433.54
     },
     {
       "date": "2023-02-27",
-      "equity": 515283.14
+      "equity": 513433.54
     },
     {
       "date": "2023-02-28",
-      "equity": 515283.14
+      "equity": 513433.54
     },
     {
       "date": "2023-03-01",
-      "equity": 515283.14
+      "equity": 513433.54
     },
     {
       "date": "2023-03-02",
-      "equity": 515283.14
+      "equity": 513433.54
     },
     {
       "date": "2023-03-03",
-      "equity": 515283.14
+      "equity": 513433.54
     },
     {
       "date": "2023-03-06",
-      "equity": 515283.14
+      "equity": 513433.54
     },
     {
       "date": "2023-03-08",
-      "equity": 515283.14
+      "equity": 513433.54
     },
     {
       "date": "2023-03-09",
-      "equity": 515283.14
+      "equity": 513433.54
     },
     {
       "date": "2023-03-10",
-      "equity": 515283.14
+      "equity": 513433.54
     },
     {
       "date": "2023-03-13",
-      "equity": 515283.14
+      "equity": 513433.54
     },
     {
       "date": "2023-03-14",
-      "equity": 515283.14
+      "equity": 513433.54
     },
     {
       "date": "2023-03-15",
-      "equity": 515283.14
+      "equity": 513433.54
     },
     {
       "date": "2023-03-16",
-      "equity": 515283.14
+      "equity": 513433.54
     },
     {
       "date": "2023-03-17",
-      "equity": 515283.14
+      "equity": 513433.54
     },
     {
       "date": "2023-03-20",
-      "equity": 515283.14
+      "equity": 513433.54
     },
     {
       "date": "2023-03-21",
-      "equity": 515283.14
+      "equity": 513433.54
     },
     {
       "date": "2023-03-22",
-      "equity": 515283.14
+      "equity": 513433.54
     },
     {
       "date": "2023-03-23",
-      "equity": 515283.14
+      "equity": 513433.54
     },
     {
       "date": "2023-03-24",
-      "equity": 515283.14
+      "equity": 513433.54
     },
     {
       "date": "2023-03-27",
-      "equity": 515283.14
+      "equity": 513433.54
     },
     {
       "date": "2023-03-28",
-      "equity": 515283.14
+      "equity": 513433.54
     },
     {
       "date": "2023-03-29",
-      "equity": 515283.14
+      "equity": 513433.54
     },
     {
       "date": "2023-03-31",
-      "equity": 515283.14
+      "equity": 513433.54
     },
     {
       "date": "2023-04-03",
-      "equity": 515283.14
+      "equity": 513433.54
     },
     {
       "date": "2023-04-05",
-      "equity": 515283.14
+      "equity": 513433.54
     },
     {
       "date": "2023-04-06",
-      "equity": 515283.14
+      "equity": 513433.54
     },
     {
       "date": "2023-04-10",
-      "equity": 515283.14
+      "equity": 513433.54
     },
     {
       "date": "2023-04-11",
-      "equity": 515283.14
+      "equity": 513433.54
     },
     {
       "date": "2023-04-12",
-      "equity": 515283.14
+      "equity": 513433.54
     },
     {
       "date": "2023-04-13",
-      "equity": 515283.14
+      "equity": 513433.54
     },
     {
       "date": "2023-04-17",
-      "equity": 515283.14
+      "equity": 513433.54
     },
     {
       "date": "2023-04-18",
-      "equity": 515283.14
+      "equity": 513433.54
     },
     {
       "date": "2023-04-19",
-      "equity": 515283.14
+      "equity": 513433.54
     },
     {
       "date": "2023-04-20",
-      "equity": 515283.14
+      "equity": 513433.54
     },
     {
       "date": "2023-04-21",
-      "equity": 515283.14
+      "equity": 513433.54
     },
     {
       "date": "2023-04-24",
-      "equity": 515283.14
+      "equity": 513433.54
     },
     {
       "date": "2023-04-25",
-      "equity": 515283.14
+      "equity": 513433.54
     },
     {
       "date": "2023-04-26",
-      "equity": 515283.14
+      "equity": 513433.54
     },
     {
       "date": "2023-04-27",
-      "equity": 515283.14
+      "equity": 513433.54
     },
     {
       "date": "2023-04-28",
-      "equity": 515283.14
+      "equity": 513433.54
     },
     {
       "date": "2023-05-02",
-      "equity": 515283.14
+      "equity": 513433.54
     },
     {
       "date": "2023-05-03",
-      "equity": 515283.14
+      "equity": 513433.54
     },
     {
       "date": "2023-05-04",
-      "equity": 515283.14
+      "equity": 513433.54
     },
     {
       "date": "2023-05-05",
-      "equity": 515283.14
+      "equity": 513433.54
     },
     {
       "date": "2023-05-08",
-      "equity": 515283.14
+      "equity": 513433.54
     },
     {
       "date": "2023-05-09",
-      "equity": 515283.14
+      "equity": 513433.54
     },
     {
       "date": "2023-05-10",
-      "equity": 515283.14
+      "equity": 513433.54
     },
     {
       "date": "2023-05-11",
-      "equity": 512299.58
+      "equity": 510460.9
     },
     {
       "date": "2023-05-12",
-      "equity": 512180.33
+      "equity": 510343.5
     },
     {
       "date": "2023-05-15",
-      "equity": 526405.03
+      "equity": 524515.9
     },
     {
       "date": "2023-05-16",
-      "equity": 533504.83
+      "equity": 531590.1
     },
     {
       "date": "2023-05-17",
-      "equity": 528308.7
+      "equity": 529187.5
     },
     {
       "date": "2023-05-18",
-      "equity": 528308.7
+      "equity": 529187.5
     },
     {
       "date": "2023-05-19",
-      "equity": 528308.7
+      "equity": 529187.5
     },
     {
       "date": "2023-05-22",
-      "equity": 529125.04
+      "equity": 529187.5
     },
     {
       "date": "2023-05-23",
-      "equity": 530634.24
+      "equity": 529187.5
     },
     {
       "date": "2023-05-24",
-      "equity": 531653.03
+      "equity": 529187.5
     },
     {
       "date": "2023-05-25",
-      "equity": 531653.03
+      "equity": 529187.5
     },
     {
       "date": "2023-05-26",
-      "equity": 540492.71
+      "equity": 537981.14
     },
     {
       "date": "2023-05-29",
-      "equity": 543199.91
+      "equity": 540674.24
     },
     {
       "date": "2023-05-30",
-      "equity": 543075.11
+      "equity": 537954.1
     },
     {
       "date": "2023-05-31",
-      "equity": 537707.44
+      "equity": 537954.1
     },
     {
       "date": "2023-06-01",
-      "equity": 537337.54
+      "equity": 537584.02
     },
     {
       "date": "2023-06-02",
-      "equity": 540117.58
+      "equity": 540365.66
     },
     {
       "date": "2023-06-05",
-      "equity": 542023.18
+      "equity": 542272.26
     },
     {
       "date": "2023-06-06",
-      "equity": 541838.28
+      "equity": 542087.06
     },
     {
       "date": "2023-06-07",
-      "equity": 550500.18
+      "equity": 550752.86
     },
     {
       "date": "2023-06-08",
-      "equity": 555519.62
+      "equity": 555774.0
     },
     {
       "date": "2023-06-09",
-      "equity": 555361.11
+      "equity": 555857.6
     },
     {
       "date": "2023-06-12",
-      "equity": 555361.11
+      "equity": 555857.6
     },
     {
       "date": "2023-06-13",
-      "equity": 555361.11
+      "equity": 555857.6
     },
     {
       "date": "2023-06-14",
-      "equity": 555361.11
+      "equity": 555857.6
     },
     {
       "date": "2023-06-15",
-      "equity": 555361.11
+      "equity": 555857.6
     },
     {
       "date": "2023-06-16",
-      "equity": 555361.11
+      "equity": 555857.6
     },
     {
       "date": "2023-06-19",
-      "equity": 555361.11
+      "equity": 555857.6
     },
     {
       "date": "2023-06-20",
-      "equity": 555361.11
+      "equity": 555857.6
     },
     {
       "date": "2023-06-21",
-      "equity": 551687.31
+      "equity": 552183.8
     },
     {
       "date": "2023-06-22",
-      "equity": 549721.71
+      "equity": 550218.2
     },
     {
       "date": "2023-06-23",
-      "equity": 546379.07
+      "equity": 544953.62
     },
     {
       "date": "2023-06-26",
-      "equity": 546379.07
+      "equity": 544953.62
     },
     {
       "date": "2023-06-27",
-      "equity": 546379.07
+      "equity": 544953.62
     },
     {
       "date": "2023-06-28",
-      "equity": 546379.07
+      "equity": 544953.62
     },
     {
       "date": "2023-06-30",
-      "equity": 546379.07
+      "equity": 544953.62
     },
     {
       "date": "2023-07-03",
-      "equity": 546379.07
+      "equity": 544953.62
     },
     {
       "date": "2023-07-04",
-      "equity": 546379.07
+      "equity": 544953.62
     },
     {
       "date": "2023-07-05",
-      "equity": 546379.07
+      "equity": 544953.62
     },
     {
       "date": "2023-07-06",
-      "equity": 546379.07
+      "equity": 544953.62
     },
     {
       "date": "2023-07-07",
-      "equity": 542958.56
+      "equity": 541533.11
     },
     {
       "date": "2023-07-10",
-      "equity": 542337.06
+      "equity": 540911.61
     },
     {
       "date": "2023-07-11",
-      "equity": 559044.11
+      "equity": 557618.66
     },
     {
       "date": "2023-07-12",
-      "equity": 553388.46
+      "equity": 551963.01
     },
     {
       "date": "2023-07-13",
-      "equity": 548263.62
+      "equity": 546838.17
     },
     {
       "date": "2023-07-14",
-      "equity": 549705.11
+      "equity": 548279.66
     },
     {
       "date": "2023-07-17",
-      "equity": 545918.57
+      "equity": 544503.82
     },
     {
       "date": "2023-07-18",
-      "equity": 547491.72
+      "equity": 546072.72
     },
     {
       "date": "2023-07-19",
-      "equity": 556504.98
+      "equity": 555059.98
     },
     {
       "date": "2023-07-20",
-      "equity": 555661.41
+      "equity": 554218.71
     },
     {
       "date": "2023-07-21",
-      "equity": 555661.41
+      "equity": 554218.71
     },
     {
       "date": "2023-07-24",
-      "equity": 555661.41
+      "equity": 554218.71
     },
     {
       "date": "2023-07-25",
-      "equity": 555661.41
+      "equity": 554218.71
     },
     {
       "date": "2023-07-26",
-      "equity": 555661.41
+      "equity": 554218.71
     },
     {
       "date": "2023-07-27",
-      "equity": 555661.41
+      "equity": 554218.71
     },
     {
       "date": "2023-07-28",
-      "equity": 555661.41
+      "equity": 554218.71
     },
     {
       "date": "2023-07-31",
-      "equity": 566341.23
+      "equity": 564800.55
     },
     {
       "date": "2023-08-01",
-      "equity": 567818.18
+      "equity": 566263.95
     },
     {
       "date": "2023-08-02",
-      "equity": 566918.93
+      "equity": 565372.95
     },
     {
       "date": "2023-08-03",
-      "equity": 564688.97
+      "equity": 563163.44
     },
     {
       "date": "2023-08-04",
-      "equity": 564688.97
+      "equity": 563163.44
     },
     {
       "date": "2023-08-07",
-      "equity": 564688.97
+      "equity": 563163.44
     },
     {
       "date": "2023-08-08",
-      "equity": 564688.97
+      "equity": 563163.44
     },
     {
       "date": "2023-08-09",
-      "equity": 564688.97
+      "equity": 563163.44
     },
     {
       "date": "2023-08-10",
-      "equity": 564688.97
+      "equity": 563163.44
     },
     {
       "date": "2023-08-11",
-      "equity": 564688.97
+      "equity": 563163.44
     },
     {
       "date": "2023-08-14",
-      "equity": 564688.97
+      "equity": 563163.44
     },
     {
       "date": "2023-08-16",
-      "equity": 563182.22
+      "equity": 561664.04
     },
     {
       "date": "2023-08-17",
-      "equity": 570275.22
+      "equity": 568722.44
     },
     {
       "date": "2023-08-18",
-      "equity": 605284.81
+      "equity": 603561.26
     },
     {
       "date": "2023-08-21",
-      "equity": 605284.81
+      "equity": 603561.26
     },
     {
       "date": "2023-08-22",
-      "equity": 605284.81
+      "equity": 603561.26
     },
     {
       "date": "2023-08-23",
-      "equity": 605284.81
+      "equity": 603561.26
     },
     {
       "date": "2023-08-24",
-      "equity": 605284.81
+      "equity": 603561.26
     },
     {
       "date": "2023-08-25",
-      "equity": 605284.81
+      "equity": 603561.26
     },
     {
       "date": "2023-08-28",
-      "equity": 605284.81
+      "equity": 603561.26
     },
     {
       "date": "2023-08-29",
-      "equity": 605284.81
+      "equity": 603561.26
     },
     {
       "date": "2023-08-30",
-      "equity": 605284.81
+      "equity": 603561.26
     },
     {
       "date": "2023-08-31",
-      "equity": 605284.81
+      "equity": 603561.26
     },
     {
       "date": "2023-09-01",
-      "equity": 605284.81
+      "equity": 601604.9
     },
     {
       "date": "2023-09-04",
-      "equity": 600949.98
+      "equity": 600892.09
     },
     {
       "date": "2023-09-05",
-      "equity": 603741.18
+      "equity": 612194.99
     },
     {
       "date": "2023-09-06",
-      "equity": 605108.98
+      "equity": 617360.29
     },
     {
       "date": "2023-09-07",
-      "equity": 607449.03
+      "equity": 612314.54
     },
     {
       "date": "2023-09-08",
-      "equity": 615326.08
+      "equity": 613448.14
     },
     {
       "date": "2023-09-11",
-      "equity": 620108.58
+      "equity": 613448.14
     },
     {
       "date": "2023-09-12",
-      "equity": 616859.33
+      "equity": 613448.14
     },
     {
       "date": "2023-09-13",
-      "equity": 616859.33
+      "equity": 613448.14
     },
     {
       "date": "2023-09-14",
-      "equity": 627111.77
+      "equity": 623605.65
     },
     {
       "date": "2023-09-15",
-      "equity": 626987.57
+      "equity": 623482.6
     },
     {
       "date": "2023-09-18",
-      "equity": 623580.17
+      "equity": 620106.75
     },
     {
       "date": "2023-09-20",
-      "equity": 640033.97
+      "equity": 636408.2
     },
     {
       "date": "2023-09-21",
-      "equity": 629832.2
+      "equity": 626300.89
     },
     {
       "date": "2023-09-22",
-      "equity": 629832.2
+      "equity": 626300.89
     },
     {
       "date": "2023-09-25",
-      "equity": 629832.2
+      "equity": 626300.89
     },
     {
       "date": "2023-09-26",
-      "equity": 629832.2
+      "equity": 626300.89
     },
     {
       "date": "2023-09-27",
-      "equity": 636129.19
+      "equity": 632572.54
     },
     {
       "date": "2023-09-28",
-      "equity": 630826.2
+      "equity": 627290.89
     },
     {
       "date": "2023-09-29",
-      "equity": 630826.2
+      "equity": 627290.89
     },
     {
       "date": "2023-10-03",
-      "equity": 630826.2
+      "equity": 627290.89
     },
     {
       "date": "2023-10-04",
-      "equity": 630826.2
+      "equity": 627290.89
     },
     {
       "date": "2023-10-05",
-      "equity": 630826.2
+      "equity": 627290.89
     },
     {
       "date": "2023-10-06",
-      "equity": 630826.2
+      "equity": 627290.89
     },
     {
       "date": "2023-10-09",
-      "equity": 630826.2
+      "equity": 627290.89
     },
     {
       "date": "2023-10-10",
-      "equity": 630826.2
+      "equity": 627290.89
     },
     {
       "date": "2023-10-11",
-      "equity": 630826.2
+      "equity": 627290.89
     },
     {
       "date": "2023-10-12",
-      "equity": 630826.2
+      "equity": 627290.89
     },
     {
       "date": "2023-10-13",
-      "equity": 630826.2
+      "equity": 627290.89
     },
     {
       "date": "2023-10-16",
-      "equity": 627927.0
+      "equity": 627290.89
     },
     {
       "date": "2023-10-17",
-      "equity": 627927.0
+      "equity": 627290.89
     },
     {
       "date": "2023-10-18",
-      "equity": 627927.0
+      "equity": 627290.89
     },
     {
       "date": "2023-10-19",
-      "equity": 635103.4
+      "equity": 634467.29
     },
     {
       "date": "2023-10-20",
-      "equity": 639596.35
+      "equity": 638960.24
     },
     {
       "date": "2023-10-23",
-      "equity": 628711.18
+      "equity": 628075.07
     },
     {
       "date": "2023-10-25",
-      "equity": 628711.18
+      "equity": 628075.07
     },
     {
       "date": "2023-10-26",
-      "equity": 629816.41
+      "equity": 629179.16
     },
     {
       "date": "2023-10-27",
-      "equity": 643315.96
+      "equity": 642668.81
     },
     {
       "date": "2023-10-30",
-      "equity": 635047.85
+      "equity": 634405.52
     },
     {
       "date": "2023-10-31",
-      "equity": 635047.85
+      "equity": 634405.52
     },
     {
       "date": "2023-11-01",
-      "equity": 635047.85
+      "equity": 634405.52
     },
     {
       "date": "2023-11-02",
-      "equity": 635047.85
+      "equity": 634405.52
     },
     {
       "date": "2023-11-03",
-      "equity": 635047.85
+      "equity": 634405.52
     },
     {
       "date": "2023-11-06",
-      "equity": 635047.85
+      "equity": 634405.52
     },
     {
       "date": "2023-11-07",
-      "equity": 635047.85
+      "equity": 634405.52
     },
     {
       "date": "2023-11-08",
-      "equity": 635047.85
+      "equity": 634405.52
     },
     {
       "date": "2023-11-09",
-      "equity": 635047.85
+      "equity": 634405.52
     },
     {
       "date": "2023-11-10",
-      "equity": 635047.85
+      "equity": 634405.52
     },
     {
       "date": "2023-11-13",
-      "equity": 635047.85
+      "equity": 634405.52
     },
     {
       "date": "2023-11-15",
-      "equity": 635047.85
+      "equity": 634405.52
     },
     {
       "date": "2023-11-16",
-      "equity": 635047.85
+      "equity": 634405.52
     },
     {
       "date": "2023-11-17",
-      "equity": 635047.85
+      "equity": 634405.52
     },
     {
       "date": "2023-11-20",
-      "equity": 635047.85
+      "equity": 634405.52
     },
     {
       "date": "2023-11-21",
-      "equity": 635047.85
+      "equity": 634405.52
     },
     {
       "date": "2023-11-22",
-      "equity": 635047.85
+      "equity": 634405.52
     },
     {
       "date": "2023-11-23",
-      "equity": 635047.85
+      "equity": 634405.52
     },
     {
       "date": "2023-11-24",
-      "equity": 635047.85
+      "equity": 634405.52
     },
     {
       "date": "2023-11-28",
-      "equity": 635047.85
+      "equity": 634405.52
     },
     {
       "date": "2023-11-29",
-      "equity": 635047.85
+      "equity": 634405.52
     },
     {
       "date": "2023-11-30",
-      "equity": 635047.85
+      "equity": 634405.52
     },
     {
       "date": "2023-12-01",
-      "equity": 635047.85
+      "equity": 634405.52
     },
     {
       "date": "2023-12-04",
-      "equity": 635047.85
+      "equity": 634405.52
     },
     {
       "date": "2023-12-05",
-      "equity": 635047.85
+      "equity": 634405.52
     },
     {
       "date": "2023-12-06",
-      "equity": 635047.85
+      "equity": 634405.52
     },
     {
       "date": "2023-12-07",
-      "equity": 635047.85
+      "equity": 634405.52
     },
     {
       "date": "2023-12-08",
-      "equity": 635047.85
+      "equity": 634405.52
     },
     {
       "date": "2023-12-11",
-      "equity": 635047.85
+      "equity": 634405.52
     },
     {
       "date": "2023-12-12",
-      "equity": 635047.85
+      "equity": 634405.52
     },
     {
       "date": "2023-12-13",
-      "equity": 635047.85
+      "equity": 634405.52
     },
     {
       "date": "2023-12-14",
-      "equity": 666039.34
+      "equity": 665397.01
     },
     {
       "date": "2023-12-15",
-      "equity": 657620.4
+      "equity": 660248.31
     },
     {
       "date": "2023-12-18",
-      "equity": 657620.4
+      "equity": 660248.31
     },
     {
       "date": "2023-12-19",
-      "equity": 657620.4
+      "equity": 660248.31
     },
     {
       "date": "2023-12-20",
-      "equity": 657620.4
+      "equity": 660248.31
     },
     {
       "date": "2023-12-21",
-      "equity": 657620.4
+      "equity": 660248.31
     },
     {
       "date": "2023-12-22",
-      "equity": 663333.92
+      "equity": 665985.35
     },
     {
       "date": "2023-12-26",
-      "equity": 662050.92
+      "equity": 664682.65
     },
     {
       "date": "2023-12-27",
-      "equity": 668286.62
+      "equity": 670932.5
     },
     {
       "date": "2023-12-28",
-      "equity": 672703.12
+      "equity": 675344.75
     },
     {
       "date": "2023-12-29",
-      "equity": 676313.62
+      "equity": 674717.05
     },
     {
       "date": "2024-01-01",
-      "equity": 673776.43
+      "equity": 672168.82
     },
     {
       "date": "2024-01-02",
-      "equity": 673776.43
+      "equity": 672168.82
     },
     {
       "date": "2024-01-03",
-      "equity": 673776.43
+      "equity": 672168.82
     },
     {
       "date": "2024-01-04",
-      "equity": 673776.43
+      "equity": 672168.82
     },
     {
       "date": "2024-01-05",
-      "equity": 670777.73
+      "equity": 669177.97
     },
     {
       "date": "2024-01-08",
-      "equity": 663386.03
+      "equity": 661805.62
     },
     {
       "date": "2024-01-09",
-      "equity": 665945.43
+      "equity": 664358.32
     },
     {
       "date": "2024-01-10",
-      "equity": 666331.65
+      "equity": 664739.29
     },
     {
       "date": "2024-01-11",
-      "equity": 667552.32
+      "equity": 665955.5
     },
     {
       "date": "2024-01-12",
-      "equity": 664518.77
+      "equity": 662921.95
     },
     {
       "date": "2024-01-15",
-      "equity": 664518.77
+      "equity": 662921.95
     },
     {
       "date": "2024-01-16",
-      "equity": 664518.77
+      "equity": 662921.95
     },
     {
       "date": "2024-01-17",
-      "equity": 664518.77
+      "equity": 662921.95
     },
     {
       "date": "2024-01-18",
-      "equity": 664518.77
+      "equity": 662921.95
     },
     {
       "date": "2024-01-19",
-      "equity": 684606.82
+      "equity": 682961.21
     },
     {
       "date": "2024-01-23",
-      "equity": 666392.51
+      "equity": 664790.45
     },
     {
       "date": "2024-01-24",
-      "equity": 665605.52
+      "equity": 664006.02
     },
     {
       "date": "2024-01-25",
-      "equity": 647501.77
+      "equity": 645991.01
     },
     {
       "date": "2024-01-29",
-      "equity": 655224.37
+      "equity": 653695.31
     },
     {
       "date": "2024-01-30",
-      "equity": 647480.67
+      "equity": 645969.96
     },
     {
       "date": "2024-01-31",
-      "equity": 659803.07
+      "equity": 658263.16
     },
     {
       "date": "2024-02-01",
-      "equity": 661940.25
+      "equity": 660396.24
     },
     {
       "date": "2024-02-02",
-      "equity": 663351.25
+      "equity": 661805.99
     },
     {
       "date": "2024-02-05",
-      "equity": 657079.22
+      "equity": 655546.26
     },
     {
       "date": "2024-02-06",
-      "equity": 657079.22
+      "equity": 655546.26
     },
     {
       "date": "2024-02-07",
-      "equity": 654235.95
+      "equity": 652702.99
     },
     {
       "date": "2024-02-08",
-      "equity": 677385.6
+      "equity": 675852.64
     },
     {
       "date": "2024-02-09",
-      "equity": 669994.34
+      "equity": 668461.38
     },
     {
       "date": "2024-02-12",
-      "equity": 669994.34
+      "equity": 668461.38
     },
     {
       "date": "2024-02-13",
-      "equity": 669994.34
+      "equity": 668461.38
     },
     {
       "date": "2024-02-14",
-      "equity": 669994.34
+      "equity": 668461.38
     },
     {
       "date": "2024-02-15",
-      "equity": 668485.22
+      "equity": 666952.26
     },
     {
       "date": "2024-02-16",
-      "equity": 673376.42
+      "equity": 671843.46
     },
     {
       "date": "2024-02-19",
-      "equity": 672704.42
+      "equity": 671171.46
     },
     {
       "date": "2024-02-20",
-      "equity": 676388.42
+      "equity": 674855.46
     },
     {
       "date": "2024-02-21",
-      "equity": 675882.02
+      "equity": 674349.06
     },
     {
       "date": "2024-02-22",
-      "equity": 670830.38
+      "equity": 669297.42
     },
     {
       "date": "2024-02-23",
-      "equity": 670830.38
+      "equity": 669297.42
     },
     {
       "date": "2024-02-26",
-      "equity": 666914.79
+      "equity": 665391.0
     },
     {
       "date": "2024-02-27",
-      "equity": 674365.94
+      "equity": 672824.7
     },
     {
       "date": "2024-02-28",
-      "equity": 674851.39
+      "equity": 673308.9
     },
     {
       "date": "2024-02-29",
-      "equity": 669389.12
+      "equity": 667860.16
     },
     {
       "date": "2024-03-01",
-      "equity": 667181.12
+      "equity": 665652.16
     },
     {
       "date": "2024-03-04",
-      "equity": 665026.94
+      "equity": 663497.98
     },
     {
       "date": "2024-03-05",
-      "equity": 665026.94
+      "equity": 663497.98
     },
     {
       "date": "2024-03-06",
-      "equity": 673696.81
+      "equity": 672138.26
     },
     {
       "date": "2024-03-07",
-      "equity": 674634.85
+      "equity": 673082.85
     },
     {
       "date": "2024-03-11",
-      "equity": 687709.3
+      "equity": 686156.3
     },
     {
       "date": "2024-03-12",
-      "equity": 686815.65
+      "equity": 685265.7
     },
     {
       "date": "2024-03-13",
-      "equity": 686199.86
+      "equity": 684652.0
     },
     {
       "date": "2024-03-14",
-      "equity": 695838.32
+      "equity": 694290.46
     },
     {
       "date": "2024-03-15",
-      "equity": 699773.92
+      "equity": 698240.8
     },
     {
       "date": "2024-03-18",
-      "equity": 711643.67
+      "equity": 710022.55
     },
     {
       "date": "2024-03-19",
-      "equity": 697095.22
+      "equity": 695484.55
     },
     {
       "date": "2024-03-20",
-      "equity": 696750.73
+      "equity": 695146.7
     },
     {
       "date": "2024-03-21",
-      "equity": 695206.79
+      "equity": 693602.76
     },
     {
       "date": "2024-03-22",
-      "equity": 695206.79
+      "equity": 693602.76
     },
     {
       "date": "2024-03-26",
-      "equity": 695206.79
+      "equity": 693602.76
     },
     {
       "date": "2024-03-27",
-      "equity": 695206.79
+      "equity": 693602.76
     },
     {
       "date": "2024-03-28",
-      "equity": 695206.79
+      "equity": 693602.76
     },
     {
       "date": "2024-04-01",
-      "equity": 695206.79
+      "equity": 693602.76
     },
     {
       "date": "2024-04-02",
-      "equity": 695206.79
+      "equity": 693602.76
     },
     {
       "date": "2024-04-03",
-      "equity": 695206.79
+      "equity": 693602.76
     },
     {
       "date": "2024-04-04",
-      "equity": 701363.04
+      "equity": 699759.01
     },
     {
       "date": "2024-04-05",
-      "equity": 694294.52
+      "equity": 692690.49
     },
     {
       "date": "2024-04-08",
-      "equity": 697289.57
+      "equity": 695685.54
     },
     {
       "date": "2024-04-09",
-      "equity": 690372.47
+      "equity": 688768.44
     },
     {
       "date": "2024-04-10",
-      "equity": 703955.42
+      "equity": 702351.39
     },
     {
       "date": "2024-04-12",
-      "equity": 706425.82
+      "equity": 704821.79
     },
     {
       "date": "2024-04-15",
-      "equity": 706425.82
+      "equity": 704821.79
     },
     {
       "date": "2024-04-16",
-      "equity": 706425.82
+      "equity": 704821.79
     },
     {
       "date": "2024-04-18",
-      "equity": 706425.82
+      "equity": 704821.79
     },
     {
       "date": "2024-04-19",
-      "equity": 706425.82
+      "equity": 704821.79
     },
     {
       "date": "2024-04-22",
-      "equity": 718603.42
+      "equity": 716971.07
     },
     {
       "date": "2024-04-23",
-      "equity": 720151.42
+      "equity": 718515.47
     },
     {
       "date": "2024-04-24",
-      "equity": 716152.42
+      "equity": 714525.77
     },
     {
       "date": "2024-04-25",
-      "equity": 733266.42
+      "equity": 731599.97
     },
     {
       "date": "2024-04-26",
-      "equity": 733911.42
+      "equity": 732243.47
     },
     {
       "date": "2024-04-29",
-      "equity": 735023.06
+      "equity": 730249.78
     },
     {
       "date": "2024-04-30",
-      "equity": 735023.06
+      "equity": 730249.78
     },
     {
       "date": "2024-05-02",
-      "equity": 735023.06
+      "equity": 730249.78
     },
     {
       "date": "2024-05-03",
-      "equity": 735023.06
+      "equity": 730249.78
     },
     {
       "date": "2024-05-06",
-      "equity": 735023.06
+      "equity": 730249.78
     },
     {
       "date": "2024-05-07",
-      "equity": 735023.06
+      "equity": 730249.78
     },
     {
       "date": "2024-05-08",
-      "equity": 742259.38
+      "equity": 737486.1
     },
     {
       "date": "2024-05-09",
-      "equity": 740236.58
+      "equity": 735463.3
     },
     {
       "date": "2024-05-10",
-      "equity": 749120.78
+      "equity": 744347.5
     },
     {
       "date": "2024-05-13",
-      "equity": 749034.98
+      "equity": 744261.7
     },
     {
       "date": "2024-05-14",
-      "equity": 758311.24
+      "equity": 753433.59
     },
     {
       "date": "2024-05-15",
-      "equity": 754512.19
+      "equity": 749594.64
     },
     {
       "date": "2024-05-16",
-      "equity": 769097.65
+      "equity": 764074.05
     },
     {
       "date": "2024-05-17",
-      "equity": 795748.2
+      "equity": 790580.59
     },
     {
       "date": "2024-05-21",
-      "equity": 791149.65
+      "equity": 786679.29
     },
     {
       "date": "2024-05-22",
-      "equity": 792497.32
+      "equity": 788334.84
     },
     {
       "date": "2024-05-23",
-      "equity": 813085.53
+      "equity": 808188.58
     },
     {
       "date": "2024-05-24",
-      "equity": 814948.38
+      "equity": 809089.96
     },
     {
       "date": "2024-05-27",
-      "equity": 807649.4
+      "equity": 803779.67
     },
     {
       "date": "2024-05-28",
-      "equity": 797804.34
+      "equity": 794049.95
     },
     {
       "date": "2024-05-29",
-      "equity": 800690.09
+      "equity": 797250.7
     },
     {
       "date": "2024-05-30",
-      "equity": 796155.34
+      "equity": 792220.95
     },
     {
       "date": "2024-05-31",
-      "equity": 786096.23
+      "equity": 781063.8
     },
     {
       "date": "2024-06-03",
-      "equity": 786096.23
+      "equity": 781063.8
     },
     {
       "date": "2024-06-04",
-      "equity": 786096.23
+      "equity": 781063.8
     },
     {
       "date": "2024-06-05",
-      "equity": 835340.11
+      "equity": 825108.5
     },
     {
       "date": "2024-06-06",
-      "equity": 842283.99
+      "equity": 837815.83
     },
     {
       "date": "2024-06-07",
-      "equity": 861018.19
+      "equity": 856213.63
     },
     {
       "date": "2024-06-10",
-      "equity": 844126.24
+      "equity": 840693.11
     },
     {
       "date": "2024-06-11",
-      "equity": 855467.49
+      "equity": 851831.16
     },
     {
       "date": "2024-06-12",
-      "equity": 855414.74
+      "equity": 852985.71
     },
     {
       "date": "2024-06-13",
-      "equity": 864698.74
+      "equity": 867990.09
     },
     {
       "date": "2024-06-14",
-      "equity": 865534.56
+      "equity": 868691.24
     },
     {
       "date": "2024-06-18",
-      "equity": 865534.56
+      "equity": 868691.24
     },
     {
       "date": "2024-06-19",
-      "equity": 865534.56
+      "equity": 868691.24
     },
     {
       "date": "2024-06-20",
-      "equity": 865804.41
+      "equity": 868962.14
     },
     {
       "date": "2024-06-21",
-      "equity": 865997.16
+      "equity": 869155.64
     },
     {
       "date": "2024-06-24",
-      "equity": 870366.16
+      "equity": 873541.64
     },
     {
       "date": "2024-06-25",
-      "equity": 875955.91
+      "equity": 879153.14
     },
     {
       "date": "2024-06-26",
-      "equity": 889798.83
+      "equity": 893049.92
     },
     {
       "date": "2024-06-27",
-      "equity": 890661.41
+      "equity": 893915.94
     },
     {
       "date": "2024-06-28",
-      "equity": 901393.51
+      "equity": 904690.84
     },
     {
       "date": "2024-07-01",
-      "equity": 911490.51
+      "equity": 914977.44
     },
     {
       "date": "2024-07-02",
-      "equity": 893014.2
+      "equity": 897914.5
     },
     {
       "date": "2024-07-03",
-      "equity": 893014.2
+      "equity": 897914.5
     },
     {
       "date": "2024-07-04",
-      "equity": 893014.2
+      "equity": 897914.5
     },
     {
       "date": "2024-07-05",
-      "equity": 893014.2
+      "equity": 897914.5
     },
     {
       "date": "2024-07-08",
-      "equity": 893014.2
+      "equity": 897914.5
     },
     {
       "date": "2024-07-09",
-      "equity": 893014.2
+      "equity": 897914.5
     },
     {
       "date": "2024-07-10",
-      "equity": 890345.44
+      "equity": 895229.3
     },
     {
       "date": "2024-07-11",
-      "equity": 888300.04
+      "equity": 893171.3
     },
     {
       "date": "2024-07-12",
-      "equity": 888689.64
+      "equity": 893563.3
     },
     {
       "date": "2024-07-15",
-      "equity": 888397.44
+      "equity": 893269.3
     },
     {
       "date": "2024-07-16",
-      "equity": 884704.93
+      "equity": 889554.04
     },
     {
       "date": "2024-07-18",
-      "equity": 884704.93
+      "equity": 889554.04
     },
     {
       "date": "2024-07-19",
-      "equity": 864463.33
+      "equity": 869167.86
     },
     {
       "date": "2024-07-22",
-      "equity": 864853.39
+      "equity": 869559.9
     },
     {
       "date": "2024-07-23",
-      "equity": 837235.58
+      "equity": 841851.65
     },
     {
       "date": "2024-07-24",
-      "equity": 843189.03
+      "equity": 847843.27
     },
     {
       "date": "2024-07-25",
-      "equity": 844505.93
+      "equity": 849165.62
     },
     {
       "date": "2024-07-26",
-      "equity": 870631.48
+      "equity": 875427.47
     },
     {
       "date": "2024-07-29",
-      "equity": 882540.28
+      "equity": 887386.72
     },
     {
       "date": "2024-07-30",
-      "equity": 888779.78
+      "equity": 893666.87
     },
     {
       "date": "2024-07-31",
-      "equity": 880298.3
+      "equity": 889348.97
     },
     {
       "date": "2024-08-01",
-      "equity": 880298.3
+      "equity": 889348.97
     },
     {
       "date": "2024-08-02",
-      "equity": 880298.3
+      "equity": 889348.97
     },
     {
       "date": "2024-08-05",
-      "equity": 880298.3
+      "equity": 889348.97
     },
     {
       "date": "2024-08-06",
-      "equity": 869863.42
+      "equity": 878881.51
     },
     {
       "date": "2024-08-07",
-      "equity": 896131.47
+      "equity": 905271.21
     },
     {
       "date": "2024-08-08",
-      "equity": 886933.02
+      "equity": 895927.26
     },
     {
       "date": "2024-08-09",
-      "equity": 911836.57
+      "equity": 920913.61
     },
     {
       "date": "2024-08-12",
-      "equity": 921323.97
+      "equity": 930480.96
     },
     {
       "date": "2024-08-13",
-      "equity": 919294.48
+      "equity": 928434.38
     },
     {
       "date": "2024-08-14",
-      "equity": 919294.48
+      "equity": 928434.38
     },
     {
       "date": "2024-08-16",
-      "equity": 919294.48
+      "equity": 928434.38
     },
     {
       "date": "2024-08-19",
-      "equity": 919294.48
+      "equity": 928434.38
     },
     {
       "date": "2024-08-20",
-      "equity": 919294.48
+      "equity": 928434.38
     },
     {
       "date": "2024-08-21",
-      "equity": 919294.48
+      "equity": 928434.38
     },
     {
       "date": "2024-08-22",
-      "equity": 924258.4
+      "equity": 933443.02
     },
     {
       "date": "2024-08-23",
-      "equity": 933316.0
+      "equity": 942582.22
     },
     {
       "date": "2024-08-26",
-      "equity": 936335.2
+      "equity": 945628.62
     },
     {
       "date": "2024-08-27",
-      "equity": 940420.0
+      "equity": 949750.22
     },
     {
       "date": "2024-08-28",
-      "equity": 955338.4
+      "equity": 964803.02
     },
     {
       "date": "2024-08-29",
-      "equity": 959283.19
+      "equity": 959161.35
     },
     {
       "date": "2024-08-30",
-      "equity": 959283.19
+      "equity": 959161.35
     },
     {
       "date": "2024-09-02",
-      "equity": 959283.19
+      "equity": 959161.35
     },
     {
       "date": "2024-09-03",
-      "equity": 959283.19
+      "equity": 959161.35
     },
     {
       "date": "2024-09-04",
-      "equity": 959283.19
+      "equity": 959161.35
     },
     {
       "date": "2024-09-05",
-      "equity": 977321.89
+      "equity": 977200.05
     },
     {
       "date": "2024-09-06",
-      "equity": 974075.38
+      "equity": 973953.54
     },
     {
       "date": "2024-09-09",
-      "equity": 975850.68
+      "equity": 975728.84
     },
     {
       "date": "2024-09-10",
-      "equity": 976810.08
+      "equity": 976688.24
     },
     {
       "date": "2024-09-11",
-      "equity": 977715.9
+      "equity": 977594.06
     },
     {
       "date": "2024-09-12",
-      "equity": 994606.8
+      "equity": 994484.96
     },
     {
       "date": "2024-09-13",
-      "equity": 996116.72
+      "equity": 995994.88
     },
     {
       "date": "2024-09-16",
-      "equity": 993451.82
+      "equity": 993329.98
     },
     {
       "date": "2024-09-17",
-      "equity": 989635.48
+      "equity": 989513.64
     },
     {
       "date": "2024-09-18",
-      "equity": 989635.48
+      "equity": 989513.64
     },
     {
       "date": "2024-09-19",
-      "equity": 989635.48
+      "equity": 989513.64
     },
     {
       "date": "2024-09-20",
-      "equity": 989635.48
+      "equity": 989513.64
     },
     {
       "date": "2024-09-23",
-      "equity": 983330.92
+      "equity": 978310.9
     },
     {
       "date": "2024-09-24",
-      "equity": 971276.55
+      "equity": 992041.72
     },
     {
       "date": "2024-09-25",
-      "equity": 971276.55
+      "equity": 974042.32
     },
     {
       "date": "2024-09-26",
-      "equity": 971276.55
+      "equity": 976243.12
     },
     {
       "date": "2024-09-27",
-      "equity": 971276.55
+      "equity": 974720.72
     },
     {
       "date": "2024-09-30",
-      "equity": 971276.55
+      "equity": 974720.72
     },
     {
       "date": "2024-10-01",
-      "equity": 971276.55
+      "equity": 974720.72
     },
     {
       "date": "2024-10-03",
-      "equity": 971276.55
+      "equity": 974720.72
     },
     {
       "date": "2024-10-04",
-      "equity": 959158.67
+      "equity": 962558.15
     },
     {
       "date": "2024-10-07",
-      "equity": 949349.71
+      "equity": 952749.19
     },
     {
       "date": "2024-10-08",
-      "equity": 965128.61
+      "equity": 968528.09
     },
     {
       "date": "2024-10-09",
-      "equity": 963478.81
+      "equity": 966908.39
     },
     {
       "date": "2024-10-10",
-      "equity": 962304.17
+      "equity": 965709.58
     },
     {
       "date": "2024-10-11",
-      "equity": 964911.27
+      "equity": 968316.68
     },
     {
       "date": "2024-10-14",
-      "equity": 963992.02
+      "equity": 967397.43
     },
     {
       "date": "2024-10-15",
-      "equity": 963992.02
+      "equity": 967397.43
     },
     {
       "date": "2024-10-16",
-      "equity": 963992.02
+      "equity": 967397.43
     },
     {
       "date": "2024-10-17",
-      "equity": 963992.02
+      "equity": 967397.43
     },
     {
       "date": "2024-10-18",
-      "equity": 963992.02
+      "equity": 967397.43
     },
     {
       "date": "2024-10-21",
-      "equity": 963992.02
+      "equity": 967397.43
     },
     {
       "date": "2024-10-22",
-      "equity": 963992.02
+      "equity": 967397.43
     },
     {
       "date": "2024-10-23",
-      "equity": 963992.02
+      "equity": 967397.43
     },
     {
       "date": "2024-10-24",
-      "equity": 963992.02
+      "equity": 967397.43
     },
     {
       "date": "2024-10-25",
-      "equity": 967536.52
+      "equity": 969585.87
     },
     {
       "date": "2024-10-28",
-      "equity": 986610.52
+      "equity": 993656.17
     },
     {
       "date": "2024-10-29",
-      "equity": 1000741.42
+      "equity": 992805.99
     },
     {
       "date": "2024-10-30",
-      "equity": 1002234.94
+      "equity": 994287.75
     },
     {
       "date": "2024-10-31",
-      "equity": 994329.19
+      "equity": 986444.25
     },
     {
       "date": "2024-11-01",
-      "equity": 995796.04
+      "equity": 987899.55
     },
     {
       "date": "2024-11-04",
-      "equity": 985667.51
+      "equity": 977850.78
     },
     {
       "date": "2024-11-05",
-      "equity": 985667.51
+      "equity": 977850.78
     },
     {
       "date": "2024-11-06",
-      "equity": 985667.51
+      "equity": 977850.78
     },
     {
       "date": "2024-11-07",
-      "equity": 985667.51
+      "equity": 977850.78
     },
     {
       "date": "2024-11-08",
-      "equity": 985667.51
+      "equity": 977850.78
     },
     {
       "date": "2024-11-11",
-      "equity": 985667.51
+      "equity": 977850.78
     },
     {
       "date": "2024-11-12",
-      "equity": 985667.51
+      "equity": 977850.78
     },
     {
       "date": "2024-11-13",
-      "equity": 985667.51
+      "equity": 977850.78
     },
     {
       "date": "2024-11-14",
-      "equity": 985667.51
+      "equity": 977850.78
     },
     {
       "date": "2024-11-18",
-      "equity": 985667.51
+      "equity": 977850.78
     },
     {
       "date": "2024-11-19",
-      "equity": 985667.51
+      "equity": 988626.02
     },
     {
       "date": "2024-11-21",
-      "equity": 985667.51
+      "equity": 988199.72
     },
     {
       "date": "2024-11-22",
-      "equity": 985667.51
+      "equity": 989986.12
     },
     {
       "date": "2024-11-25",
-      "equity": 985667.51
+      "equity": 1006226.12
     },
     {
       "date": "2024-11-26",
-      "equity": 985667.51
+      "equity": 1004190.3
     },
     {
       "date": "2024-11-27",
-      "equity": 985667.51
+      "equity": 1004190.3
     },
     {
       "date": "2024-11-28",
-      "equity": 985667.51
+      "equity": 1004190.3
     },
     {
       "date": "2024-11-29",
-      "equity": 985667.51
+      "equity": 1004190.3
     },
     {
       "date": "2024-12-02",
-      "equity": 985667.51
+      "equity": 1004190.3
     },
     {
       "date": "2024-12-03",
-      "equity": 985667.51
+      "equity": 1004190.3
     },
     {
       "date": "2024-12-04",
-      "equity": 985667.51
+      "equity": 1004190.3
     },
     {
       "date": "2024-12-05",
-      "equity": 985667.51
+      "equity": 1004190.3
     },
     {
       "date": "2024-12-06",
-      "equity": 985667.51
+      "equity": 1004190.3
     },
     {
       "date": "2024-12-09",
-      "equity": 985667.51
+      "equity": 1004190.3
     },
     {
       "date": "2024-12-10",
-      "equity": 985667.51
+      "equity": 1004190.3
     },
     {
       "date": "2024-12-11",
-      "equity": 985667.51
+      "equity": 1004190.3
     },
     {
       "date": "2024-12-12",
-      "equity": 985667.51
+      "equity": 1004190.3
     },
     {
       "date": "2024-12-13",
-      "equity": 985667.51
+      "equity": 1004190.3
     },
     {
       "date": "2024-12-16",
-      "equity": 985667.51
+      "equity": 1004190.3
     },
     {
       "date": "2024-12-17",
-      "equity": 985667.51
+      "equity": 1004190.3
     },
     {
       "date": "2024-12-18",
-      "equity": 985667.51
+      "equity": 1004190.3
     },
     {
       "date": "2024-12-19",
-      "equity": 985667.51
+      "equity": 1004190.3
     },
     {
       "date": "2024-12-20",
-      "equity": 970602.77
+      "equity": 988821.2
     },
     {
       "date": "2024-12-23",
-      "equity": 970602.77
+      "equity": 988821.2
     },
     {
       "date": "2024-12-24",
-      "equity": 970602.77
+      "equity": 988821.2
     },
     {
       "date": "2024-12-26",
-      "equity": 970602.77
+      "equity": 988821.2
     },
     {
       "date": "2024-12-27",
-      "equity": 970602.77
+      "equity": 988821.2
     },
     {
       "date": "2024-12-30",
-      "equity": 970602.77
+      "equity": 988821.2
     },
     {
       "date": "2024-12-31",
-      "equity": 970602.77
+      "equity": 971952.09
     },
     {
       "date": "2025-01-01",
-      "equity": 970602.77
+      "equity": 971952.09
     },
     {
       "date": "2025-01-02",
-      "equity": 970602.77
+      "equity": 971952.09
     },
     {
       "date": "2025-01-03",
-      "equity": 970602.77
+      "equity": 971952.09
     },
     {
       "date": "2025-01-06",
-      "equity": 970602.77
+      "equity": 971952.09
     },
     {
       "date": "2025-01-07",
-      "equity": 970602.77
+      "equity": 971952.09
     },
     {
       "date": "2025-01-08",
-      "equity": 953224.97
+      "equity": 954574.29
     },
     {
       "date": "2025-01-09",
-      "equity": 953224.97
+      "equity": 954574.29
     },
     {
       "date": "2025-01-10",
-      "equity": 953224.97
+      "equity": 954574.29
     },
     {
       "date": "2025-01-13",
-      "equity": 953224.97
+      "equity": 954574.29
     },
     {
       "date": "2025-01-14",
-      "equity": 953224.97
+      "equity": 954574.29
     },
     {
       "date": "2025-01-15",
-      "equity": 953224.97
+      "equity": 954574.29
     },
     {
       "date": "2025-01-16",
-      "equity": 953224.97
+      "equity": 954574.29
     },
     {
       "date": "2025-01-17",
-      "equity": 953224.97
+      "equity": 954574.29
     },
     {
       "date": "2025-01-20",
-      "equity": 953224.97
+      "equity": 954574.29
     },
     {
       "date": "2025-01-21",
-      "equity": 953224.97
+      "equity": 954574.29
     },
     {
       "date": "2025-01-22",
-      "equity": 953224.97
+      "equity": 954574.29
     },
     {
       "date": "2025-01-23",
-      "equity": 953224.97
+      "equity": 954574.29
     },
     {
       "date": "2025-01-24",
-      "equity": 953224.97
+      "equity": 954574.29
     },
     {
       "date": "2025-01-27",
-      "equity": 953224.97
+      "equity": 954574.29
     },
     {
       "date": "2025-01-28",
-      "equity": 953224.97
+      "equity": 954574.29
     },
     {
       "date": "2025-01-29",
-      "equity": 953224.97
+      "equity": 954574.29
     },
     {
       "date": "2025-01-30",
-      "equity": 953224.97
+      "equity": 954574.29
     },
     {
       "date": "2025-01-31",
-      "equity": 953224.97
+      "equity": 954574.29
     },
     {
       "date": "2025-02-03",
-      "equity": 953224.97
+      "equity": 954574.29
     },
     {
       "date": "2025-02-04",
-      "equity": 953224.97
+      "equity": 954574.29
     },
     {
       "date": "2025-02-05",
-      "equity": 953224.97
+      "equity": 954574.29
     },
     {
       "date": "2025-02-06",
-      "equity": 953224.97
+      "equity": 954574.29
     },
     {
       "date": "2025-02-07",
-      "equity": 953224.97
+      "equity": 954574.29
     },
     {
       "date": "2025-02-10",
-      "equity": 953224.97
+      "equity": 954574.29
     },
     {
       "date": "2025-02-11",
-      "equity": 953224.97
+      "equity": 954574.29
     },
     {
       "date": "2025-02-12",
-      "equity": 953224.97
+      "equity": 954574.29
     },
     {
       "date": "2025-02-13",
-      "equity": 953224.97
+      "equity": 954574.29
     },
     {
       "date": "2025-02-14",
-      "equity": 953224.97
+      "equity": 954574.29
     },
     {
       "date": "2025-02-17",
-      "equity": 953224.97
+      "equity": 954574.29
     },
     {
       "date": "2025-02-18",
-      "equity": 953224.97
+      "equity": 954574.29
     },
     {
       "date": "2025-02-19",
-      "equity": 953224.97
+      "equity": 954574.29
     },
     {
       "date": "2025-02-20",
-      "equity": 953224.97
+      "equity": 954574.29
     },
     {
       "date": "2025-02-21",
-      "equity": 953224.97
+      "equity": 954574.29
     },
     {
       "date": "2025-02-24",
-      "equity": 953224.97
+      "equity": 954574.29
     },
     {
       "date": "2025-02-25",
-      "equity": 953224.97
+      "equity": 954574.29
     },
     {
       "date": "2025-02-27",
-      "equity": 953224.97
+      "equity": 954574.29
     },
     {
       "date": "2025-02-28",
-      "equity": 953224.97
+      "equity": 954574.29
     },
     {
       "date": "2025-03-03",
-      "equity": 953224.97
+      "equity": 954574.29
     },
     {
       "date": "2025-03-04",
-      "equity": 953224.97
+      "equity": 954574.29
     },
     {
       "date": "2025-03-05",
-      "equity": 953224.97
+      "equity": 954574.29
     },
     {
       "date": "2025-03-06",
-      "equity": 953224.97
+      "equity": 954574.29
     },
     {
       "date": "2025-03-07",
-      "equity": 953224.97
+      "equity": 954574.29
     },
     {
       "date": "2025-03-10",
-      "equity": 953224.97
+      "equity": 954574.29
     },
     {
       "date": "2025-03-11",
-      "equity": 953224.97
+      "equity": 954574.29
     },
     {
       "date": "2025-03-12",
-      "equity": 953224.97
+      "equity": 954574.29
     },
     {
       "date": "2025-03-13",
-      "equity": 953224.97
+      "equity": 954574.29
     },
     {
       "date": "2025-03-17",
-      "equity": 953224.97
+      "equity": 954574.29
     },
     {
       "date": "2025-03-18",
-      "equity": 953224.97
+      "equity": 954574.29
     },
     {
       "date": "2025-03-19",
-      "equity": 953224.97
+      "equity": 954574.29
     },
     {
       "date": "2025-03-20",
-      "equity": 953224.97
+      "equity": 954574.29
     },
     {
       "date": "2025-03-21",
-      "equity": 953224.97
+      "equity": 954574.29
     },
     {
       "date": "2025-03-24",
-      "equity": 953224.97
+      "equity": 954574.29
     },
     {
       "date": "2025-03-25",
-      "equity": 953224.97
+      "equity": 954574.29
     },
     {
       "date": "2025-03-26",
-      "equity": 953224.97
+      "equity": 954574.29
     },
     {
       "date": "2025-03-27",
-      "equity": 953224.97
+      "equity": 954574.29
     },
     {
       "date": "2025-03-28",
-      "equity": 953224.97
+      "equity": 954574.29
     },
     {
       "date": "2025-04-01",
-      "equity": 953224.97
+      "equity": 954574.29
     },
     {
       "date": "2025-04-02",
-      "equity": 953224.97
+      "equity": 954574.29
     },
     {
       "date": "2025-04-03",
-      "equity": 953224.97
+      "equity": 954574.29
     },
     {
       "date": "2025-04-04",
-      "equity": 953224.97
+      "equity": 954574.29
     },
     {
       "date": "2025-04-07",
-      "equity": 953224.97
+      "equity": 954574.29
     },
     {
       "date": "2025-04-08",
-      "equity": 953224.97
+      "equity": 954574.29
     },
     {
       "date": "2025-04-09",
-      "equity": 953224.97
+      "equity": 954574.29
     },
     {
       "date": "2025-04-11",
-      "equity": 953224.97
+      "equity": 954574.29
     },
     {
       "date": "2025-04-15",
-      "equity": 953224.97
+      "equity": 954574.29
     },
     {
       "date": "2025-04-16",
-      "equity": 953224.97
+      "equity": 954574.29
     },
     {
       "date": "2025-04-17",
-      "equity": 953224.97
+      "equity": 954574.29
     },
     {
       "date": "2025-04-21",
-      "equity": 953224.97
+      "equity": 954574.29
     },
     {
       "date": "2025-04-22",
-      "equity": 953224.97
+      "equity": 954574.29
     },
     {
       "date": "2025-04-23",
-      "equity": 953224.97
+      "equity": 954574.29
     },
     {
       "date": "2025-04-24",
-      "equity": 953224.97
+      "equity": 954574.29
     },
     {
       "date": "2025-04-25",
-      "equity": 953224.97
+      "equity": 954574.29
     },
     {
       "date": "2025-04-28",
-      "equity": 953224.97
+      "equity": 954574.29
     },
     {
       "date": "2025-04-29",
-      "equity": 953224.97
+      "equity": 954574.29
     },
     {
       "date": "2025-04-30",
-      "equity": 953224.97
+      "equity": 954574.29
     },
     {
       "date": "2025-05-02",
-      "equity": 953224.97
+      "equity": 954574.29
     },
     {
       "date": "2025-05-05",
-      "equity": 955505.97
+      "equity": 956855.29
     },
     {
       "date": "2025-05-06",
-      "equity": 948780.97
+      "equity": 950130.29
     },
     {
       "date": "2025-05-07",
-      "equity": 958230.97
+      "equity": 959580.29
     },
     {
       "date": "2025-05-08",
-      "equity": 950530.97
+      "equity": 951880.29
     },
     {
       "date": "2025-05-09",
-      "equity": 938456.3
+      "equity": 939805.62
     },
     {
       "date": "2025-05-12",
-      "equity": 938456.3
+      "equity": 939805.62
     },
     {
       "date": "2025-05-13",
-      "equity": 938456.3
+      "equity": 939805.62
     },
     {
       "date": "2025-05-14",
-      "equity": 938456.3
+      "equity": 939805.62
     },
     {
       "date": "2025-05-15",
-      "equity": 938456.3
+      "equity": 939805.62
     },
     {
       "date": "2025-05-16",
-      "equity": 941706.28
+      "equity": 943048.79
     },
     {
       "date": "2025-05-19",
-      "equity": 947914.58
+      "equity": 949275.69
     },
     {
       "date": "2025-05-20",
-      "equity": 936998.5
+      "equity": 938339.41
     },
     {
       "date": "2025-05-21",
-      "equity": 934596.4
+      "equity": 935929.66
     },
     {
       "date": "2025-05-22",
-      "equity": 923332.56
+      "equity": 924634.46
     },
     {
       "date": "2025-05-23",
-      "equity": 922909.41
+      "equity": 924210.61
     },
     {
       "date": "2025-05-26",
-      "equity": 919161.51
+      "equity": 920456.51
     },
     {
       "date": "2025-05-27",
-      "equity": 923211.66
+      "equity": 924513.36
     },
     {
       "date": "2025-05-28",
-      "equity": 930703.34
+      "equity": 932017.42
     },
     {
       "date": "2025-05-29",
-      "equity": 930703.34
+      "equity": 932017.42
     },
     {
       "date": "2025-05-30",
-      "equity": 932922.16
+      "equity": 934237.72
     },
     {
       "date": "2025-06-02",
-      "equity": 927793.36
+      "equity": 929101.72
     },
     {
       "date": "2025-06-03",
-      "equity": 922928.96
+      "equity": 924229.12
     },
     {
       "date": "2025-06-04",
-      "equity": 933625.76
+      "equity": 934943.92
     },
     {
       "date": "2025-06-05",
-      "equity": 941455.16
+      "equity": 942787.6
     },
     {
       "date": "2025-06-06",
-      "equity": 944598.48
+      "equity": 945930.92
     },
     {
       "date": "2025-06-09",
-      "equity": 944598.48
+      "equity": 945930.92
     },
     {
       "date": "2025-06-10",
-      "equity": 944598.48
+      "equity": 945930.92
     },
     {
       "date": "2025-06-11",
-      "equity": 944598.48
+      "equity": 945930.92
     },
     {
       "date": "2025-06-12",
-      "equity": 950182.77
+      "equity": 951515.21
     },
     {
       "date": "2025-06-13",
-      "equity": 949988.77
+      "equity": 951321.21
     },
     {
       "date": "2025-06-16",
-      "equity": 961580.27
+      "equity": 962912.71
     },
     {
       "date": "2025-06-17",
-      "equity": 953153.98
+      "equity": 954486.42
     },
     {
       "date": "2025-06-18",
-      "equity": 953153.98
+      "equity": 954486.42
     },
     {
       "date": "2025-06-19",
-      "equity": 953153.98
+      "equity": 954486.42
     },
     {
       "date": "2025-06-20",
-      "equity": 953153.98
+      "equity": 954486.42
     },
     {
       "date": "2025-06-23",
-      "equity": 953153.98
+      "equity": 954486.42
     },
     {
       "date": "2025-06-24",
-      "equity": 953153.98
+      "equity": 954486.42
     },
     {
       "date": "2025-06-25",
-      "equity": 953153.98
+      "equity": 954486.42
     },
     {
       "date": "2025-06-26",
-      "equity": 953153.98
+      "equity": 954486.42
     },
     {
       "date": "2025-06-27",
-      "equity": 953153.98
+      "equity": 954486.42
     },
     {
       "date": "2025-06-30",
-      "equity": 953153.98
+      "equity": 954486.42
     },
     {
       "date": "2025-07-01",
-      "equity": 953153.98
+      "equity": 954486.42
     },
     {
       "date": "2025-07-02",
-      "equity": 953153.98
+      "equity": 954486.42
     },
     {
       "date": "2025-07-03",
-      "equity": 953153.98
+      "equity": 954486.42
     },
     {
       "date": "2025-07-04",
-      "equity": 953153.98
+      "equity": 954486.42
     },
     {
       "date": "2025-07-07",
-      "equity": 953153.98
+      "equity": 954486.42
     },
     {
       "date": "2025-07-08",
-      "equity": 953153.98
+      "equity": 954486.42
     },
     {
       "date": "2025-07-09",
-      "equity": 953153.98
+      "equity": 954486.42
     },
     {
       "date": "2025-07-10",
-      "equity": 953153.98
+      "equity": 954486.42
     },
     {
       "date": "2025-07-11",
-      "equity": 953153.98
+      "equity": 954486.42
     },
     {
       "date": "2025-07-14",
-      "equity": 953153.98
+      "equity": 954486.42
     },
     {
       "date": "2025-07-15",
-      "equity": 953153.98
+      "equity": 954486.42
     },
     {
       "date": "2025-07-16",
-      "equity": 953153.98
+      "equity": 954486.42
     },
     {
       "date": "2025-07-17",
-      "equity": 953153.98
+      "equity": 954486.42
     },
     {
       "date": "2025-07-18",
-      "equity": 953153.98
+      "equity": 954486.42
     },
     {
       "date": "2025-07-21",
-      "equity": 953153.98
+      "equity": 954486.42
     },
     {
       "date": "2025-07-22",
-      "equity": 953153.98
+      "equity": 954486.42
     },
     {
       "date": "2025-07-23",
-      "equity": 953153.98
+      "equity": 954486.42
     },
     {
       "date": "2025-07-24",
-      "equity": 953153.98
+      "equity": 954486.42
     },
     {
       "date": "2025-07-25",
-      "equity": 953153.98
+      "equity": 954486.42
     },
     {
       "date": "2025-07-28",
-      "equity": 953153.98
+      "equity": 954486.42
     },
     {
       "date": "2025-07-29",
-      "equity": 953153.98
+      "equity": 954486.42
     },
     {
       "date": "2025-07-30",
-      "equity": 953153.98
+      "equity": 954486.42
     },
     {
       "date": "2025-07-31",
-      "equity": 953153.98
+      "equity": 954486.42
     },
     {
       "date": "2025-08-01",
-      "equity": 953153.98
+      "equity": 954486.42
     },
     {
       "date": "2025-08-04",
-      "equity": 953153.98
+      "equity": 954486.42
     },
     {
       "date": "2025-08-05",
-      "equity": 953153.98
+      "equity": 954486.42
     },
     {
       "date": "2025-08-06",
-      "equity": 953153.98
+      "equity": 954486.42
     },
     {
       "date": "2025-08-07",
-      "equity": 953153.98
+      "equity": 954486.42
     },
     {
       "date": "2025-08-08",
-      "equity": 953153.98
+      "equity": 954486.42
     },
     {
       "date": "2025-08-11",
-      "equity": 953153.98
+      "equity": 954486.42
     },
     {
       "date": "2025-08-12",
-      "equity": 953153.98
+      "equity": 954486.42
     },
     {
       "date": "2025-08-13",
-      "equity": 953153.98
+      "equity": 954486.42
     },
     {
       "date": "2025-08-14",
-      "equity": 953153.98
+      "equity": 954486.42
     },
     {
       "date": "2025-08-18",
-      "equity": 953153.98
+      "equity": 954486.42
     },
     {
       "date": "2025-08-19",
-      "equity": 953153.98
+      "equity": 954486.42
     },
     {
       "date": "2025-08-20",
-      "equity": 953153.98
+      "equity": 954486.42
     },
     {
       "date": "2025-08-21",
-      "equity": 953153.98
+      "equity": 954486.42
     },
     {
       "date": "2025-08-22",
-      "equity": 953153.98
+      "equity": 954486.42
     },
     {
       "date": "2025-08-25",
-      "equity": 953153.98
+      "equity": 954486.42
     },
     {
       "date": "2025-08-26",
-      "equity": 953153.98
+      "equity": 954486.42
     },
     {
       "date": "2025-08-28",
-      "equity": 953153.98
+      "equity": 954486.42
     },
     {
       "date": "2025-08-29",
-      "equity": 953153.98
+      "equity": 954486.42
     },
     {
       "date": "2025-09-01",
-      "equity": 953153.98
+      "equity": 954486.42
     },
     {
       "date": "2025-09-02",
-      "equity": 953153.98
+      "equity": 954486.42
     },
     {
       "date": "2025-09-03",
-      "equity": 953153.98
+      "equity": 954486.42
     },
     {
       "date": "2025-09-04",
-      "equity": 953153.98
+      "equity": 954486.42
     },
     {
       "date": "2025-09-05",
-      "equity": 953153.98
+      "equity": 954486.42
     },
     {
       "date": "2025-09-08",
-      "equity": 953153.98
+      "equity": 954486.42
     },
     {
       "date": "2025-09-09",
-      "equity": 953153.98
+      "equity": 954486.42
     },
     {
       "date": "2025-09-10",
-      "equity": 953153.98
+      "equity": 954486.42
     },
     {
       "date": "2025-09-11",
-      "equity": 953153.98
+      "equity": 954486.42
     },
     {
       "date": "2025-09-12",
-      "equity": 953153.98
+      "equity": 954486.42
     },
     {
       "date": "2025-09-15",
-      "equity": 953153.98
+      "equity": 954486.42
     },
     {
       "date": "2025-09-16",
-      "equity": 953153.98
+      "equity": 954486.42
     },
     {
       "date": "2025-09-17",
-      "equity": 953153.98
+      "equity": 954486.42
     },
     {
       "date": "2025-09-18",
-      "equity": 953153.98
+      "equity": 954486.42
     },
     {
       "date": "2025-09-19",
-      "equity": 953153.98
+      "equity": 954486.42
     },
     {
       "date": "2025-09-22",
-      "equity": 953153.98
+      "equity": 954486.42
     },
     {
       "date": "2025-09-23",
-      "equity": 953153.98
+      "equity": 954486.42
     },
     {
       "date": "2025-09-24",
-      "equity": 953153.98
+      "equity": 954486.42
     },
     {
       "date": "2025-09-25",
-      "equity": 953153.98
+      "equity": 954486.42
     },
     {
       "date": "2025-09-26",
-      "equity": 953153.98
+      "equity": 954486.42
     },
     {
       "date": "2025-09-29",
-      "equity": 953153.98
+      "equity": 954486.42
     },
     {
       "date": "2025-09-30",
-      "equity": 953153.98
+      "equity": 954486.42
     },
     {
       "date": "2025-10-01",
-      "equity": 953153.98
+      "equity": 954486.42
     },
     {
       "date": "2025-10-03",
-      "equity": 953153.98
+      "equity": 954486.42
     },
     {
       "date": "2025-10-06",
-      "equity": 953153.98
+      "equity": 954486.42
     },
     {
       "date": "2025-10-07",
-      "equity": 953153.98
+      "equity": 954486.42
     },
     {
       "date": "2025-10-08",
-      "equity": 953153.98
+      "equity": 954486.42
     },
     {
       "date": "2025-10-09",
-      "equity": 953153.98
+      "equity": 954486.42
     },
     {
       "date": "2025-10-10",
-      "equity": 953153.98
+      "equity": 954486.42
     },
     {
       "date": "2025-10-13",
-      "equity": 953153.98
+      "equity": 954486.42
     },
     {
       "date": "2025-10-14",
-      "equity": 953153.98
+      "equity": 954486.42
     },
     {
       "date": "2025-10-15",
-      "equity": 953153.98
+      "equity": 954486.42
     },
     {
       "date": "2025-10-16",
-      "equity": 953153.98
+      "equity": 954486.42
     },
     {
       "date": "2025-10-17",
-      "equity": 953153.98
+      "equity": 954486.42
     },
     {
       "date": "2025-10-20",
-      "equity": 968382.62
+      "equity": 969715.06
     },
     {
       "date": "2025-10-21",
-      "equity": 954646.6
+      "equity": 955979.04
     },
     {
       "date": "2025-10-23",
-      "equity": 954646.6
+      "equity": 955979.04
     },
     {
       "date": "2025-10-24",
-      "equity": 954646.6
+      "equity": 955979.04
     },
     {
       "date": "2025-10-27",
-      "equity": 954646.6
+      "equity": 955979.04
     },
     {
       "date": "2025-10-28",
-      "equity": 954646.6
+      "equity": 955979.04
     },
     {
       "date": "2025-10-29",
-      "equity": 954646.6
+      "equity": 955979.04
     },
     {
       "date": "2025-10-30",
-      "equity": 954646.6
+      "equity": 955979.04
     },
     {
       "date": "2025-10-31",
-      "equity": 953673.12
+      "equity": 955004.2
     },
     {
       "date": "2025-11-03",
-      "equity": 1031068.88
+      "equity": 1033966.24
     },
     {
       "date": "2025-11-04",
-      "equity": 1032014.84
+      "equity": 1047573.3
     },
     {
       "date": "2025-11-06",
-      "equity": 1032014.84
+      "equity": 1047573.3
     },
     {
       "date": "2025-11-07",
-      "equity": 1033250.27
+      "equity": 1048827.6
     },
     {
       "date": "2025-11-10",
-      "equity": 1027234.53
+      "equity": 1042723.46
     },
     {
       "date": "2025-11-11",
-      "equity": 1036893.68
+      "equity": 1052527.96
     },
     {
       "date": "2025-11-12",
-      "equity": 1037749.13
+      "equity": 1053394.46
     },
     {
       "date": "2025-11-13",
-      "equity": 1056754.28
+      "equity": 1072697.96
     },
     {
       "date": "2025-11-14",
-      "equity": 1041752.87
+      "equity": 1057511.79
     },
     {
       "date": "2025-11-17",
-      "equity": 1041752.87
+      "equity": 1057511.79
     },
     {
       "date": "2025-11-18",
-      "equity": 1038063.32
+      "equity": 1053767.58
     },
     {
       "date": "2025-11-19",
-      "equity": 1049133.32
+      "equity": 1065001.58
     },
     {
       "date": "2025-11-20",
-      "equity": 1080048.32
+      "equity": 1096374.58
     },
     {
       "date": "2025-11-21",
-      "equity": 1081263.32
+      "equity": 1097607.58
     },
     {
       "date": "2025-11-24",
-      "equity": 1096357.54
+      "equity": 1112925.41
     },
     {
       "date": "2025-11-25",
-      "equity": 1096357.54
+      "equity": 1112925.41
     },
     {
       "date": "2025-11-26",
-      "equity": 1096357.54
+      "equity": 1112925.41
     },
     {
       "date": "2025-11-27",
-      "equity": 1096357.54
+      "equity": 1112925.41
     },
     {
       "date": "2025-11-28",
-      "equity": 1096357.54
+      "equity": 1112925.41
     },
     {
       "date": "2025-12-01",
-      "equity": 1096357.54
+      "equity": 1112925.41
     },
     {
       "date": "2025-12-02",
-      "equity": 1096357.54
+      "equity": 1112925.41
     },
     {
       "date": "2025-12-03",
-      "equity": 1093926.82
+      "equity": 1110457.25
     },
     {
       "date": "2025-12-04",
-      "equity": 1087850.02
+      "equity": 1104286.85
     },
     {
       "date": "2025-12-05",
-      "equity": 1102990.82
+      "equity": 1119660.45
     },
     {
       "date": "2025-12-08",
-      "equity": 1093737.87
+      "equity": 1110265.19
     },
     {
       "date": "2025-12-09",
-      "equity": 1084486.4
+      "equity": 1100871.22
     },
     {
       "date": "2025-12-10",
-      "equity": 1084486.4
+      "equity": 1100871.22
     },
     {
       "date": "2025-12-11",
-      "equity": 1084486.4
+      "equity": 1100871.22
     },
     {
       "date": "2025-12-12",
-      "equity": 1084486.4
+      "equity": 1100871.22
     },
     {
       "date": "2025-12-15",
-      "equity": 1089246.7
+      "equity": 1105697.27
     },
     {
       "date": "2025-12-16",
-      "equity": 1088088.3
+      "equity": 1104522.87
     },
     {
       "date": "2025-12-17",
-      "equity": 1080088.1
+      "equity": 1096412.17
     },
     {
       "date": "2025-12-18",
-      "equity": 1083744.3
+      "equity": 1100118.87
     },
     {
       "date": "2025-12-19",
-      "equity": 1080341.5
+      "equity": 1096669.07
     },
     {
       "date": "2025-12-22",
-      "equity": 1086601.53
+      "equity": 1103015.56
     },
     {
       "date": "2025-12-23",
-      "equity": 1086601.53
+      "equity": 1103015.56
     },
     {
       "date": "2025-12-24",
-      "equity": 1086601.53
+      "equity": 1103015.56
     },
     {
       "date": "2025-12-26",
-      "equity": 1086601.53
+      "equity": 1103015.56
     },
     {
       "date": "2025-12-29",
-      "equity": 1086601.53
+      "equity": 1103015.56
     },
     {
       "date": "2025-12-30",
-      "equity": 1086601.53
+      "equity": 1103015.56
     },
     {
       "date": "2025-12-31",
-      "equity": 1086601.53
+      "equity": 1103015.56
     },
     {
       "date": "2026-01-01",
-      "equity": 1086601.53
+      "equity": 1103015.56
     },
     {
       "date": "2026-01-02",
-      "equity": 1086601.53
+      "equity": 1103015.56
     },
     {
       "date": "2026-01-05",
-      "equity": 1086601.53
+      "equity": 1103015.56
     },
     {
       "date": "2026-01-06",
-      "equity": 1086601.53
+      "equity": 1103015.56
     },
     {
       "date": "2026-01-07",
-      "equity": 1086601.53
+      "equity": 1103015.56
     },
     {
       "date": "2026-01-08",
-      "equity": 1086601.53
+      "equity": 1103015.56
     },
     {
       "date": "2026-01-09",
-      "equity": 1086601.53
+      "equity": 1103015.56
     },
     {
       "date": "2026-01-12",
-      "equity": 1086601.53
+      "equity": 1103015.56
     },
     {
       "date": "2026-01-13",
-      "equity": 1084807.57
+      "equity": 1101194.44
     },
     {
       "date": "2026-01-14",
-      "equity": 1104220.78
+      "equity": 1120901.56
     },
     {
       "date": "2026-01-16",
-      "equity": 1124979.46
+      "equity": 1141974.52
     },
     {
       "date": "2026-01-19",
-      "equity": 1123249.57
+      "equity": 1140218.44
     },
     {
       "date": "2026-01-20",
-      "equity": 1117859.29
+      "equity": 1140334.19
     },
     {
       "date": "2026-01-21",
-      "equity": 1117859.29
+      "equity": 1140334.19
     },
     {
       "date": "2026-01-22",
-      "equity": 1117859.29
+      "equity": 1140334.19
     },
     {
       "date": "2026-01-23",
-      "equity": 1117859.29
+      "equity": 1140334.19
     },
     {
       "date": "2026-01-27",
-      "equity": 1117859.29
+      "equity": 1140334.19
     },
     {
       "date": "2026-01-28",
-      "equity": 1117859.29
+      "equity": 1140334.19
     },
     {
       "date": "2026-01-29",
-      "equity": 1117859.29
+      "equity": 1140334.19
     },
     {
       "date": "2026-01-30",
-      "equity": 1117859.29
+      "equity": 1140334.19
     },
     {
       "date": "2026-02-02",
-      "equity": 1117859.29
+      "equity": 1140334.19
     },
     {
       "date": "2026-02-03",
-      "equity": 1117859.29
+      "equity": 1140334.19
     },
     {
       "date": "2026-02-04",
-      "equity": 1117859.29
+      "equity": 1140334.19
     },
     {
       "date": "2026-02-05",
-      "equity": 1117859.29
+      "equity": 1140334.19
     },
     {
       "date": "2026-02-06",
-      "equity": 1117859.29
+      "equity": 1140334.19
     },
     {
       "date": "2026-02-09",
-      "equity": 1117859.29
+      "equity": 1140334.19
     },
     {
       "date": "2026-02-10",
-      "equity": 1117859.29
+      "equity": 1140334.19
     },
     {
       "date": "2026-02-11",
-      "equity": 1117859.29
+      "equity": 1140334.19
     },
     {
       "date": "2026-02-12",
-      "equity": 1117859.29
+      "equity": 1140334.19
     },
     {
       "date": "2026-02-13",
-      "equity": 1117859.29
+      "equity": 1140334.19
     },
     {
       "date": "2026-02-16",
-      "equity": 1117859.29
+      "equity": 1140334.19
     },
     {
       "date": "2026-02-17",
-      "equity": 1117859.29
+      "equity": 1140334.19
     },
     {
       "date": "2026-02-18",
-      "equity": 1117859.29
+      "equity": 1140334.19
     },
     {
       "date": "2026-02-19",
-      "equity": 1117859.29
+      "equity": 1140334.19
     },
     {
       "date": "2026-02-20",
-      "equity": 1117859.29
+      "equity": 1140334.19
     },
     {
       "date": "2026-02-23",
-      "equity": 1117859.29
+      "equity": 1140334.19
     },
     {
       "date": "2026-02-24",
-      "equity": 1117859.29
+      "equity": 1140334.19
     },
     {
       "date": "2026-02-25",
-      "equity": 1117859.29
+      "equity": 1140334.19
     },
     {
       "date": "2026-02-26",
-      "equity": 1117859.29
+      "equity": 1140334.19
     },
     {
       "date": "2026-02-27",
-      "equity": 1117859.29
+      "equity": 1140334.19
     },
     {
       "date": "2026-03-02",
-      "equity": 1117859.29
+      "equity": 1140334.19
     },
     {
       "date": "2026-03-04",
-      "equity": 1117859.29
+      "equity": 1140334.19
     },
     {
       "date": "2026-03-05",
-      "equity": 1117859.29
+      "equity": 1140334.19
     },
     {
       "date": "2026-03-06",
-      "equity": 1117859.29
+      "equity": 1140334.19
     },
     {
       "date": "2026-03-09",
-      "equity": 1117859.29
+      "equity": 1140334.19
     },
     {
       "date": "2026-03-10",
-      "equity": 1117859.29
+      "equity": 1140334.19
     },
     {
       "date": "2026-03-11",
-      "equity": 1117859.29
+      "equity": 1140334.19
     },
     {
       "date": "2026-03-12",
-      "equity": 1117859.29
+      "equity": 1140334.19
     },
     {
       "date": "2026-03-13",
-      "equity": 1117859.29
+      "equity": 1140334.19
     },
     {
       "date": "2026-03-16",
-      "equity": 1117859.29
+      "equity": 1140334.19
     },
     {
       "date": "2026-03-17",
-      "equity": 1117859.29
+      "equity": 1140334.19
     },
     {
       "date": "2026-03-18",
-      "equity": 1117859.29
+      "equity": 1140334.19
     },
     {
       "date": "2026-03-19",
-      "equity": 1117859.29
+      "equity": 1140334.19
     },
     {
       "date": "2026-03-20",
-      "equity": 1117859.29
+      "equity": 1140334.19
     },
     {
       "date": "2026-03-23",
-      "equity": 1117859.29
+      "equity": 1140334.19
     },
     {
       "date": "2026-03-24",
-      "equity": 1117859.29
+      "equity": 1140334.19
     },
     {
       "date": "2026-03-25",
-      "equity": 1117859.29
+      "equity": 1140334.19
     },
     {
       "date": "2026-03-27",
-      "equity": 1117859.29
+      "equity": 1140334.19
     },
     {
       "date": "2026-03-30",
-      "equity": 1117859.29
+      "equity": 1140334.19
     },
     {
       "date": "2026-04-01",
-      "equity": 1117859.29
+      "equity": 1140334.19
     },
     {
       "date": "2026-04-02",
-      "equity": 1117859.29
+      "equity": 1140334.19
     },
     {
       "date": "2026-04-06",
-      "equity": 1117859.29
+      "equity": 1140334.19
     },
     {
       "date": "2026-04-07",
-      "equity": 1117859.29
+      "equity": 1140334.19
     },
     {
       "date": "2026-04-08",
-      "equity": 1117859.29
+      "equity": 1140334.19
     },
     {
       "date": "2026-04-09",
-      "equity": 1117859.29
+      "equity": 1140334.19
     },
     {
       "date": "2026-04-10",
-      "equity": 1117859.29
+      "equity": 1140334.19
     },
     {
       "date": "2026-04-13",
-      "equity": 1117859.29
+      "equity": 1140334.19
     },
     {
       "date": "2026-04-15",
-      "equity": 1117859.29
+      "equity": 1140334.19
     },
     {
       "date": "2026-04-16",
-      "equity": 1117859.29
+      "equity": 1140334.19
     },
     {
       "date": "2026-04-17",
-      "equity": 1117859.29
+      "equity": 1140334.19
     },
     {
       "date": "2026-04-20",
-      "equity": 1117859.29
+      "equity": 1140334.19
     },
     {
       "date": "2026-04-21",
-      "equity": 1117859.29
+      "equity": 1140334.19
     },
     {
       "date": "2026-04-22",
-      "equity": 1117859.29
+      "equity": 1140334.19
     },
     {
       "date": "2026-04-23",
-      "equity": 1117859.29
+      "equity": 1140334.19
     },
     {
       "date": "2026-04-24",
-      "equity": 1117859.29
+      "equity": 1140334.19
     },
     {
       "date": "2026-04-27",
-      "equity": 1117859.29
+      "equity": 1140334.19
     },
     {
       "date": "2026-04-28",
-      "equity": 1117859.29
+      "equity": 1140334.19
     },
     {
       "date": "2026-04-29",
-      "equity": 1117859.29
+      "equity": 1140334.19
     },
     {
       "date": "2026-04-30",
-      "equity": 1117859.29
+      "equity": 1140334.19
     },
     {
       "date": "2026-05-04",
-      "equity": 1117859.29
+      "equity": 1140334.19
     },
     {
       "date": "2026-05-05",
-      "equity": 1117859.29
+      "equity": 1140334.19
     },
     {
       "date": "2026-05-06",
-      "equity": 1117859.29
+      "equity": 1140334.19
     },
     {
       "date": "2026-05-07",
-      "equity": 1117859.29
+      "equity": 1140334.19
     },
     {
       "date": "2026-05-08",
-      "equity": 1117859.29
+      "equity": 1140334.19
     },
     {
       "date": "2026-05-11",
-      "equity": 1117859.29
+      "equity": 1140334.19
     },
     {
       "date": "2026-05-12",
-      "equity": 1117859.29
+      "equity": 1140334.19
     },
     {
       "date": "2026-05-13",
-      "equity": 1117859.29
+      "equity": 1140334.19
     },
     {
       "date": "2026-05-14",
-      "equity": 1117859.29
+      "equity": 1140334.19
     },
     {
       "date": "2026-05-15",
-      "equity": 1117859.29
+      "equity": 1140334.19
     },
     {
       "date": "2026-05-18",
-      "equity": 1117859.29
+      "equity": 1140334.19
     },
     {
       "date": "2026-05-19",
-      "equity": 1117859.29
+      "equity": 1140334.19
     },
     {
       "date": "2026-05-20",
-      "equity": 1117859.29
+      "equity": 1140334.19
     },
     {
       "date": "2026-05-21",
-      "equity": 1117859.29
+      "equity": 1140334.19
     },
     {
       "date": "2026-05-22",
-      "equity": 1117859.29
+      "equity": 1140334.19
     },
     {
       "date": "2026-05-25",
-      "equity": 1117859.29
+      "equity": 1140334.19
     },
     {
       "date": "2026-05-26",
-      "equity": 1117859.29
+      "equity": 1140334.19
     },
     {
       "date": "2026-05-27",
-      "equity": 1108827.17
+      "equity": 1131120.91
     },
     {
       "date": "2026-05-29",
-      "equity": 1102265.97
+      "equity": 1124428.11
     },
     {
       "date": "2026-06-01",
-      "equity": 1082989.34
+      "equity": 1104764.86
     },
     {
       "date": "2026-06-02",
-      "equity": 1082989.34
+      "equity": 1104764.86
     },
     {
       "date": "2026-06-03",
-      "equity": 1082989.34
+      "equity": 1104764.86
     },
     {
       "date": "2026-06-04",
-      "equity": 1082989.34
+      "equity": 1104764.86
     },
     {
       "date": "2026-06-05",
-      "equity": 1082989.34
+      "equity": 1104764.86
     },
     {
       "date": "2026-06-08",
-      "equity": 1082989.34
+      "equity": 1104764.86
     },
     {
       "date": "2026-06-09",
-      "equity": 1082989.34
+      "equity": 1104764.86
     },
     {
       "date": "2026-06-10",
-      "equity": 1082989.34
+      "equity": 1104764.86
     },
     {
       "date": "2026-06-11",
-      "equity": 1082989.34
+      "equity": 1104764.86
     },
     {
       "date": "2026-06-12",
-      "equity": 1082989.34
+      "equity": 1104764.86
     },
     {
       "date": "2026-06-15",
-      "equity": 1082989.34
+      "equity": 1104764.86
     },
     {
       "date": "2026-06-16",
-      "equity": 1082989.34
+      "equity": 1104764.86
     },
     {
       "date": "2026-06-17",
-      "equity": 1082989.34
+      "equity": 1104764.86
     },
     {
       "date": "2026-06-18",
-      "equity": 1082989.34
+      "equity": 1104764.86
     },
     {
       "date": "2026-06-19",
-      "equity": 1082989.34
+      "equity": 1104764.86
     },
     {
       "date": "2026-06-22",
-      "equity": 1082989.34
+      "equity": 1104764.86
     },
     {
       "date": "2026-06-23",
-      "equity": 1082989.34
+      "equity": 1104764.86
     },
     {
       "date": "2026-06-24",
-      "equity": 1082989.34
+      "equity": 1104764.86
     },
     {
       "date": "2026-06-25",
-      "equity": 1082989.34
+      "equity": 1104764.86
     },
     {
       "date": "2026-06-29",
-      "equity": 1082989.34
+      "equity": 1104764.86
     },
     {
       "date": "2026-06-30",
-      "equity": 1082989.34
+      "equity": 1104764.86
     },
     {
       "date": "2026-07-01",
-      "equity": 1082989.34
+      "equity": 1104764.86
     },
     {
       "date": "2026-07-02",
-      "equity": 1082989.34
+      "equity": 1104764.86
     },
     {
       "date": "2026-07-03",
-      "equity": 1084119.26
+      "equity": 1105916.18
     },
     {
       "date": "2026-07-06",
-      "equity": 1093570.46
+      "equity": 1115546.38
     },
     {
       "date": "2026-07-07",
-      "equity": 1111680.86
+      "equity": 1133999.78
     },
     {
       "date": "2026-07-08",
-      "equity": 1084354.23
+      "equity": 1106155.61
     },
     {
       "date": "2026-07-09",
-      "equity": 1088699.58
+      "equity": 1110599.16
     },
     {
       "date": "2026-07-10",
-      "equity": 1111337.88
+      "equity": 1133749.06
     },
     {
       "date": "2026-07-13",
-      "equity": 1099576.84
+      "equity": 1121722.23
     },
     {
       "date": "2026-07-14",
-      "equity": 1099576.84
+      "equity": 1121722.23
     },
     {
       "date": "2026-07-15",
-      "equity": 1099576.84
+      "equity": 1121722.23
     },
     {
       "date": "2026-07-16",
-      "equity": 1099576.84
+      "equity": 1121722.23
     },
     {
       "date": "2026-07-17",
-      "equity": 1099576.84
+      "equity": 1121722.23
     },
     {
       "date": "2026-07-20",
-      "equity": 1099576.84
+      "equity": 1121722.23
     },
     {
       "date": "2026-07-21",
-      "equity": 1099576.84
+      "equity": 1121722.23
     },
     {
       "date": "2026-07-22",
-      "equity": 1099576.84
+      "equity": 1121722.23
     },
     {
       "date": "2026-07-23",
-      "equity": 1099576.84
+      "equity": 1121722.23
     },
     {
       "date": "2026-07-24",
-      "equity": 1099576.84
+      "equity": 1121722.23
     },
     {
       "date": "2026-07-27",
-      "equity": 1099576.84
+      "equity": 1142666.03
     },
     {
       "date": "2026-07-28",
-      "equity": 1099576.84
+      "equity": 1218909.73
     },
     {
       "date": "2026-07-29",
-      "equity": 1116480.72
+      "equity": 1237633.01
     },
     {
       "date": "2026-07-30",
-      "equity": 1119853.32
+      "equity": 1241368.61
     },
     {
       "date": "2026-07-31",
-      "equity": 1127620.52
+      "equity": 1249971.81
     },
     {
       "date": "2026-08-03",
-      "equity": 1114311.51
+      "equity": 1235230.32
     },
     {
       "date": "2026-08-04",
-      "equity": 1114311.51
+      "equity": 1235230.32
     },
     {
       "date": "2026-08-05",
-      "equity": 1114311.51
+      "equity": 1235230.32
     },
     {
       "date": "2026-08-06",
-      "equity": 1114311.51
+      "equity": 1235230.32
     },
     {
       "date": "2026-08-07",
-      "equity": 1114311.51
+      "equity": 1235230.32
     },
     {
       "date": "2026-08-10",
-      "equity": 1114311.51
+      "equity": 1235230.32
     },
     {
       "date": "2026-08-11",
-      "equity": 1114311.51
+      "equity": 1235230.32
     },
     {
       "date": "2026-08-12",
-      "equity": 1114311.51
+      "equity": 1235230.32
     },
     {
       "date": "2026-08-13",
-      "equity": 1114311.51
+      "equity": 1226461.63
     },
     {
       "date": "2026-08-14",
-      "equity": 1114311.51
+      "equity": 1252980.72
     },
     {
       "date": "2026-08-17",
-      "equity": 1114311.51
+      "equity": 1241789.92
     },
     {
       "date": "2026-08-18",
-      "equity": 1114311.51
+      "equity": 1238538.45
     },
     {
       "date": "2026-08-19",
-      "equity": 1114311.51
+      "equity": 1237414.43
     },
     {
       "date": "2026-08-20",
-      "equity": 1114311.51
+      "equity": 1237414.43
     },
     {
       "date": "2026-08-21",
-      "equity": 1114311.51
+      "equity": 1237414.43
     },
     {
       "date": "2026-08-24",
-      "equity": 1114311.51
+      "equity": 1237414.43
     },
     {
       "date": "2026-08-25",
-      "equity": 1114311.51
+      "equity": 1237414.43
     },
     {
       "date": "2026-08-26",
-      "equity": 1114311.51
+      "equity": 1237414.43
     },
     {
       "date": "2026-08-27",
-      "equity": 1114311.51
+      "equity": 1237414.43
     },
     {
       "date": "2026-08-28",
-      "equity": 1110375.51
+      "equity": 1233046.43
     },
     {
       "date": "2026-08-31",
-      "equity": 1095683.74
+      "equity": 1216742.15
     },
     {
       "date": "2026-09-01",
-      "equity": 1100935.76
+      "equity": 1222574.49
     },
     {
       "date": "2026-09-02",
-      "equity": 1113919.41
+      "equity": 1236944.91
     },
     {
       "date": "2026-09-03",
-      "equity": 1107096.57
+      "equity": 1229375.67
     },
     {
       "date": "2026-09-04",
-      "equity": 1107442.63
+      "equity": 1229750.58
     },
     {
       "date": "2026-09-07",
-      "equity": 1107384.63
+      "equity": 1229686.58
     },
     {
       "date": "2026-09-08",
-      "equity": 1106700.23
+      "equity": 1228931.38
     },
     {
       "date": "2026-09-09",
-      "equity": 1110810.31
+      "equity": 1234183.52
     },
     {
       "date": "2026-09-10",
-      "equity": 1104644.81
+      "equity": 1229849.74
     },
     {
       "date": "2026-09-11",
-      "equity": 1088384.7
+      "equity": 1208941.29
     },
     {
       "date": "2026-09-15",
-      "equity": 1080547.06
+      "equity": 1206456.18
     },
     {
       "date": "2026-09-16",
-      "equity": 1080547.06
+      "equity": 1206456.18
     },
     {
       "date": "2026-09-17",
-      "equity": 1080547.06
+      "equity": 1206456.18
     },
     {
       "date": "2026-09-18",
-      "equity": 1080547.06
+      "equity": 1206456.18
     },
     {
       "date": "2026-09-21",
-      "equity": 1080547.06
+      "equity": 1206456.18
     },
     {
       "date": "2026-09-22",
-      "equity": 1080547.06
+      "equity": 1206456.18
     },
     {
       "date": "2026-09-23",
-      "equity": 1080547.06
+      "equity": 1206456.18
     },
     {
       "date": "2026-09-24",
-      "equity": 1080547.06
+      "equity": 1206456.18
     },
     {
       "date": "2026-09-25",
-      "equity": 1080547.06
+      "equity": 1206456.18
     },
     {
       "date": "2026-09-28",
-      "equity": 1080547.06
+      "equity": 1206456.18
     },
     {
       "date": "2026-09-29",
-      "equity": 1080547.06
+      "equity": 1206456.18
     },
     {
       "date": "2026-09-30",
-      "equity": 1080547.06
+      "equity": 1206456.18
     },
     {
       "date": "2026-10-01",
-      "equity": 1080547.06
+      "equity": 1206456.18
     },
     {
       "date": "2026-10-05",
-      "equity": 1080547.06
+      "equity": 1206456.18
     },
     {
       "date": "2026-10-06",
-      "equity": 1080547.06
+      "equity": 1206456.18
     },
     {
       "date": "2026-10-07",
-      "equity": 1080547.06
+      "equity": 1206456.18
     },
     {
       "date": "2026-10-08",
-      "equity": 1080547.06
+      "equity": 1206456.18
     },
     {
       "date": "2026-10-09",
-      "equity": 1080547.06
+      "equity": 1206456.18
     }
   ]
 };

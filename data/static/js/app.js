@@ -120,8 +120,8 @@ function renderScorecardTable(experiments) {
   tbody.innerHTML = "";
 
   const displayNames = {
-    baseline: "BASELINE 7.1 (HORIZON A: 5Y FULL)",
-    walk_forward_baseline: "BASELINE 7.1 (HORIZON B: 3Y WF OOS)",
+    baseline: "BASELINE 7.2 (HORIZON A: 5Y FULL)",
+    walk_forward_baseline: "BASELINE 7.2 (HORIZON B: 3Y WF OOS)",
     meta_labeling: "EXP 1: META-LABELING",
     sector_momentum: "EXP 2: SECTOR MOMENTUM",
     market_regime: "EXP 3: MARKET REGIME",

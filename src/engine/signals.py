@@ -104,15 +104,23 @@ def generate_pullback_signals(
     rsi_threshold: float = 35.0,
     delivery_ratio_threshold: float = 1.10,
     min_range_loc: Optional[float] = None,
+    use_multi_tier_rs: bool = False,
+    tier1_rs: float = 0.80,
+    tier1_rsi: float = 48.0,
+    tier1_deliv: float = 1.08,
+    tier2_rs: float = 0.65,
+    tier2_rsi: float = 44.0,
+    tier2_deliv: float = 1.10,
 ) -> pl.DataFrame:
     """Evaluates institutional dip-buying / mean-reversion conditions on Day T Close.
     
     In accordance with Dr. Ernest P. Chan & Euan Sinclair:
     - Primary trend: Stock is in an established primary uptrend (Close > EMA50).
-    - Dual-Tier Pullback trigger:
-        - Tier 1 (Leaders): If rank_rs_63 >= 0.65, milder dip allowed: Close < SMA20 AND (RSI3 <= 42 OR Close < Lower BB).
-        - Tier 2 (Broad): Otherwise: Close < SMA20 AND (RSI3 <= rsi_threshold OR Close < Lower BB).
-    - Institutional absorption: Delivery volume ratio > delivery_ratio_threshold.
+    - Multi-Tier Pullback trigger (Baseline 7.2):
+        - Tier 1 (Decile 10 Super-Leaders): If rank_rs_63 >= tier1_rs, milder dip allowed: RSI3 <= tier1_rsi, delivery > tier1_deliv.
+        - Tier 2 (Market Leaders): If rank_rs_63 >= tier2_rs, leader dip allowed: RSI3 <= tier2_rsi, delivery > tier2_deliv.
+        - Tier 3 (Broad): Otherwise: RSI3 <= rsi_threshold, delivery > delivery_ratio_threshold.
+    - Institutional absorption: Delivery volume ratio > threshold.
     - Candle absorption footprint: (Close - Low) / (High - Low) >= min_range_loc (rejection tail).
     - Eligibility: is_top100_eligible == True (if present).
     """
@@ -129,7 +137,43 @@ def generate_pullback_signals(
     # 2. Pullback trigger:
     bb_cols = [c for c in ["bb_lower20", "bollinger_lower20"] if c in cols]
     
-    if "rank_rs_63" in cols and rsi_threshold > 30.0:
+    if "rank_rs_63" in cols and use_multi_tier_rs:
+        # Milestone 0039 Multi-Tier Structural Pullback Engine (Baseline 7.2)
+        cond_t1 = pl.col("rank_rs_63") >= tier1_rs
+        cond_t1_oversold = pl.col("rsi3") <= tier1_rsi if "rsi3" in cols else pl.lit(True)
+        if bb_cols:
+            cond_t1_oversold = cond_t1_oversold | (pl.col("close") < pl.col(bb_cols[0]))
+
+        cond_t2 = (pl.col("rank_rs_63") >= tier2_rs) & (pl.col("rank_rs_63") < tier1_rs)
+        cond_t2_oversold = pl.col("rsi3") <= tier2_rsi if "rsi3" in cols else pl.lit(True)
+        if bb_cols:
+            cond_t2_oversold = cond_t2_oversold | (pl.col("close") < pl.col(bb_cols[0]))
+
+        cond_broad_oversold = pl.col("rsi3") <= rsi_threshold if "rsi3" in cols else pl.lit(True)
+        if bb_cols:
+            cond_broad_oversold = cond_broad_oversold | (pl.col("close") < pl.col(bb_cols[0]))
+
+        cond_oversold = (
+            pl.when(cond_t1)
+            .then(cond_t1_oversold)
+            .when(cond_t2)
+            .then(cond_t2_oversold)
+            .otherwise(cond_broad_oversold)
+        )
+        cond_below_sma = pl.col("close") < pl.col("sma20") if "sma20" in cols else pl.lit(True)
+        cond_dip = cond_below_sma & cond_oversold
+
+        if "delivery_ratio" in cols:
+            cond_delivery = (
+                pl.when(cond_t1)
+                .then(pl.col("delivery_ratio") > tier1_deliv)
+                .when(cond_t2)
+                .then(pl.col("delivery_ratio") > tier2_deliv)
+                .otherwise(pl.col("delivery_ratio") > delivery_ratio_threshold)
+            )
+        else:
+            cond_delivery = pl.lit(True)
+    elif "rank_rs_63" in cols and rsi_threshold > 30.0:
         # Dual-Tier Structural Pullback Engine (Dr. Ernest P. Chan Lens):
         # Tier 1 (Leaders): rank_rs_63 >= 0.65 allows milder dip: RSI3 <= 42.0 (or below lower BB)
         # Tier 2 (Broad): rank_rs_63 < 0.65 requires deep dip: RSI3 <= rsi_threshold (35.0 or below lower BB)
@@ -145,6 +189,11 @@ def generate_pullback_signals(
         cond_oversold = pl.when(cond_leader).then(cond_oversold_leader).otherwise(cond_oversold_broad)
         cond_below_sma = pl.col("close") < pl.col("sma20") if "sma20" in cols else pl.lit(True)
         cond_dip = cond_below_sma & cond_oversold
+
+        if "delivery_ratio" in cols:
+            cond_delivery = pl.col("delivery_ratio") > delivery_ratio_threshold
+        else:
+            cond_delivery = pl.lit(True)
     else:
         dip_sub_conditions = []
         if "rsi3" in cols:
@@ -167,12 +216,12 @@ def generate_pullback_signals(
             # Milestone 0016 High-Recall structural pullback: Close < SMA20 AND oversold
             cond_below_sma = pl.col("close") < pl.col("sma20") if "sma20" in cols else pl.lit(True)
             cond_dip = cond_below_sma & cond_oversold
-        
-    # 3. Institutional absorption / delivery spike on the dip
-    if "delivery_ratio" in cols:
-        cond_delivery = pl.col("delivery_ratio") > delivery_ratio_threshold
-    else:
-        cond_delivery = pl.lit(True)
+
+        # 3. Institutional absorption / delivery spike on the dip
+        if "delivery_ratio" in cols:
+            cond_delivery = pl.col("delivery_ratio") > delivery_ratio_threshold
+        else:
+            cond_delivery = pl.lit(True)
         
     # 4. Candle absorption footprint: Close in upper portion of daily range
     effective_range_loc = min_range_loc if min_range_loc is not None else (0.40 if rsi_threshold > 30.0 else None)

@@ -1,68 +1,68 @@
 {
   "baseline": {
-    "calmar_ratio": 2.01,
-    "max_drawdown_pct": 8.29,
-    "max_drawdown_rupees": 83073.43,
-    "net_expectancy_atr": 0.3996,
-    "cagr_pct": 16.69,
-    "profit_factor": 3.25,
-    "historical_positive_frequency": 70.75,
+    "calmar_ratio": 2.26,
+    "max_drawdown_pct": 8.52,
+    "max_drawdown_rupees": 85769.61,
+    "net_expectancy_atr": 0.4258,
+    "cagr_pct": 19.29,
+    "profit_factor": 3.63,
+    "historical_positive_frequency": 72.32,
     "average_duration_days": 4.0,
-    "annualized_sharpe": 1.55,
+    "annualized_sharpe": 1.68,
     "deflated_sharpe_ratio": 1.0,
-    "sample_trade_count": 106,
+    "sample_trade_count": 112,
     "oos_profitable_years": 4
   },
   "walk_forward_baseline": {
-    "calmar_ratio": 1.33,
-    "max_drawdown_pct": 11.47,
-    "max_drawdown_rupees": 81298.68,
-    "net_expectancy_atr": 0.3387,
-    "cagr_pct": 15.22,
-    "profit_factor": 2.28,
+    "calmar_ratio": 1.58,
+    "max_drawdown_pct": 11.6,
+    "max_drawdown_rupees": 80631.49,
+    "net_expectancy_atr": 0.344,
+    "cagr_pct": 18.36,
+    "profit_factor": 2.62,
     "historical_positive_frequency": 63.01,
-    "average_duration_days": 3.5,
-    "annualized_sharpe": 1.31,
+    "average_duration_days": 3.7,
+    "annualized_sharpe": 1.4,
     "deflated_sharpe_ratio": 1.0,
     "sample_trade_count": 73,
     "oos_profitable_years": 2
   },
   "alpha_decay": {
-    "early_expectancy_atr": 0.4642,
-    "recent_expectancy_atr": 0.125,
-    "delta_expectancy_atr": -0.3392,
-    "decay_ratio": 0.27,
-    "early_profit_factor": 2.35,
-    "recent_profit_factor": 2.19,
-    "early_trade_count": 46,
-    "recent_trade_count": 27,
+    "early_expectancy_atr": 0.3827,
+    "recent_expectancy_atr": 0.2853,
+    "delta_expectancy_atr": -0.0975,
+    "decay_ratio": 0.75,
+    "early_profit_factor": 2.26,
+    "recent_profit_factor": 3.21,
+    "early_trade_count": 44,
+    "recent_trade_count": 29,
     "annual_breakdown": {
       "2024": {
-        "sample_trade_count": 43,
-        "net_expectancy_atr": 0.5447,
-        "profit_factor": 2.8,
-        "historical_positive_frequency": 67.44,
-        "net_pnl_rupees": 192401.65
+        "sample_trade_count": 40,
+        "net_expectancy_atr": 0.5022,
+        "profit_factor": 2.84,
+        "historical_positive_frequency": 65.0,
+        "net_pnl_rupees": 185734.38
       },
       "2025": {
-        "sample_trade_count": 14,
-        "net_expectancy_atr": 0.3753,
-        "profit_factor": 2.52,
-        "historical_positive_frequency": 64.29,
-        "net_pnl_rupees": 76165.86
+        "sample_trade_count": 13,
+        "net_expectancy_atr": 0.4259,
+        "profit_factor": 2.72,
+        "historical_positive_frequency": 61.54,
+        "net_pnl_rupees": 86085.81
       },
       "2026": {
-        "sample_trade_count": 14,
-        "net_expectancy_atr": -0.2159,
-        "profit_factor": 1.4,
-        "historical_positive_frequency": 50.0,
-        "net_pnl_rupees": 8199.44
+        "sample_trade_count": 17,
+        "net_expectancy_atr": 0.0937,
+        "profit_factor": 3.07,
+        "historical_positive_frequency": 64.71,
+        "net_pnl_rupees": 76226.07
       }
     },
-    "is_decay_acceptable": false,
-    "decay_status": "DECAY_DETECTED",
-    "decay_reason": "Decay Ratio 0.27 < 0.60 (Severe Alpha Decay)"
+    "is_decay_acceptable": true,
+    "decay_status": "PASSED",
+    "decay_reason": "Alpha decay within acceptable limits"
   },
   "timestamp": "now",
-  "architecture": "Baseline 7.1: Top 65 Liquid F&O Dual-Sleeve Ensemble with Solo Elastic Allocation & Opportunistic Cash Sizing"
+  "architecture": "Baseline 7.2: Top 65 Liquid F&O Multi-Tier RS Leader Dip Engine, Acceleration Profit Ratchet & 3-Slot Elastic Sizing"
 }
