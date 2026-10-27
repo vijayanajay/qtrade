@@ -1,10 +1,10 @@
 # src/execution/portfolio_ledger.py
 # Kailash Nadh Radical Simplicity & Flat-File Paper Portfolio Ledger
-# Manages ₹5L account, 2-tranche concurrency bound, 50% cap, and friction accounting
+# Manages ₹5L account, 3-slot elastic concurrency, Baseline 7.2 stops & dynamic acceleration ratchets
 
 import json
 from pathlib import Path
-from typing import Any, Dict, List, Optional
+from typing import Any, Dict, List, Optional, Tuple
 
 from src.engine.friction import compute_trade_friction
 
@@ -17,7 +17,7 @@ class PortfolioLedger:
         data_dir: str = "data/papertrade",
         initial_capital: float = 500000.0,
         num_tranches: int = 3,
-        max_position_equity_pct: float = 0.50,
+        max_position_equity_pct: float = 0.55,
     ):
         self.data_dir = Path(data_dir)
         self.data_dir.mkdir(parents=True, exist_ok=True)
@@ -50,7 +50,6 @@ class PortfolioLedger:
 
     def _save_state(self) -> None:
         """Persists current portfolio state to disk."""
-        # Calculate unrealized equity
         unrealized_pnl = sum(
             pos.get("unrealized_pnl", 0.0) for pos in self.open_positions.values()
         )
@@ -80,10 +79,10 @@ class PortfolioLedger:
         atr14: float,
         entry_date: str,
     ) -> Optional[Dict[str, Any]]:
-        """Opens a new position enforcing max 2 tranches, 50% cap, and friction deduction."""
+        """Opens a new position enforcing max 3 slots, 55% solo cap, and friction deduction."""
         clean_sym = symbol.strip().upper()
 
-        # 1. Concurrency Bound
+        # 1. Concurrency Bound (3 max concurrent slots)
         if len(self.open_positions) >= self.num_tranches:
             return None
 
@@ -95,7 +94,6 @@ class PortfolioLedger:
         invested_amount = shares * entry_price
         max_allowed_cost = self.total_equity * self.max_position_equity_pct
         if invested_amount > max_allowed_cost + 500.0:
-            # Scale down shares to fit cap
             shares = int(max_allowed_cost // entry_price)
             invested_amount = shares * entry_price
 
@@ -112,7 +110,6 @@ class PortfolioLedger:
         total_entry_cost = invested_amount + entry_friction.total_statutory_charges / 2.0
 
         if total_entry_cost > self.cash:
-            # Bound by cash
             shares = int((self.cash * 0.99) // entry_price)
             if shares <= 0:
                 return None
@@ -127,8 +124,9 @@ class PortfolioLedger:
 
         self.cash -= total_entry_cost
 
+        # Baseline 7.2: Stop = -1.00 ATR, Target = +3.00 ATR
         initial_stop = round(entry_price - (1.00 * atr14), 2)
-        target_price = round(entry_price + (2.50 * atr14), 2)
+        target_price = round(entry_price + (3.00 * atr14), 2)
 
         pos_data = {
             "symbol": clean_sym,
@@ -140,6 +138,7 @@ class PortfolioLedger:
             "initial_stop_price": initial_stop,
             "current_stop_price": initial_stop,
             "target_price": target_price,
+            "highest_close": float(entry_price),
             "ratchet_active": False,
             "holding_days": 1,
             "entry_friction": round(entry_friction.total_statutory_charges / 2.0, 2),
@@ -150,6 +149,103 @@ class PortfolioLedger:
         self.open_positions[clean_sym] = pos_data
         self._save_state()
         return pos_data
+
+    def evaluate_active_positions(
+        self,
+        session_data: Dict[str, Dict[str, Any]],
+    ) -> Tuple[List[Dict[str, Any]], List[str]]:
+        """Evaluates active holdings against session prices, ratchets stops, and detects ACTIONABLE SELLS."""
+        actionable_sells: List[Dict[str, Any]] = []
+        updated_symbols: List[str] = []
+
+        for sym, pos in list(self.open_positions.items()):
+            if sym not in session_data:
+                continue
+
+            bar = session_data[sym]
+            high = float(bar.get("high", pos["entry_price"]))
+            low = float(bar.get("low", pos["entry_price"]))
+            close = float(bar.get("close", pos["entry_price"]))
+            atr = pos["atr14"]
+
+            # 1. First evaluate exits against barriers active at the start of today's session
+            if low <= pos["current_stop_price"]:
+                reason = "ACCELERATION_RATCHET_TRAIL" if pos.get("ratchet_active") else "STOP_HIT"
+                actionable_sells.append({
+                    "symbol": sym,
+                    "reason": reason,
+                    "exit_price": pos["current_stop_price"],
+                    "shares": pos["shares"],
+                    "holding_days": pos.get("holding_days", 1),
+                    "target_action": f"Sell at Open (Trigger: {reason} at Rs.{pos['current_stop_price']:,.2f})",
+                })
+            elif high >= pos["target_price"]:
+                actionable_sells.append({
+                    "symbol": sym,
+                    "reason": "TARGET_REACHED",
+                    "exit_price": pos["target_price"],
+                    "shares": pos["shares"],
+                    "holding_days": pos.get("holding_days", 1),
+                    "target_action": f"Sell at Open (Trigger: TARGET +3.0 ATR at Rs.{pos['target_price']:,.2f})",
+                })
+            elif pos.get("holding_days", 1) >= 6:
+                actionable_sells.append({
+                    "symbol": sym,
+                    "reason": "TIME_HORIZON_DAY6",
+                    "exit_price": close,
+                    "shares": pos["shares"],
+                    "holding_days": pos["holding_days"],
+                    "target_action": "Sell at Open (Trigger: Day 6 Vertical Horizon Expiry)",
+                })
+            elif pos.get("holding_days", 1) >= 4 and ((high - pos["entry_price"]) / (atr + 1e-9)) < 0.50:
+                actionable_sells.append({
+                    "symbol": sym,
+                    "reason": "TIME_COMPRESSION_DAY5",
+                    "exit_price": close,
+                    "shares": pos["shares"],
+                    "holding_days": pos["holding_days"],
+                    "target_action": "Sell at Open (Trigger: Day 4 Underperformance Exit Compression)",
+                })
+            else:
+                # 2. Position remains active: update highest price and adjust stop ratchets for subsequent sessions
+                prev_highest = pos.get("highest_close", pos["entry_price"])
+                highest_close = max(prev_highest, close)
+                pos["highest_close"] = highest_close
+
+                gain_in_atr = (high - pos["entry_price"]) / (atr + 1e-9)
+
+                # Dynamic Acceleration Profit Ratchet (+2.0 ATR trigger)
+                if gain_in_atr >= 2.00:
+                    accel_stop = max(
+                        round(pos["entry_price"] * 1.010, 2),
+                        round(highest_close - 0.50 * atr, 2),
+                    )
+                    if accel_stop > pos["current_stop_price"]:
+                        pos["current_stop_price"] = accel_stop
+                        pos["ratchet_active"] = True
+
+                # Dynamic Trailing Profit Lock (+1.5 ATR trigger)
+                elif gain_in_atr >= 1.50:
+                    trail_stop = round(highest_close - 0.75 * atr, 2)
+                    if trail_stop > pos["current_stop_price"]:
+                        pos["current_stop_price"] = trail_stop
+
+                # Breakeven Ratchet (+1.0 ATR trigger)
+                elif gain_in_atr >= 1.00:
+                    be_stop = round(pos["entry_price"] + 0.10 * atr, 2)
+                    if be_stop > pos["current_stop_price"]:
+                        pos["current_stop_price"] = be_stop
+
+            # Update mark-to-market
+            pos["current_price"] = close
+            pos["unrealized_pnl"] = round((close - pos["entry_price"]) * pos["shares"], 2)
+            pos["unrealized_pnl_in_atr"] = round(
+                pos["unrealized_pnl"] / ((pos["shares"] * atr) + 1e-9), 4
+            )
+            updated_symbols.append(sym)
+
+        self._save_state()
+        return actionable_sells, updated_symbols
 
     def close_position(
         self,
@@ -194,7 +290,7 @@ class PortfolioLedger:
             "shares": shares,
             "invested_amount": pos["invested_amount"],
             "atr14": atr14,
-            "holding_days": pos["holding_days"],
+            "holding_days": pos.get("holding_days", 1),
             "exit_reason": reason,
             "gross_gain": round(max(0.0, gross_pnl), 2),
             "gross_loss": round(max(0.0, -gross_pnl), 2),
@@ -230,24 +326,23 @@ class PortfolioLedger:
         s_file = Path(scan_file) if scan_file else self.data_dir / "daily_scan.json"
 
         if not s_file.exists():
-            print(f"[Error] Scan file {s_file} not found. Please run 'python -m src.execution.daily_scanner' first.")
+            print(f"[Error] Scan file {s_file} not found. Please run 'python run.py' first.")
             return None
 
         with open(s_file, "r", encoding="utf-8") as f:
             scan_data = json.load(f)
 
-        # Look in tier1 actionable buys first, then tier2
-        candidates = scan_data.get("tier1_actionable_buys", []) + scan_data.get("tier2_conviction_radar", [])
+        candidates = scan_data.get("tier1_actionable_buys", [])
         matched = next((c for c in candidates if c["symbol"].upper() == clean_sym), None)
 
         if not matched:
-            print(f"[Error] Symbol {clean_sym} not found among qualified setups in {s_file.name}.")
+            print(f"[Error] Symbol {clean_sym} not found among Tier 1 actionable setups in {s_file.name}.")
             return None
 
         shares = int(matched.get("shares", 0))
         entry_price = float(matched.get("entry_price", 0.0))
         atr14 = float(matched.get("atr14", 0.0))
-        e_date = entry_date or scan_data.get("scan_date", "2026-10-22")
+        e_date = entry_date or scan_data.get("scan_date", "2026-10-27")
 
         if shares <= 0 or entry_price <= 0:
             print(f"[Error] Invalid sizing for {clean_sym}: shares={shares}, entry_price={entry_price}")
@@ -263,10 +358,10 @@ class PortfolioLedger:
 
         if pos is not None:
             print(f"[Trade Recorded] OPEN {clean_sym} x {shares} @ Rs.{entry_price:,.2f}")
-            print(f"  Target: Rs.{pos['target_price']:,.2f} (+2.50 ATR) | Initial Stop: Rs.{pos['initial_stop_price']:,.2f} (-1.0 ATR)")
-            print(f"  Remaining Cash: Rs.{self.cash:,.2f} | Open Tranches: {len(self.open_positions)}/2")
+            print(f"  Target: Rs.{pos['target_price']:,.2f} (+3.00 ATR) | Initial Stop: Rs.{pos['initial_stop_price']:,.2f} (-1.0 ATR)")
+            print(f"  Remaining Cash: Rs.{self.cash:,.2f} | Open Positions: {len(self.open_positions)}/3")
         else:
-            print(f"[Execution Rejected] Could not open {clean_sym}. Check available cash or max tranches (2/2).")
+            print(f"[Execution Rejected] Could not open {clean_sym}. Check available cash or max slots (3/3).")
 
         return pos
 
@@ -285,49 +380,11 @@ class PortfolioLedger:
 
         pos = self.open_positions[clean_sym]
         p = exit_price if exit_price is not None else pos.get("current_price", pos["entry_price"])
-        d = exit_date or "2026-10-22"
+        d = exit_date or "2026-10-27"
 
         trade = self.close_position(clean_sym, exit_price=p, exit_date=d, reason=reason)
         if trade:
             pnl_sign = "+" if trade["net_pnl"] >= 0 else ""
             print(f"[Trade Closed] EXIT {clean_sym} @ Rs.{trade['exit_price']:,.2f} | Net P&L: {pnl_sign}Rs.{trade['net_pnl']:,.2f} ({trade['net_pnl_in_atr']:.2f} ATR)")
-            print(f"  Total Cash: Rs.{self.cash:,.2f} | Remaining Open Positions: {len(self.open_positions)}/2")
+            print(f"  Total Cash: Rs.{self.cash:,.2f} | Remaining Open Positions: {len(self.open_positions)}/3")
         return trade
-
-
-def main() -> None:
-    import argparse
-    parser = argparse.ArgumentParser(description="Qtrade Paper-Trading Portfolio Ledger CLI")
-    parser.add_argument("--buy", type=str, help="Open a position for SYMBOL using today's daily_scan.json setup")
-    parser.add_argument("--close", type=str, help="Close an open position for SYMBOL")
-    parser.add_argument("--price", type=float, help="Optional exit price when closing a position")
-    parser.add_argument("--reason", type=str, default="MANUAL_CLOSE", help="Reason for trade exit")
-    parser.add_argument("--status", action="store_true", help="Display current portfolio holdings and balance")
-
-    args = parser.parse_args()
-    ledger = PortfolioLedger()
-
-    if args.buy:
-        ledger.execute_cli_buy(args.buy)
-    elif args.close:
-        ledger.execute_cli_close(args.close, exit_price=args.price, reason=args.reason)
-    elif args.status or (not args.buy and not args.close):
-        print("=" * 60)
-        print("  QTRADE PAPER-TRADING PORTFOLIO STATUS")
-        print("=" * 60)
-        print(f"  Total Portfolio Equity: Rs.{ledger.total_equity:,.2f}")
-        print(f"  Uninvested Cash:        Rs.{ledger.cash:,.2f}")
-        print(f"  Active Positions:       {len(ledger.open_positions)} / 2")
-        print("-" * 60)
-        if not ledger.open_positions:
-            print("  No active positions. 100% capital safe in cash.")
-        for sym, p in ledger.open_positions.items():
-            r_tag = " [RATCHET ARMED]" if p.get("ratchet_active") else ""
-            print(f"  * {sym}: {p['shares']} shares @ Rs.{p['entry_price']:,.2f} | Current: Rs.{p.get('current_price', p['entry_price']):,.2f}")
-            print(f"    Stop: Rs.{p['current_stop_price']:,.2f}{r_tag} | Target: Rs.{p['target_price']:,.2f} | Day {p.get('holding_days', 1)}/6")
-        print("=" * 60)
-
-
-if __name__ == "__main__":
-    main()
-
