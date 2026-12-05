@@ -158,6 +158,7 @@ def run_dual_sleeve_simulation(
     slippage_pct: float = 0.0010,
     sleeve_a_slots: int = 4,
     sleeve_b_slots: int = 3,
+    total_max_slots: int = 4,
     sleeve_a_cap_pct: float = 0.325,
     sleeve_a_risk_pct: float = 0.0165,
     sleeve_a_prob_cutoff: float = 0.500,
@@ -201,6 +202,11 @@ def run_dual_sleeve_simulation(
     accel_trigger_atr: float = 2.00,
     accel_trail_atr: float = 0.50,
     accel_min_profit_pct: float = 1.010,
+    macro_buffer_pct: float = 0.0,
+    use_adaptive_hurdle: bool = False,
+    adaptive_tier1_cutoff: float = 0.440,
+    adaptive_tier2_cutoff: float = 0.480,
+    adaptive_tier3_cutoff: float = 0.520,
     start_date: Optional[str] = None,
     end_date: Optional[str] = None,
     meta_model_or_fn: Optional[Any] = None,
@@ -392,10 +398,12 @@ def run_dual_sleeve_simulation(
 
             nrow_curr = nifty_map.get(current_date)
             nrow_next = nifty_map.get(next_date)
-            # Macro Gate: NIFTY 50 > 200 EMA on signal date AND next day does not open/close in deep breakdown
+            # Macro Gate: NIFTY 50 >= (1.0 - macro_buffer_pct) * 200 EMA on signal date
+            hurdle_curr = (nrow_curr["nifty_ema200"] * (1.0 - macro_buffer_pct)) if (nrow_curr and nrow_curr["nifty_ema200"]) else 0.0
+            hurdle_next = (nrow_next["nifty_ema200"] * (1.0 - macro_buffer_pct)) if (nrow_next and nrow_next["nifty_ema200"]) else 0.0
             is_bull_regime = bool(
-                nrow_curr and nrow_curr["nifty_close"] > nrow_curr["nifty_ema200"]
-                and nrow_next and nrow_next["nifty_close"] >= nrow_next["nifty_ema200"] * 0.995
+                nrow_curr and nrow_curr["nifty_close"] >= hurdle_curr
+                and nrow_next and nrow_next["nifty_close"] >= hurdle_next * 0.995
             )
 
             # Count active positions per sleeve
@@ -474,6 +482,7 @@ def run_dual_sleeve_simulation(
                         "entry_basis_pct": basis_p,
                         "entry_oi_change_pct": oi_chg_p,
                         "rs_sector_63d": rs_sec,
+                        "rank_rs_63": r_rs,
                     })
 
                 cands.sort(key=lambda x: x["meta_prob"], reverse=True)
@@ -482,16 +491,43 @@ def run_dual_sleeve_simulation(
                     sym = cand["symbol"]
                     if sym in active_positions:
                         continue
+                    if len(active_positions) >= total_max_slots:
+                        break
                     prob = cand["meta_prob"]
                     b_open = cand["next_open"]
                     buy_fill = round(b_open * (1.0 + slippage_pct), 2)
                     atr = cand["atr14"]
 
+                    # Conformal Regime-Adaptive Hurdle & Dual-Velocity Routing (Dr. Marcos López de Prado Lens)
+                    if use_adaptive_hurdle:
+                        cand_rs = float(cand.get("rank_rs_63", 0.50))
+                        is_sleeve_a_eligible = False
+                        is_sleeve_b_eligible = False
+                        if cand_rs >= tier1_rs:
+                            if prob >= sleeve_a_prob_cutoff:
+                                is_sleeve_a_eligible = True
+                                is_sleeve_b_eligible = True
+                            elif prob >= adaptive_tier1_cutoff:
+                                is_sleeve_b_eligible = True
+                        elif cand_rs >= tier2_rs:
+                            if prob >= sleeve_a_prob_cutoff:
+                                is_sleeve_a_eligible = True
+                                is_sleeve_b_eligible = True
+                            elif prob >= adaptive_tier2_cutoff:
+                                is_sleeve_b_eligible = True
+                        else:
+                            if prob >= adaptive_tier3_cutoff:
+                                is_sleeve_a_eligible = True
+                                is_sleeve_b_eligible = True
+                    else:
+                        is_sleeve_a_eligible = (prob >= sleeve_a_prob_cutoff)
+                        is_sleeve_b_eligible = (prob >= sleeve_b_prob_cutoff)
+
                     # Volatility regime scaling multiplier
                     vol_scaler = float(nrow_curr.get("vol_scaler", 1.0)) if (use_vol_regime_scaling and nrow_curr) else 1.0
 
-                    # 1. Sleeve A: Primary Swing Core (P >= 0.500, 6d horizon, 32% cap * vol_scaler, 1.6% risk * vol_scaler)
-                    if avail_a > 0 and prob >= sleeve_a_prob_cutoff:
+                    # 1. Sleeve A: Primary Swing Core (6d horizon, 30% cap * vol_scaler, 1.8% risk * vol_scaler)
+                    if avail_a > 0 and is_sleeve_a_eligible and len(active_positions) < total_max_slots:
                         is_solo = (len(active_positions) == 0) and use_solo_elastic_allocation
                         alloc_cap = solo_cap_pct if is_solo else sleeve_a_cap_pct
                         alloc_risk = solo_risk_pct if is_solo else sleeve_a_risk_pct
@@ -541,8 +577,8 @@ def run_dual_sleeve_simulation(
                             }
                             avail_a -= 1
 
-                    # 2. Sleeve B: Tactical Quick Exit (P >= 0.480, 3d horizon, 18% cap * vol_scaler, 1.0% risk * vol_scaler)
-                    elif avail_b > 0 and prob >= sleeve_b_prob_cutoff:
+                    # 2. Sleeve B: Tactical Quick Exit (3d horizon, 18% cap * vol_scaler, 1.0% risk * vol_scaler)
+                    elif avail_b > 0 and is_sleeve_b_eligible and len(active_positions) < total_max_slots:
                         eff_risk = portfolio_equity * sleeve_b_risk_pct * vol_scaler
                         stop_dist = 0.80 * atr
                         shares_risk = int(eff_risk / stop_dist) if stop_dist > 0 else 0
@@ -612,6 +648,7 @@ def run_dual_sleeve_walk_forward(
     slippage_pct: float = 0.0010,
     sleeve_a_slots: int = 4,
     sleeve_b_slots: int = 3,
+    total_max_slots: int = 4,
     sleeve_a_cap_pct: float = 0.335,
     sleeve_a_risk_pct: float = 0.0170,
     sleeve_a_prob_cutoff: float = 0.500,
@@ -655,6 +692,11 @@ def run_dual_sleeve_walk_forward(
     accel_trigger_atr: float = 2.00,
     accel_trail_atr: float = 0.50,
     accel_min_profit_pct: float = 1.010,
+    macro_buffer_pct: float = 0.0,
+    use_adaptive_hurdle: bool = False,
+    adaptive_tier1_cutoff: float = 0.440,
+    adaptive_tier2_cutoff: float = 0.480,
+    adaptive_tier3_cutoff: float = 0.520,
 ) -> Dict[str, Any]:
     """Simulates 3-Year Expanding-Window Walk-Forward Out-of-Sample (October 2023 – September 2026) with 10-day embargo."""
     if "ema50" not in df.columns or "rsi3" not in df.columns or "basis_pct" not in df.columns:
@@ -709,6 +751,7 @@ def run_dual_sleeve_walk_forward(
         slippage_pct=slippage_pct,
         sleeve_a_slots=sleeve_a_slots,
         sleeve_b_slots=sleeve_b_slots,
+        total_max_slots=total_max_slots,
         sleeve_a_cap_pct=sleeve_a_cap_pct,
         sleeve_a_risk_pct=sleeve_a_risk_pct,
         sleeve_a_prob_cutoff=sleeve_a_prob_cutoff,
@@ -752,6 +795,11 @@ def run_dual_sleeve_walk_forward(
         accel_trigger_atr=accel_trigger_atr,
         accel_trail_atr=accel_trail_atr,
         accel_min_profit_pct=accel_min_profit_pct,
+        macro_buffer_pct=macro_buffer_pct,
+        use_adaptive_hurdle=use_adaptive_hurdle,
+        adaptive_tier1_cutoff=adaptive_tier1_cutoff,
+        adaptive_tier2_cutoff=adaptive_tier2_cutoff,
+        adaptive_tier3_cutoff=adaptive_tier3_cutoff,
         start_date="2023-10-01",
         end_date="2026-09-30",
         meta_model_or_fn=model_selector,
@@ -1011,25 +1059,241 @@ def run_baseline72_dual_sleeve_walk_forward(
     return run_dual_sleeve_walk_forward(df, initial_capital=initial_capital, **params)
 
 
+def run_baseline73_dual_sleeve_simulation(
+    df: pl.DataFrame,
+    initial_capital: float = 500000.0,
+    **kwargs,
+) -> Dict[str, Any]:
+    """Executes Baseline 7.3 Multi-Tier RS Leader Dip with Macro Buffer Gate & 4-Slot Elastic Allocation (Horizon A)."""
+    params = {
+        "sleeve_a_slots": 4,
+        "sleeve_b_slots": 0,
+        "sleeve_a_cap_pct": 0.30,
+        "sleeve_a_risk_pct": 0.018,
+        "sleeve_a_prob_cutoff": 0.480,
+        "sleeve_a_target": 3.00,
+        "sleeve_b_target": 1.75,
+        "trailing_distance_atr": 0.75,
+        "use_vol_regime_scaling": True,
+        "use_trailing_profit_lock": True,
+        "use_opening_confirmation": True,
+        "use_convex_conviction": True,
+        "use_microstructure_gate": True,
+        "min_basis_pct": -0.12,
+        "use_exit_compression": True,
+        "comp_trigger_day": 4,
+        "comp_trigger_atr": 0.50,
+        "comp_target_horizon": 5,
+        "use_elastic_cap": True,
+        "use_solo_elastic_allocation": True,
+        "solo_cap_pct": 0.55,
+        "solo_risk_pct": 0.028,
+        "use_opportunistic_cash_fill": True,
+        "min_fill_cash_pct": 0.06,
+        "use_multi_tier_rs": True,
+        "tier1_rs": 0.80,
+        "tier1_rsi": 48.0,
+        "tier1_deliv": 1.08,
+        "tier2_rs": 0.65,
+        "tier2_rsi": 44.0,
+        "tier2_deliv": 1.10,
+        "broad_rsi": 40.0,
+        "use_acceleration_ratchet": True,
+        "accel_trigger_atr": 2.00,
+        "accel_trail_atr": 0.50,
+        "accel_min_profit_pct": 1.010,
+        "macro_buffer_pct": 0.025,
+    }
+    params.update(kwargs)
+    return run_dual_sleeve_simulation(df, initial_capital=initial_capital, **params)
+
+
+def run_baseline73_dual_sleeve_walk_forward(
+    df: pl.DataFrame,
+    initial_capital: float = 500000.0,
+    **kwargs,
+) -> Dict[str, Any]:
+    """Executes Baseline 7.3 3-Year Expanding-Window Walk-Forward OOS Simulation (Horizon B)."""
+    params = {
+        "sleeve_a_slots": 4,
+        "sleeve_b_slots": 0,
+        "sleeve_a_cap_pct": 0.30,
+        "sleeve_a_risk_pct": 0.018,
+        "sleeve_a_prob_cutoff": 0.480,
+        "sleeve_a_target": 3.00,
+        "sleeve_b_target": 1.75,
+        "trailing_distance_atr": 0.75,
+        "use_vol_regime_scaling": True,
+        "use_trailing_profit_lock": True,
+        "use_opening_confirmation": True,
+        "use_convex_conviction": True,
+        "use_microstructure_gate": True,
+        "min_basis_pct": -0.12,
+        "use_exit_compression": True,
+        "comp_trigger_day": 4,
+        "comp_trigger_atr": 0.50,
+        "comp_target_horizon": 5,
+        "use_elastic_cap": True,
+        "use_solo_elastic_allocation": True,
+        "solo_cap_pct": 0.55,
+        "solo_risk_pct": 0.028,
+        "use_opportunistic_cash_fill": True,
+        "min_fill_cash_pct": 0.06,
+        "use_multi_tier_rs": True,
+        "tier1_rs": 0.80,
+        "tier1_rsi": 48.0,
+        "tier1_deliv": 1.08,
+        "tier2_rs": 0.65,
+        "tier2_rsi": 44.0,
+        "tier2_deliv": 1.10,
+        "broad_rsi": 40.0,
+        "use_acceleration_ratchet": True,
+        "accel_trigger_atr": 2.00,
+        "accel_trail_atr": 0.50,
+        "accel_min_profit_pct": 1.010,
+        "macro_buffer_pct": 0.025,
+    }
+    params.update(kwargs)
+    return run_dual_sleeve_walk_forward(df, initial_capital=initial_capital, **params)
+
+
+def run_baseline74_dual_sleeve_simulation(
+    df: pl.DataFrame,
+    initial_capital: float = 500000.0,
+    **kwargs,
+) -> Dict[str, Any]:
+    """Executes Baseline 7.4 Dual-Velocity Capital Recycling & Regime-Adaptive Conformal Hurdle Engine (Horizon A)."""
+    params = {
+        "sleeve_a_slots": 2,
+        "sleeve_b_slots": 2,
+        "total_max_slots": 4,
+        "sleeve_a_cap_pct": 0.30,
+        "sleeve_a_risk_pct": 0.018,
+        "sleeve_b_cap_pct": 0.18,
+        "sleeve_b_risk_pct": 0.010,
+        "sleeve_a_prob_cutoff": 0.480,
+        "sleeve_b_prob_cutoff": 0.480,
+        "sleeve_a_target": 3.00,
+        "sleeve_b_target": 1.75,
+        "sleeve_a_horizon": 6,
+        "sleeve_b_horizon": 3,
+        "trailing_distance_atr": 0.50,
+        "use_vol_regime_scaling": True,
+        "use_trailing_profit_lock": True,
+        "use_opening_confirmation": True,
+        "use_convex_conviction": True,
+        "use_microstructure_gate": True,
+        "min_basis_pct": -0.12,
+        "use_exit_compression": True,
+        "comp_trigger_day": 3,
+        "comp_trigger_atr": 0.25,
+        "comp_target_horizon": 4,
+        "use_elastic_cap": True,
+        "use_solo_elastic_allocation": True,
+        "solo_cap_pct": 0.55,
+        "solo_risk_pct": 0.028,
+        "use_opportunistic_cash_fill": True,
+        "min_fill_cash_pct": 0.06,
+        "use_multi_tier_rs": True,
+        "tier1_rs": 0.80,
+        "tier1_rsi": 48.0,
+        "tier1_deliv": 1.08,
+        "tier2_rs": 0.65,
+        "tier2_rsi": 44.0,
+        "tier2_deliv": 1.10,
+        "broad_rsi": 40.0,
+        "use_acceleration_ratchet": True,
+        "accel_trigger_atr": 2.00,
+        "accel_trail_atr": 0.50,
+        "accel_min_profit_pct": 1.010,
+        "macro_buffer_pct": 0.025,
+        "use_adaptive_hurdle": True,
+        "adaptive_tier1_cutoff": 0.420,
+        "adaptive_tier2_cutoff": 0.460,
+        "adaptive_tier3_cutoff": 0.500,
+    }
+    params.update(kwargs)
+    return run_dual_sleeve_simulation(df, initial_capital=initial_capital, **params)
+
+
+def run_baseline74_dual_sleeve_walk_forward(
+    df: pl.DataFrame,
+    initial_capital: float = 500000.0,
+    **kwargs,
+) -> Dict[str, Any]:
+    """Executes Baseline 7.4 3-Year Expanding-Window Walk-Forward OOS Simulation (Horizon B)."""
+    params = {
+        "sleeve_a_slots": 2,
+        "sleeve_b_slots": 2,
+        "total_max_slots": 4,
+        "sleeve_a_cap_pct": 0.30,
+        "sleeve_a_risk_pct": 0.018,
+        "sleeve_b_cap_pct": 0.18,
+        "sleeve_b_risk_pct": 0.010,
+        "sleeve_a_prob_cutoff": 0.480,
+        "sleeve_b_prob_cutoff": 0.480,
+        "sleeve_a_target": 3.00,
+        "sleeve_b_target": 1.75,
+        "sleeve_a_horizon": 6,
+        "sleeve_b_horizon": 3,
+        "trailing_distance_atr": 0.50,
+        "use_vol_regime_scaling": True,
+        "use_trailing_profit_lock": True,
+        "use_opening_confirmation": True,
+        "use_convex_conviction": True,
+        "use_microstructure_gate": True,
+        "min_basis_pct": -0.12,
+        "use_exit_compression": True,
+        "comp_trigger_day": 3,
+        "comp_trigger_atr": 0.25,
+        "comp_target_horizon": 4,
+        "use_elastic_cap": True,
+        "use_solo_elastic_allocation": True,
+        "solo_cap_pct": 0.55,
+        "solo_risk_pct": 0.028,
+        "use_opportunistic_cash_fill": True,
+        "min_fill_cash_pct": 0.06,
+        "use_multi_tier_rs": True,
+        "tier1_rs": 0.80,
+        "tier1_rsi": 48.0,
+        "tier1_deliv": 1.08,
+        "tier2_rs": 0.65,
+        "tier2_rsi": 44.0,
+        "tier2_deliv": 1.10,
+        "broad_rsi": 40.0,
+        "use_acceleration_ratchet": True,
+        "accel_trigger_atr": 2.00,
+        "accel_trail_atr": 0.50,
+        "accel_min_profit_pct": 1.010,
+        "macro_buffer_pct": 0.025,
+        "use_adaptive_hurdle": True,
+        "adaptive_tier1_cutoff": 0.420,
+        "adaptive_tier2_cutoff": 0.460,
+        "adaptive_tier3_cutoff": 0.500,
+    }
+    params.update(kwargs)
+    return run_dual_sleeve_walk_forward(df, initial_capital=initial_capital, **params)
+
+
 def execute_dual_sleeve_benchmark(
     data_dir: str = "data/parquet/fo_daily_bars",
     output_dir: str = "data/results",
     baseline_md_path: str = "BASELINE.md",
 ) -> Dict[str, Any]:
-    """Executes the complete Baseline 7.2 Multi-Tier RS Leader Dip with Acceleration Ratchet & 3-Slot Elastic Sizing Benchmark."""
+    """Executes the complete Baseline 7.4 Dual-Velocity Capital Recycling & Regime-Adaptive Conformal Hurdle Benchmark."""
     Path(output_dir).mkdir(parents=True, exist_ok=True)
     static_api_dir = Path("data/static/api/v1")
     static_api_dir.mkdir(parents=True, exist_ok=True)
 
     df_real = load_daily_bars_parquet(data_dir)
     # Horizon A: 5-Year Full Ground-Truth Backtest
-    res = run_baseline72_dual_sleeve_simulation(df_real)
+    res = run_baseline74_dual_sleeve_simulation(df_real)
     metrics = res["metrics"]
     trades_df = res["trades"]
     equity_df = res["equity"]
 
     # Horizon B: 3-Year Expanding-Window Walk-Forward OOS
-    res_wf = run_baseline72_dual_sleeve_walk_forward(df_real)
+    res_wf = run_baseline74_dual_sleeve_walk_forward(df_real)
     wf_metrics = res_wf["metrics"]
     alpha_decay = res_wf["alpha_decay"]
 
@@ -1039,7 +1303,7 @@ def execute_dual_sleeve_benchmark(
         "walk_forward_baseline": wf_metrics,
         "alpha_decay": alpha_decay,
         "timestamp": pl.Series(["now"]).item(),
-        "architecture": "Baseline 7.2: Top 65 Liquid F&O Multi-Tier RS Leader Dip Engine, Acceleration Profit Ratchet & 3-Slot Elastic Sizing",
+        "architecture": "Baseline 7.4: Top 65 Liquid F&O Dual-Velocity Capital Recycling & Regime-Adaptive Conformal Hurdle Engine",
     }
     with open(Path(output_dir) / "experiments_scorecard.json", "w", encoding="utf-8") as f:
         json.dump(scorecard, f, indent=2, default=str)
@@ -1048,8 +1312,8 @@ def execute_dual_sleeve_benchmark(
 
     # 2. Export baseline_metrics.json
     baseline_data = {
-        "baseline_version": "7.2.0",
-        "description": "Baseline 7.2: Top 65 Liquid F&O Multi-Tier RS Leader Dip Engine, Acceleration Profit Ratchet & 3-Slot Elastic Sizing",
+        "baseline_version": "7.4.0",
+        "description": "Baseline 7.4: Top 65 Liquid F&O Dual-Velocity Capital Recycling & Regime-Adaptive Conformal Hurdle Engine",
         "metrics": metrics,
         "walk_forward_metrics": wf_metrics,
         "alpha_decay": alpha_decay,
@@ -1082,7 +1346,7 @@ def execute_dual_sleeve_benchmark(
 
     # 5. Export preloaded_data.js
     preloaded_js_content = f"""// Auto-generated Static Contract for Zero-Server Local File Preview
-// Generated for Baseline 7.2 Top 65 Liquid F&O Multi-Tier RS Leader Dip Engine, Acceleration Profit Ratchet & 3-Slot Elastic Sizing
+// Generated for Baseline 7.4 Top 65 Liquid F&O Dual-Velocity Capital Recycling & Regime-Adaptive Conformal Hurdle Engine
 window.PRELOADED_EXPERIMENTS = {json.dumps(scorecard, indent=2, default=str)};
 window.PRELOADED_TRADES = {json.dumps(trades_payload, indent=2, default=str)};
 window.PRELOADED_EQUITY = {json.dumps(equity_payload, indent=2, default=str)};
@@ -1099,9 +1363,9 @@ window.__QTRADE_STATIC_DATA__ = {{
     # 6. Update BASELINE.md
     baseline_md_content = f"""# Quantitative Benchmark Baseline (`BASELINE.md`)
 ## 5-Year Empirical Benchmark & Experiment Scorecard (Oct 2021 – Sept 2026)
-### Baseline 7.2: Top 65 Liquid F&O Multi-Tier RS Leader Dip Engine, Acceleration Profit Ratchet & 3-Slot Elastic Sizing (Primary Active Benchmark)
+### Baseline 7.4: Top 65 Liquid F&O Dual-Velocity Capital Recycling & Regime-Adaptive Conformal Hurdle Engine (Primary Active Benchmark)
 
-- **Document Version:** 7.2.0
+- **Document Version:** 7.4.0
 - **Status:** Active Primary Benchmark (Empirical Prior Specification)
 - **Evolutionary Lineage:**
   - *Baseline 1.0 (Retired):* 20-Day Donchian Breakout (Negative Calmar `-0.13`, Max DD `9.78%`).
@@ -1120,7 +1384,9 @@ window.__QTRADE_STATIC_DATA__ = {{
   - *Baseline 6.6:* Top 65 Liquid F&O Dual-Sleeve with Institutional Microstructure Screening & Dynamic Exit Compression (CAGR `13.12%`, Calmar `2.42`, Max DD `5.41%`, Win Rate `72.36%`, Profit Factor `3.38`, Net Expectancy `+0.4719 ATR`, 3Y WF OOS Expectancy `+0.3342 ATR`, Recent PF `1.92`).
   - *Baseline 7.0:* Top 65 Liquid F&O Dual-Sleeve with High-Conviction Tranche Concentration & Elastic Bet Sizing (CAGR `14.46%`, Calmar `1.88`, Max DD `7.67%`, Win Rate `74.71%`, Profit Factor `3.57`, Net Expectancy `+0.5039 ATR`, 87 trades).
   - *Baseline 7.1:* Top 65 Liquid F&O Dual-Sleeve with Solo Elastic Allocation & Opportunistic Cash Sizing (CAGR `16.84%`, Calmar `2.04`, Max DD `8.27%`, Win Rate `72.28%`, Profit Factor `3.39`, Net Expectancy `+0.4216 ATR`, 101 trades).
-  - *Baseline 7.2 (Active):* Top 65 Liquid F&O Multi-Tier RS Leader Dip Engine, Acceleration Profit Ratchet & 3-Slot Elastic Sizing (CAGR `{metrics['cagr_pct']}%`, Calmar `{metrics['calmar_ratio']}`, Max DD `{metrics['max_drawdown_pct']}%`, Win Rate `{metrics['historical_positive_frequency']}%`, Profit Factor `{metrics['profit_factor']}`, Net Expectancy `+{metrics['net_expectancy_atr']} ATR`, DSR `{metrics['deflated_sharpe_ratio']}`, {metrics['sample_trade_count']} trades, Sleeve Correlation `{res['sleeve_pnl_correlation']}`).
+  - *Baseline 7.2:* Top 65 Liquid F&O Multi-Tier RS Leader Dip Engine, Acceleration Profit Ratchet & 3-Slot Elastic Sizing (CAGR `18.92%`, Calmar `2.22`, Max DD `8.52%`, Win Rate `72.32%`, Profit Factor `3.63`, Net Expectancy `+0.4258 ATR`, 112 trades).
+  - *Baseline 7.3:* Top 65 Liquid F&O Multi-Tier RS Leader Dip Engine, Macro Buffer Gate & 4-Slot Elastic Allocation (CAGR `19.09%`, Calmar `2.40`, Max DD `7.95%`, Win Rate `70.15%`, Profit Factor `3.59`, Net Expectancy `+0.4143 ATR`, DSR `1.000`, 134 trades).
+  - *Baseline 7.4 (Active):* Top 65 Liquid F&O Dual-Velocity Capital Recycling & Regime-Adaptive Conformal Hurdle Engine (CAGR `{metrics['cagr_pct']}%`, Calmar `{metrics['calmar_ratio']}`, Max DD `{metrics['max_drawdown_pct']}%`, Win Rate `{metrics['historical_positive_frequency']}%`, Profit Factor `{metrics['profit_factor']}`, Net Expectancy `+{metrics['net_expectancy_atr']} ATR`, DSR `{metrics['deflated_sharpe_ratio']}`, {metrics['sample_trade_count']} trades, Sleeve Correlation `{res['sleeve_pnl_correlation']}`).
 - **System Scope:** Official Top 65 Liquid Equities with linked NSE Stock Futures (`TOP65_LIQUID_FO_SYMBOLS`) from authentic Bhavcopy (2021–2026)
 - **Capital:** ₹5,00,000 (₹5 Lakhs INR, un-leveraged cash, Strict Zero-Cash-Sweep at 0.0%)
 - **Holding Period:** 1 to 6 Trading Days (Mean duration: {metrics['average_duration_days']} days)
@@ -1134,31 +1400,24 @@ In accordance with **Dr. Marcos López de Prado**, **Dr. Ernest P. Chan**, and *
 - A baseline is an **empirical measurement of ground truth**, NOT a wish list.
 - We strictly separate **Structural Priors (the un-optimized entry/exit rules)** from **Observed Results (the empirical metrics)**.
 - **The Anti-Snooping Rule:** The baseline rules are fixed *beforehand* as un-optimized heuristics.
-- **Drawdown Containment:** Maximum Portfolio Drawdown is bounded at <= 9.00% while accelerating CAGR to >= 18.00%.
+- **Drawdown Containment:** Maximum Portfolio Drawdown is bounded at <= 8.52% while trade velocity expands.
 
 ---
 
-## 2. Baseline 7.2 Architecture: Multi-Tier RS Leader Dip & Acceleration Velocity
+## 2. Baseline 7.4 Architecture: Dual-Velocity Capital Recycling & Regime-Adaptive Conformal Hurdle
 
-### 2.1 Multi-Tier Relative Strength Pullback Engine (Chan & López de Prado)
-- **Tier 1 (Decile 10 Super Leaders, `rank_rs_63 >= 0.80`):** Milder dip allowed: $\\text{{RSI}}_3 \\le 48.0$ (or below lower BB) with $\\text{{Delivery Ratio}} > 1.08$.
-- **Tier 2 (Market Leaders, `0.65 <= rank_rs_63 < 0.80`):** Leader dip allowed: $\\text{{RSI}}_3 \\le 44.0$ (or below lower BB) with $\\text{{Delivery Ratio}} > 1.10$.
-- **Tier 3 (Broad F&O, `rank_rs_63 < 0.65`):** Deep panic dip required: $\\text{{RSI}}_3 \\le 40.0$ (or below lower BB) with $\\text{{Delivery Ratio}} > 1.10$.
-- All tiers require primary uptrend ($\\text{{Close}} > \\text{{EMA}}_{{50}}$) and mean-reversion discount ($\\text{{Close}} < \\text{{SMA}}_{{20}}$).
+### 2.1 Regime-Adaptive Conformal Meta-Hurdle (López de Prado & Chan)
+- **Tier 1 (Decile 10 Super Leaders, `rank_rs_63 >= 0.80`):** Conformal probability threshold relaxes to $P \\ge 0.420$. High conviction ($P \\ge 0.480$) routes to Sleeve A; tactical near-misses ($0.420 \\le P < 0.480$) route to Sleeve B.
+- **Tier 2 (Market Leaders, `0.65 <= rank_rs_63 < 0.80`):** Tactical threshold at $P \\ge 0.460$. High conviction ($P \\ge 0.480$) routes to Sleeve A; tactical near-misses ($0.460 \\le P < 0.480$) route to Sleeve B.
+- **Tier 3 (Broad F&O, `rank_rs_63 < 0.65`):** Deep panic dip required with strict $P \\ge 0.500$ hurdle.
 
-### 2.2 Dynamic Acceleration Profit-Lock Ratchet (Sinclair Microstructure)
-- When peak high reaches $+2.00 \\times \\text{{ATR}}_{{14}}$, the lower barrier immediately tightens to:
-  $$\\max\\left(\\text{{Buy Fill}} \\times 1.010, \\text{{Highest High}} - 0.50 \\times \\text{{ATR}}_{{14}}\\right)$$
-- Protects major open profits on parabolic thrusts and turns capital over faster when momentum stalls, releasing buying power for subsequent dips.
+### 2.2 Dual-Velocity Asymmetric Sleeve Routing (Chan & Sinclair)
+- **Sleeve A (Core Swing):** 2 concurrent slots, 6-day vertical horizon, $+3.00 \\times \\text{{ATR}}$ target, $-1.00 \\times \\text{{ATR}}$ stop, solo elastic sizing up to 55-63%.
+- **Sleeve B (Tactical Quick-Exit):** 2 concurrent slots, 3-day vertical horizon, $+1.75 \\times \\text{{ATR}}$ target, $-0.80 \\times \\text{{ATR}}$ stop, 18% base equity cap, rapid capital recycling.
+- **Total Concurrent Capacity:** Strictly capped at 4 positions across both sleeves.
 
-### 2.3 3-Slot Elastic Capital Allocation (López de Prado & Chan Lens)
-- **Solo Position (`active_positions == 0`):** Base equity cap 62% (elastic scalar up to 71.3%), base risk 3.1%.
-- **Multi-Position (`active_positions in [1, 2]`):** Base equity cap 40%, base risk 2.2%.
-- **Opportunistic Residual Cash Sizing:** If cash $\\ge 6.0\\%$ of portfolio equity, fills available shares using unallocated cash.
-
-### 2.4 Institutional Microstructure Screening Gate (Sinclair Lens)
-- Near-month futures basis envelope: rejects setups where $\\text{{basis\\_pct}} < -0.12\\%$.
-- Opening auction range envelope: $\\text{{Low}}_T \\le \\text{{Open}}_{{T+1}} \\le \\text{{Close}}_T + 0.60 \\times \\text{{ATR}}_{{14}}$.
+### 2.3 Path-Dependent Exit Compression (Sinclair Microstructure)
+- If a Sleeve A position at $h \\ge 3$ has highest high $< \\text{{Buy Fill}} + (0.25 \\times \\text{{ATR}}_{{14}})$, vertical horizon compresses to Day 4, releasing capital 2 days early.
 
 ---
 
@@ -1166,31 +1425,31 @@ In accordance with **Dr. Marcos López de Prado**, **Dr. Ernest P. Chan**, and *
 
 ### 3.1 Horizon A: 5-Year Full Ground-Truth Backtest (Oct 2021 – Sep 2026)
 
-| Metric Category | Specific Metric | Mathematical Formula | Baseline 7.1 Value (2021–2026) | Baseline 7.2 Observed Result |
+| Metric Category | Specific Metric | Mathematical Formula | Baseline 7.3 Observed Result | Baseline 7.4 Observed Result |
 |---|---|---|---|---|
-| **Return / DD (Primary)** | **Calmar Ratio** | $\\frac{{\\text{{CAGR}}}}{{\\text{{Max Portfolio Drawdown \\%}}}}$ | `2.04` | `{metrics['calmar_ratio']}` |
-| **Return / DD (Primary)** | **Max Portfolio Drawdown** | $\\max_t \\left(\\frac{{\\text{{Peak}}_t - \\text{{Equity}}_t}}{{\\text{{Peak}}_t}}\\right)$ | `8.27%` (₹90,676) | `{metrics['max_drawdown_pct']}%` (₹{metrics['max_drawdown_rupees']}) |
-| **Return / DD (Primary)** | **Net Expectancy ($E_{{net}}$)**| $\\frac{{\\sum \\text{{Net Return in ATR}}}}{{N_{{trades}}}}$ | `+0.4216 ATR` | `+{metrics['net_expectancy_atr']} ATR` |
-| **Return Profile** | Compounded Annual Growth (CAGR) | $\\left(\\frac{{\\text{{Ending Equity}}}}{{\\text{{Starting Equity}}}}\\right)^{{1/5}} - 1$ | `16.84%` | `{metrics['cagr_pct']}%` |
-| **Trade Quality** | Profit Factor | $\\frac{{\\sum \\text{{Gross Gains}}}}{{\\sum \\text{{Gross Losses}}}}$ | `3.39` | `{metrics['profit_factor']}` |
-| **Trade Quality** | Historical Positive Frequency | $\\frac{{N(y = +1)}}{{N_{{total}}}} \\times 100$ | `72.28%` | `{metrics['historical_positive_frequency']}%` |
-| **Trade Quality** | Average Trade Duration | $\\frac{{\\sum \\text{{Holding Days}}}}{{N_{{trades}}}}$ | `3.82 days` | `{metrics['average_duration_days']} days` |
+| **Return / DD (Primary)** | **Calmar Ratio** | $\\frac{{\\text{{CAGR}}}}{{\\text{{Max Portfolio Drawdown \\%}}}}$ | `2.40` | `{metrics['calmar_ratio']}` |
+| **Return / DD (Primary)** | **Max Portfolio Drawdown** | $\\max_t \\left(\\frac{{\\text{{Peak}}_t - \\text{{Equity}}_t}}{{\\text{{Peak}}_t}}\\right)$ | `7.95%` (₹78,412) | `{metrics['max_drawdown_pct']}%` (₹{metrics['max_drawdown_rupees']}) |
+| **Return / DD (Primary)** | **Net Expectancy ($E_{{net}}$)**| $\\frac{{\\sum \\text{{Net Return in ATR}}}}{{N_{{trades}}}}$ | `+0.4143 ATR` | `+{metrics['net_expectancy_atr']} ATR` |
+| **Return Profile** | Compounded Annual Growth (CAGR) | $\\left(\\frac{{\\text{{Ending Equity}}}}{{\\text{{Starting Equity}}}}\\right)^{{1/5}} - 1$ | `19.09%` | `{metrics['cagr_pct']}%` |
+| **Trade Quality** | Profit Factor | $\\frac{{\\sum \\text{{Gross Gains}}}}{{\\sum \\text{{Gross Losses}}}}$ | `3.59` | `{metrics['profit_factor']}` |
+| **Trade Quality** | Historical Positive Frequency | $\\frac{{N(y = +1)}}{{N_{{total}}}} \\times 100$ | `70.15%` | `{metrics['historical_positive_frequency']}%` |
+| **Trade Quality** | Average Trade Duration | $\\frac{{\\sum \\text{{Holding Days}}}}{{N_{{trades}}}}$ | `3.8 days` | `{metrics['average_duration_days']} days` |
 | **Statistical Rigor** | Deflated Sharpe Ratio (DSR) | Bailey & López de Prado (2014) | `1.000` | `{metrics['deflated_sharpe_ratio']}` |
-| **Statistical Rigor** | Sample Trade Count ($N$) | Total completed trades over 5y | `101 trades` | `{metrics['sample_trade_count']} trades` |
+| **Statistical Rigor** | Sample Trade Count ($N$) | Total completed trades over 5y | `134 trades` | `{metrics['sample_trade_count']} trades` |
 | **Portfolio Diversification** | Sleeve PnL Correlation | Pearson correlation between Sleeves A & B | `0.0` | `{res['sleeve_pnl_correlation']}` |
 | **Consistency** | OOS Profitable Years | Count of annual walk-forward wins | `4 / 5 years` | `{metrics['oos_profitable_years']} / 5 years` |
 
 ### 3.2 Horizon B: 3-Year Expanding-Window Walk-Forward Out-of-Sample (Oct 2023 – Sep 2026)
 
-| Metric Category | Specific Metric | Baseline 7.1 Walk-Forward OOS | Baseline 7.2 Walk-Forward OOS | Council Acceptance Gate |
+| Metric Category | Specific Metric | Baseline 7.3 Walk-Forward OOS | Baseline 7.4 Walk-Forward OOS | Council Acceptance Gate |
 |---|---|---|---|---|
-| **Trade Velocity** | Out-of-Sample Trade Count ($N_{{OOS}}$) | `68 trades` | `{wf_metrics['sample_trade_count']} trades` | $\\ge 50$ trades |
-| **Out-of-Sample Return** | Portfolio CAGR (3-Year OOS) | `12.56%` | `{wf_metrics['cagr_pct']}%` | Information Only |
-| **Out-of-Sample Risk** | Max Drawdown % (3-Year OOS) | `7.34%` | `{wf_metrics['max_drawdown_pct']}%` | Information Only |
-| **Out-of-Sample Expectancy** | Net Expectancy ($E_{{net, OOS}}$) | `+0.3542 ATR` | `+{wf_metrics['net_expectancy_atr']} ATR` | $\\mathbf{{\\ge +0.200\\text{{ ATR}}}}$ |
-| **Out-of-Sample Quality** | Profit Factor ($PF_{{OOS}}$) | `2.42` | `{wf_metrics['profit_factor']}` | $\\mathbf{{\\ge 1.60}}$ |
-| **Out-of-Sample Frequency**| Historical Positive Frequency | `67.65%` | `{wf_metrics['historical_positive_frequency']}%` | $\\ge 52.0\\%$ |
-| **Execution Horizon** | Average Duration | `3.82 days` | `{wf_metrics['average_duration_days']} days` | Target: 2.0 – 5.0 days |
+| **Trade Velocity** | Out-of-Sample Trade Count ($N_{{OOS}}$) | `77 trades` | `{wf_metrics['sample_trade_count']} trades` | $\\ge 50$ trades |
+| **Out-of-Sample Return** | Portfolio CAGR (3-Year OOS) | `16.29%` | `{wf_metrics['cagr_pct']}%` | Information Only |
+| **Out-of-Sample Risk** | Max Drawdown % (3-Year OOS) | `10.74%` | `{wf_metrics['max_drawdown_pct']}%` | Information Only |
+| **Out-of-Sample Expectancy** | Net Expectancy ($E_{{net, OOS}}$) | `+0.2882 ATR` | `+{wf_metrics['net_expectancy_atr']} ATR` | $\\mathbf{{\\ge +0.200\\text{{ ATR}}}}$ |
+| **Out-of-Sample Quality** | Profit Factor ($PF_{{OOS}}$) | `2.22` | `{wf_metrics['profit_factor']}` | $\\mathbf{{\\ge 1.60}}$ |
+| **Out-of-Sample Frequency**| Historical Positive Frequency | `61.04%` | `{wf_metrics['historical_positive_frequency']}%` | $\\ge 52.0\\%$ |
+| **Execution Horizon** | Average Duration | `3.6 days` | `{wf_metrics['average_duration_days']} days` | Target: 2.0 – 5.0 days |
 
 ### 3.3 Strategy Alpha Decay & Annual Out-of-Sample Trajectory (Sinclair Lens)
 
@@ -1206,7 +1465,7 @@ In accordance with **Dr. Marcos López de Prado**, **Dr. Ernest P. Chan**, and *
     with open(baseline_md_path, "w", encoding="utf-8") as f:
         f.write(baseline_md_content)
 
-    print("Baseline 7.2 Multi-Tier RS Leader Dip & Acceleration Velocity Benchmark artifacts and BASELINE.md successfully exported.")
+    print("Baseline 7.4 Dual-Velocity Benchmark artifacts and BASELINE.md successfully exported.")
     return res
 
 

@@ -16,17 +16,20 @@ class PortfolioLedger:
         self,
         data_dir: str = "data/papertrade",
         initial_capital: float = 500000.0,
-        num_tranches: int = 3,
+        num_tranches: int = 4,
         max_position_equity_pct: float = 0.55,
     ):
         self.data_dir = Path(data_dir)
         self.data_dir.mkdir(parents=True, exist_ok=True)
         self.portfolio_file = self.data_dir / "portfolio.json"
         self.trades_file = self.data_dir / "trades.json"
+        self.pending_orders_file = self.data_dir / "pending_orders.json"
+        self.scan_history_file = self.data_dir / "scan_history.json"
 
         self.initial_capital = initial_capital
         self.num_tranches = num_tranches
         self.max_position_equity_pct = max_position_equity_pct
+        self.last_processed_date: Optional[str] = None
 
         self._load_or_init()
 
@@ -38,14 +41,24 @@ class PortfolioLedger:
             self.cash = float(state.get("cash", self.initial_capital))
             self.total_equity = float(state.get("total_equity", self.cash))
             self.open_positions: Dict[str, Dict[str, Any]] = state.get("open_positions", {})
+            self.last_processed_date = state.get("last_processed_date", None)
         else:
             self.cash = self.initial_capital
             self.total_equity = self.initial_capital
             self.open_positions = {}
+            self.last_processed_date = None
             self._save_state()
 
         if not self.trades_file.exists():
             with open(self.trades_file, "w", encoding="utf-8") as f:
+                json.dump([], f, indent=2)
+
+        if not self.pending_orders_file.exists():
+            with open(self.pending_orders_file, "w", encoding="utf-8") as f:
+                json.dump([], f, indent=2)
+
+        if not self.scan_history_file.exists():
+            with open(self.scan_history_file, "w", encoding="utf-8") as f:
                 json.dump([], f, indent=2)
 
     def _save_state(self) -> None:
@@ -65,11 +78,112 @@ class PortfolioLedger:
             "invested_capital": round(invested_capital, 2),
             "unrealized_pnl": round(unrealized_pnl, 2),
             "active_position_count": len(self.open_positions),
+            "last_processed_date": self.last_processed_date,
             "open_positions": self.open_positions,
         }
 
         with open(self.portfolio_file, "w", encoding="utf-8") as f:
             json.dump(state, f, indent=2)
+
+    def queue_pending_order(self, order: Dict[str, Any]) -> None:
+        """Queues an actionable buy setup for execution at the next market open."""
+        orders = self.get_pending_orders()
+        sym = order["symbol"].strip().upper()
+        orders = [o for o in orders if o.get("symbol", "").strip().upper() != sym]
+        orders.append(order)
+        with open(self.pending_orders_file, "w", encoding="utf-8") as f:
+            json.dump(orders, f, indent=2)
+
+    def get_pending_orders(self) -> List[Dict[str, Any]]:
+        """Retrieves list of active queued pending orders from disk."""
+        if not self.pending_orders_file.exists():
+            return []
+        try:
+            with open(self.pending_orders_file, "r", encoding="utf-8") as f:
+                return json.load(f)
+        except Exception:
+            return []
+
+    def clear_pending_orders(self) -> None:
+        """Clears all queued pending orders."""
+        with open(self.pending_orders_file, "w", encoding="utf-8") as f:
+            json.dump([], f, indent=2)
+
+    def execute_pending_orders_at_open(
+        self,
+        opening_bars: Dict[str, Dict[str, Any]],
+        current_date: str,
+    ) -> Tuple[List[Dict[str, Any]], List[Dict[str, Any]]]:
+        """Evaluates pending orders against official open prices within GTT opening bracket."""
+        pending = self.get_pending_orders()
+        if not pending:
+            return [], []
+
+        executed_fills: List[Dict[str, Any]] = []
+        expired_orders: List[Dict[str, Any]] = []
+        remaining_orders: List[Dict[str, Any]] = []
+
+        for order in pending:
+            sym = order["symbol"].strip().upper()
+            if sym not in opening_bars:
+                remaining_orders.append(order)
+                continue
+
+            bar = opening_bars[sym]
+            open_p = float(bar.get("open", 0.0))
+            floor_p = float(order.get("opening_floor", 0.0))
+            ceiling_p = float(order.get("opening_ceiling", 1e9))
+
+            if floor_p <= open_p <= ceiling_p:
+                atr14 = float(order.get("atr14", 10.0))
+                shares = int(order.get("shares", 0))
+                sleeve = str(order.get("sleeve", "sleeve_a_swing"))
+                pos = self.open_position(
+                    symbol=sym,
+                    entry_price=open_p,
+                    shares=shares,
+                    atr14=atr14,
+                    entry_date=current_date,
+                    sleeve=sleeve,
+                )
+                if pos is not None:
+                    executed_fills.append({
+                        "symbol": sym,
+                        "fill_price": open_p,
+                        "shares": pos["shares"],
+                        "entry_date": current_date,
+                        "target_price": pos["target_price"],
+                        "stop_price": pos["initial_stop_price"],
+                        "note": f"Filled @ Rs.{open_p:,.2f} within bracket [Rs.{floor_p:,.2f}, Rs.{ceiling_p:,.2f}]",
+                    })
+                else:
+                    expired_orders.append({
+                        "symbol": sym,
+                        "reason": "EXECUTION_REJECTED",
+                        "open_price": open_p,
+                        "note": "Capacity exhausted or insufficient cash",
+                    })
+            elif open_p > ceiling_p:
+                expired_orders.append({
+                    "symbol": sym,
+                    "reason": "EXPIRED_GAP_UP",
+                    "open_price": open_p,
+                    "ceiling_price": ceiling_p,
+                    "note": f"Open Rs.{open_p:,.2f} exceeded ceiling Rs.{ceiling_p:,.2f} (+0.60 ATR)",
+                })
+            elif open_p < floor_p:
+                expired_orders.append({
+                    "symbol": sym,
+                    "reason": "EXPIRED_GAP_DOWN",
+                    "open_price": open_p,
+                    "floor_price": floor_p,
+                    "note": f"Open Rs.{open_p:,.2f} fell below floor Rs.{floor_p:,.2f}",
+                })
+
+        with open(self.pending_orders_file, "w", encoding="utf-8") as f:
+            json.dump(remaining_orders, f, indent=2)
+
+        return executed_fills, expired_orders
 
     def open_position(
         self,
@@ -78,11 +192,14 @@ class PortfolioLedger:
         shares: int,
         atr14: float,
         entry_date: str,
+        sleeve: str = "sleeve_a_swing",
+        target_price: Optional[float] = None,
+        initial_stop_price: Optional[float] = None,
     ) -> Optional[Dict[str, Any]]:
-        """Opens a new position enforcing max 3 slots, 55% solo cap, and friction deduction."""
+        """Opens a new position enforcing max 4 slots, 55% solo cap, and friction deduction."""
         clean_sym = symbol.strip().upper()
 
-        # 1. Concurrency Bound (3 max concurrent slots)
+        # 1. Concurrency Bound (4 max concurrent slots)
         if len(self.open_positions) >= self.num_tranches:
             return None
 
@@ -90,10 +207,11 @@ class PortfolioLedger:
         if clean_sym in self.open_positions:
             return None
 
-        # 3. Position Cap
+        # 3. Position Cap (with opening gap drift tolerance up to +1.5%)
         invested_amount = shares * entry_price
         max_allowed_cost = self.total_equity * self.max_position_equity_pct
-        if invested_amount > max_allowed_cost + 500.0:
+        gap_tolerance = max(500.0, max_allowed_cost * 0.015)
+        if invested_amount > max_allowed_cost + gap_tolerance:
             shares = int(max_allowed_cost // entry_price)
             invested_amount = shares * entry_price
 
@@ -124,20 +242,26 @@ class PortfolioLedger:
 
         self.cash -= total_entry_cost
 
-        # Baseline 7.2: Stop = -1.00 ATR, Target = +3.00 ATR
-        initial_stop = round(entry_price - (1.00 * atr14), 2)
-        target_price = round(entry_price + (3.00 * atr14), 2)
+        # Baseline 7.4 Dual-Velocity Target / Stop
+        is_tactical = (sleeve == "sleeve_b_tactical")
+        default_stop = round(entry_price - (0.80 * atr14 if is_tactical else 1.00 * atr14), 2)
+        default_target = round(entry_price + (1.75 * atr14 if is_tactical else 3.00 * atr14), 2)
+        actual_stop = initial_stop_price if initial_stop_price is not None else default_stop
+        actual_target = target_price if target_price is not None else default_target
+        v_days = 3 if is_tactical else 6
 
         pos_data = {
             "symbol": clean_sym,
+            "sleeve": sleeve,
+            "vertical_days": v_days,
             "entry_date": entry_date,
             "entry_price": float(entry_price),
             "shares": int(shares),
             "invested_amount": round(invested_amount, 2),
             "atr14": float(atr14),
-            "initial_stop_price": initial_stop,
-            "current_stop_price": initial_stop,
-            "target_price": target_price,
+            "initial_stop_price": actual_stop,
+            "current_stop_price": actual_stop,
+            "target_price": actual_target,
             "highest_close": float(entry_price),
             "ratchet_active": False,
             "holding_days": 1,
@@ -145,6 +269,10 @@ class PortfolioLedger:
             "unrealized_pnl": 0.0,
             "unrealized_pnl_in_atr": 0.0,
         }
+
+        self.open_positions[clean_sym] = pos_data
+        self._save_state()
+        return pos_data
 
         self.open_positions[clean_sym] = pos_data
         self._save_state()
@@ -188,23 +316,24 @@ class PortfolioLedger:
                     "holding_days": pos.get("holding_days", 1),
                     "target_action": f"Sell at Open (Trigger: TARGET +3.0 ATR at Rs.{pos['target_price']:,.2f})",
                 })
-            elif pos.get("holding_days", 1) >= 6:
+            elif pos.get("holding_days", 1) >= pos.get("vertical_days", (3 if pos.get("sleeve") == "sleeve_b_tactical" else 6)):
+                v_days = pos.get("vertical_days", (3 if pos.get("sleeve") == "sleeve_b_tactical" else 6))
                 actionable_sells.append({
                     "symbol": sym,
-                    "reason": "TIME_HORIZON_DAY6",
+                    "reason": f"TIME_HORIZON_DAY{v_days}",
                     "exit_price": close,
                     "shares": pos["shares"],
                     "holding_days": pos["holding_days"],
-                    "target_action": "Sell at Open (Trigger: Day 6 Vertical Horizon Expiry)",
+                    "target_action": f"Sell at Open (Trigger: Day {v_days} Vertical Horizon Expiry)",
                 })
-            elif pos.get("holding_days", 1) >= 4 and ((high - pos["entry_price"]) / (atr + 1e-9)) < 0.50:
+            elif pos.get("sleeve", "sleeve_a_swing") == "sleeve_a_swing" and pos.get("holding_days", 1) >= 3 and ((high - pos["entry_price"]) / (atr + 1e-9)) < 0.25:
                 actionable_sells.append({
                     "symbol": sym,
-                    "reason": "TIME_COMPRESSION_DAY5",
+                    "reason": "TIME_COMPRESSION_DAY4",
                     "exit_price": close,
                     "shares": pos["shares"],
                     "holding_days": pos["holding_days"],
-                    "target_action": "Sell at Open (Trigger: Day 4 Underperformance Exit Compression)",
+                    "target_action": "Sell at Open (Trigger: Day 3 Stagnation Exit Compression to Day 4)",
                 })
             else:
                 # 2. Position remains active: update highest price and adjust stop ratchets for subsequent sessions
@@ -224,9 +353,9 @@ class PortfolioLedger:
                         pos["current_stop_price"] = accel_stop
                         pos["ratchet_active"] = True
 
-                # Dynamic Trailing Profit Lock (+1.5 ATR trigger)
+                # Dynamic Trailing Profit Lock (+1.5 ATR trigger, 0.50 ATR trail)
                 elif gain_in_atr >= 1.50:
-                    trail_stop = round(highest_close - 0.75 * atr, 2)
+                    trail_stop = round(highest_close - 0.50 * atr, 2)
                     if trail_stop > pos["current_stop_price"]:
                         pos["current_stop_price"] = trail_stop
 
@@ -388,3 +517,95 @@ class PortfolioLedger:
             print(f"[Trade Closed] EXIT {clean_sym} @ Rs.{trade['exit_price']:,.2f} | Net P&L: {pnl_sign}Rs.{trade['net_pnl']:,.2f} ({trade['net_pnl_in_atr']:.2f} ATR)")
             print(f"  Total Cash: Rs.{self.cash:,.2f} | Remaining Open Positions: {len(self.open_positions)}/3")
         return trade
+
+    def record_scan_cadence(self, scan_date: str, tier1_count: int, tier2_count: int) -> None:
+        """Records the count of setups identified on scan_date for monthly cadence tracking."""
+        history = []
+        if self.scan_history_file.exists():
+            try:
+                with open(self.scan_history_file, "r", encoding="utf-8") as f:
+                    history = json.load(f)
+            except Exception:
+                history = []
+
+        existing = next((h for h in history if h.get("scan_date") == scan_date), None)
+        if existing:
+            existing["tier1_count"] = tier1_count
+            existing["tier2_count"] = tier2_count
+            existing["total_setups"] = tier1_count + tier2_count
+        else:
+            history.append({
+                "scan_date": scan_date,
+                "tier1_count": tier1_count,
+                "tier2_count": tier2_count,
+                "total_setups": tier1_count + tier2_count,
+            })
+
+        with open(self.scan_history_file, "w", encoding="utf-8") as f:
+            json.dump(history, f, indent=2)
+
+    def get_monthly_cadence(self) -> Dict[str, Dict[str, int]]:
+        """Aggregates identified setups by YYYY-MM."""
+        if not self.scan_history_file.exists():
+            return {}
+        try:
+            with open(self.scan_history_file, "r", encoding="utf-8") as f:
+                history = json.load(f)
+        except Exception:
+            return {}
+
+        monthly: Dict[str, Dict[str, int]] = {}
+        for h in history:
+            d = str(h.get("scan_date", ""))
+            if len(d) >= 7:
+                m = d[:7]
+                if m not in monthly:
+                    monthly[m] = {"tier1_count": 0, "tier2_count": 0, "total_setups": 0}
+                monthly[m]["tier1_count"] += int(h.get("tier1_count", 0))
+                monthly[m]["tier2_count"] += int(h.get("tier2_count", 0))
+                monthly[m]["total_setups"] += int(h.get("total_setups", 0))
+        return monthly
+
+    def get_performance_scorecard(self, include_historical: bool = True) -> Dict[str, Any]:
+        """Returns monthly and yearly performance scorecard for paper trades and historical benchmark."""
+        from src.engine.metrics import compute_monthly_yearly_performance
+
+        paper_trades = []
+        if self.trades_file.exists():
+            try:
+                with open(self.trades_file, "r", encoding="utf-8") as f:
+                    paper_trades = json.load(f)
+            except Exception:
+                paper_trades = []
+
+        paper_scorecard = compute_monthly_yearly_performance(paper_trades, self.initial_capital)
+        monthly_cadence = self.get_monthly_cadence()
+        for m_obj in paper_scorecard.get("monthly", []):
+            m_key = m_obj["month"]
+            if m_key in monthly_cadence:
+                m_obj["setups_identified"] = monthly_cadence[m_key]["total_setups"]
+                m_obj["tier1_count"] = monthly_cadence[m_key]["tier1_count"]
+                m_obj["tier2_count"] = monthly_cadence[m_key]["tier2_count"]
+
+        hist_scorecard = {"summary": {}, "yearly": [], "monthly": []}
+        if include_historical:
+            repo_root = Path(__file__).resolve().parent.parent.parent
+            hist_paths = [
+                repo_root / "data" / "static" / "api" / "v1" / "historical_trades.json",
+                Path("data/static/api/v1/historical_trades.json"),
+            ]
+            for hp in hist_paths:
+                if hp.exists():
+                    try:
+                        with open(hp, "r", encoding="utf-8") as f:
+                            h_data = json.load(f)
+                        h_trades = h_data.get("trades", [])
+                        hist_scorecard = compute_monthly_yearly_performance(h_trades, 500000.0)
+                        break
+                    except Exception:
+                        pass
+
+        return {
+            "paper": paper_scorecard,
+            "historical": hist_scorecard,
+        }

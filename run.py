@@ -1,5 +1,5 @@
 # run.py
-# Kailash Nadh Radical Simplicity: 1-Command Root Runner for Baseline 7.2 Daily Paper Trading
+# Kailash Nadh Radical Simplicity: 1-Command Root Runner for Baseline 7.4 Daily Paper Trading & Conviction Cockpit
 # Run simply with: python run.py
 
 import sys

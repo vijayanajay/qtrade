@@ -298,3 +298,166 @@ def compute_alpha_decay_metrics(
         "decay_reason": reason,
     }
 
+
+def compute_monthly_yearly_performance(
+    trades: list,
+    initial_capital: float = 500000.0,
+) -> Dict[str, Any]:
+    """Aggregates trades into comprehensive yearly and monthly performance breakdowns."""
+    if not trades:
+        return {
+            "summary": {
+                "total_trades": 0,
+                "wins": 0,
+                "losses": 0,
+                "win_rate_pct": 0.0,
+                "total_net_pnl": 0.0,
+                "total_return_pct": 0.0,
+                "profit_factor": 1.0,
+                "net_expectancy_atr": 0.0,
+            },
+            "yearly": [],
+            "monthly": [],
+        }
+
+    yearly_map: Dict[str, Dict[str, Any]] = {}
+    monthly_map: Dict[str, Dict[str, Any]] = {}
+
+    total_net_pnl = 0.0
+    total_wins = 0
+    total_losses = 0
+    total_gross_gains = 0.0
+    total_gross_losses = 0.0
+    all_atr_pnls = []
+
+    for t in trades:
+        exit_d = str(t.get("exit_date", t.get("entry_date", "2026-01-01")))
+        year = exit_d[:4]
+        month = exit_d[:7]
+
+        pnl = float(t.get("net_pnl", 0.0))
+        pnl_atr = float(t.get("net_pnl_in_atr", 0.0))
+        all_atr_pnls.append(pnl_atr)
+
+        gain = float(t.get("gross_gain", max(0.0, pnl)))
+        loss = float(t.get("gross_loss", max(0.0, -pnl)))
+        total_gross_gains += gain
+        total_gross_losses += loss
+
+        total_net_pnl += pnl
+        is_win = pnl > 0
+        if is_win:
+            total_wins += 1
+        else:
+            total_losses += 1
+
+        # Yearly aggregation
+        if year not in yearly_map:
+            yearly_map[year] = {
+                "year": year,
+                "trades_count": 0,
+                "wins": 0,
+                "losses": 0,
+                "net_pnl": 0.0,
+                "gross_gain": 0.0,
+                "gross_loss": 0.0,
+                "atr_pnls": [],
+            }
+        y_entry = yearly_map[year]
+        y_entry["trades_count"] += 1
+        y_entry["net_pnl"] += pnl
+        y_entry["gross_gain"] += gain
+        y_entry["gross_loss"] += loss
+        y_entry["atr_pnls"].append(pnl_atr)
+        if is_win:
+            y_entry["wins"] += 1
+        else:
+            y_entry["losses"] += 1
+
+        # Monthly aggregation
+        if month not in monthly_map:
+            monthly_map[month] = {
+                "month": month,
+                "trades_count": 0,
+                "wins": 0,
+                "losses": 0,
+                "net_pnl": 0.0,
+                "gross_gain": 0.0,
+                "gross_loss": 0.0,
+                "atr_pnls": [],
+            }
+        m_entry = monthly_map[month]
+        m_entry["trades_count"] += 1
+        m_entry["net_pnl"] += pnl
+        m_entry["gross_gain"] += gain
+        m_entry["gross_loss"] += loss
+        m_entry["atr_pnls"].append(pnl_atr)
+        if is_win:
+            m_entry["wins"] += 1
+        else:
+            m_entry["losses"] += 1
+
+    total_count = len(trades)
+    win_rate = round((total_wins / total_count) * 100.0, 2) if total_count > 0 else 0.0
+    pf = round(total_gross_gains / total_gross_losses, 2) if total_gross_losses > 0 else (round(total_gross_gains, 2) if total_gross_gains > 0 else 1.0)
+    exp_atr = round(float(np.mean(all_atr_pnls)), 4) if all_atr_pnls else 0.0
+
+    # Build yearly list
+    yearly_list = []
+    for y in sorted(yearly_map.keys()):
+        item = yearly_map[y]
+        c = item["trades_count"]
+        w = item["wins"]
+        l = item["losses"]
+        p = round(item["net_pnl"], 2)
+        wr = round((w / c) * 100.0, 2) if c > 0 else 0.0
+        ret_pct = round((p / initial_capital) * 100.0, 2)
+        y_exp = round(float(np.mean(item["atr_pnls"])), 4) if item["atr_pnls"] else 0.0
+        yearly_list.append({
+            "year": y,
+            "trades_count": c,
+            "wins": w,
+            "losses": l,
+            "win_rate_pct": wr,
+            "net_pnl": p,
+            "return_pct": ret_pct,
+            "net_expectancy_atr": y_exp,
+        })
+
+    # Build monthly list
+    monthly_list = []
+    for m in sorted(monthly_map.keys()):
+        item = monthly_map[m]
+        c = item["trades_count"]
+        w = item["wins"]
+        l = item["losses"]
+        p = round(item["net_pnl"], 2)
+        wr = round((w / c) * 100.0, 2) if c > 0 else 0.0
+        ret_pct = round((p / initial_capital) * 100.0, 2)
+        m_exp = round(float(np.mean(item["atr_pnls"])), 4) if item["atr_pnls"] else 0.0
+        monthly_list.append({
+            "month": m,
+            "trades_count": c,
+            "wins": w,
+            "losses": l,
+            "win_rate_pct": wr,
+            "net_pnl": p,
+            "return_pct": ret_pct,
+            "net_expectancy_atr": m_exp,
+        })
+
+    return {
+        "summary": {
+            "total_trades": total_count,
+            "wins": total_wins,
+            "losses": total_losses,
+            "win_rate_pct": win_rate,
+            "total_net_pnl": round(total_net_pnl, 2),
+            "total_return_pct": round((total_net_pnl / initial_capital) * 100.0, 2),
+            "profit_factor": pf,
+            "net_expectancy_atr": exp_atr,
+        },
+        "yearly": yearly_list,
+        "monthly": monthly_list,
+    }
+

@@ -675,3 +675,295 @@ table.custom-table tbody tr:hover {
   font-size: 0.9rem;
 }
 
+/* Candidate Audit High-Density List / Table View (Milestone 0041) */
+.audit-table-wrapper {
+  background: var(--bg-card);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-md);
+  overflow-x: auto;
+  max-height: 520px;
+  overflow-y: auto;
+}
+
+.audit-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.82rem;
+  text-align: left;
+}
+
+.audit-table th {
+  background: rgba(10, 14, 23, 0.95);
+  color: var(--text-muted);
+  font-weight: 700;
+  text-transform: uppercase;
+  font-size: 0.72rem;
+  letter-spacing: 0.05em;
+  padding: 10px 14px;
+  border-bottom: 1px solid var(--border-color);
+  position: sticky;
+  top: 0;
+  z-index: 10;
+}
+
+.audit-table td {
+  padding: 10px 14px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.04);
+  vertical-align: middle;
+}
+
+.audit-table tr:hover td {
+  background: rgba(255, 255, 255, 0.025);
+}
+
+.audit-table .sym-cell {
+  font-weight: 700;
+  color: var(--text-primary);
+  font-family: var(--font-mono);
+}
+
+.audit-table .date-cell {
+  font-family: var(--font-mono);
+  color: var(--text-muted);
+  white-space: nowrap;
+}
+
+.audit-table .val-cell {
+  font-family: var(--font-mono);
+  white-space: nowrap;
+}
+
+.audit-table .note-cell {
+  color: #fca5a5;
+  font-size: 0.78rem;
+  line-height: 1.4;
+}
+
+.audit-search-input {
+  background: rgba(0, 0, 0, 0.4);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-sm);
+  color: #fff;
+  padding: 6px 12px;
+  font-size: 0.8rem;
+  font-family: var(--font-sans);
+  outline: none;
+  min-width: 220px;
+  transition: border-color 0.2s ease;
+}
+
+.audit-search-input:focus {
+  border-color: #f87171;
+}
+
+/* ==========================================================================
+   Historical & Paper Performance Scorecard (Milestone 0042)
+   ========================================================================== */
+.scorecard-tab-btn {
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid var(--border-color);
+  color: var(--text-muted);
+  font-size: 0.8rem;
+  font-weight: 600;
+  padding: 6px 14px;
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+  transition: all 0.2s ease;
+  font-family: var(--font-sans);
+}
+
+.scorecard-tab-btn:hover {
+  background: rgba(255, 255, 255, 0.1);
+  color: var(--text-primary);
+}
+
+.scorecard-tab-btn.active {
+  background: rgba(56, 189, 248, 0.2);
+  border-color: #38bdf8;
+  color: #38bdf8;
+}
+
+.scorecard-kpi-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 12px;
+  margin-top: 14px;
+}
+
+.scorecard-table-wrapper {
+  background: var(--bg-card);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-md);
+  overflow-x: auto;
+  max-height: 400px;
+  overflow-y: auto;
+}
+
+.scorecard-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.82rem;
+  text-align: left;
+}
+
+.scorecard-table th {
+  background: rgba(10, 14, 23, 0.95);
+  color: var(--text-muted);
+  font-weight: 700;
+  text-transform: uppercase;
+  font-size: 0.72rem;
+  letter-spacing: 0.05em;
+  padding: 10px 14px;
+  border-bottom: 1px solid var(--border-color);
+  position: sticky;
+  top: 0;
+  z-index: 10;
+}
+
+.scorecard-table td {
+  padding: 10px 14px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.04);
+  vertical-align: middle;
+}
+
+.scorecard-table tr:hover td {
+  background: rgba(255, 255, 255, 0.025);
+}
+
+.scorecard-table .cell-mono {
+  font-family: var(--font-mono);
+}
+
+/* ==========================================================================
+   Triple-Barrier Progress Gauge & Noise-Band Guardrail (Milestone 0045)
+   ========================================================================== */
+.barrier-gauge-container {
+  background: rgba(10, 14, 23, 0.55);
+  border: 1px solid rgba(255, 255, 255, 0.07);
+  border-radius: var(--radius-sm);
+  padding: 10px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.barrier-gauge-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 0.74rem;
+  color: var(--text-muted);
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.barrier-cushion-pill {
+  font-family: var(--font-mono);
+  font-weight: 700;
+  color: #e2e8f0;
+  background: rgba(255, 255, 255, 0.06);
+  padding: 2px 7px;
+  border-radius: 4px;
+}
+
+.barrier-gauge-track {
+  position: relative;
+  height: 10px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.07);
+  overflow: visible;
+  margin: 4px 0;
+}
+
+.barrier-zone-deep {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  background: rgba(239, 68, 68, 0.35);
+  border-radius: 999px 0 0 999px;
+}
+
+.barrier-zone-noise {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  background: rgba(245, 158, 11, 0.38);
+}
+
+.barrier-zone-profit {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  background: rgba(16, 185, 129, 0.28);
+  border-radius: 0 999px 999px 0;
+}
+
+.barrier-gauge-tick {
+  position: absolute;
+  top: -2px;
+  bottom: -2px;
+  width: 2px;
+  background: rgba(255, 255, 255, 0.45);
+  transform: translateX(-50%);
+}
+
+.barrier-gauge-tick.entry-tick {
+  background: #94a3b8;
+}
+
+.barrier-gauge-tick.ratchet-tick {
+  background: #a78bfa;
+}
+
+.barrier-gauge-pin {
+  position: absolute;
+  top: 50%;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: #f8fafc;
+  border: 3px solid #38bdf8;
+  box-shadow: 0 0 8px rgba(56, 189, 248, 0.8);
+  transform: translate(-50%, -50%);
+  z-index: 2;
+}
+
+.barrier-gauge-labels {
+  display: flex;
+  justify-content: space-between;
+  font-size: 0.7rem;
+  font-family: var(--font-mono);
+  color: var(--text-muted);
+}
+
+.barrier-context-box {
+  font-size: 0.77rem;
+  line-height: 1.4;
+  padding: 8px 10px;
+  border-radius: 6px;
+  border-left: 3px solid #fbbf24;
+  background: rgba(245, 158, 11, 0.08);
+  color: #fde68a;
+}
+
+.barrier-context-box.zone-deep {
+  border-left-color: #f87171;
+  background: rgba(239, 68, 68, 0.1);
+  color: #fecaca;
+}
+
+.barrier-context-box.zone-advancing {
+  border-left-color: #38bdf8;
+  background: rgba(56, 189, 248, 0.08);
+  color: #bae6fd;
+}
+
+.barrier-context-box.zone-ratchet {
+  border-left-color: #10b981;
+  background: rgba(16, 185, 129, 0.1);
+  color: #a7f3d0;
+}
+
+
+

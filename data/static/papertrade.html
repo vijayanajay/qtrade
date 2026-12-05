@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Qtrade | Forward Paper-Trading Cockpit & Conviction Radar</title>
-  <meta name="description" content="Dedicated forward paper-trading surveillance cockpit and multi-stage conviction radar for Baseline 3.5.">
+  <meta name="description" content="Dedicated forward paper-trading surveillance cockpit and multi-stage conviction radar for Baseline 7.4.">
   
   <!-- Modern Google Fonts: Inter & JetBrains Mono -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -27,7 +27,7 @@
       <div class="brand-logo" style="background: linear-gradient(135deg, #10b981 0%, #059669 100%);">P</div>
       <div>
         <h1 class="brand-title">Qtrade Paper-Trading Cockpit</h1>
-        <p class="brand-subtitle">Forward-Test Surveillance & Conviction Radar (Baseline 6.5: Opening Gap Envelope & Asymmetric Target)</p>
+        <p class="brand-subtitle">Forward-Test Surveillance & Conviction Radar (Baseline 7.4: Dual-Velocity Capital Recycling & Regime-Adaptive Conformal Hurdle)</p>
       </div>
     </div>
     
@@ -73,8 +73,8 @@
         </div>
         <div class="metric-card">
           <span class="metric-title">Active Tranches</span>
-          <span id="metric-active-tranches" class="metric-value">0 / 2</span>
-          <span id="metric-slots-available" class="metric-sub">2 Slots Open (50% Cap)</span>
+          <span id="metric-active-tranches" class="metric-value">0 / 4</span>
+          <span id="metric-slots-available" class="metric-sub">4 Slots Open (4-Slot Dual-Velocity)</span>
         </div>
         <div class="metric-card">
           <span class="metric-title">Unrealized P&L</span>
@@ -93,7 +93,7 @@
     <section>
       <div class="chart-header" style="margin-bottom: 14px;">
         <h2 class="section-title">📌 Active Portfolio Holdings (In-Flight Trades)</h2>
-        <span class="meta-tag">Max 2 Tranches Concurrency</span>
+        <span class="meta-tag">Max 4 Concurrent Positions (2 Sleeve A + 2 Sleeve B)</span>
       </div>
       <div id="active-positions-container" class="cockpit-grid">
         <!-- Rendered reactively via papertrade.js -->
@@ -108,9 +108,9 @@
     <section>
       <div class="chart-header" style="margin-bottom: 14px;">
         <div>
-          <h2 class="section-title" style="color: #34d399;">🟢 Tier 1: Actionable Buys Today (Sleeve A & B Signals)</h2>
+          <h2 class="section-title" style="color: #34d399;">🟢 Tier 1: Actionable Buys Today (Sleeve A Core Swing & Sleeve B Tactical Quick-Exit)</h2>
           <p style="font-size: 0.85rem; color: var(--text-muted); margin-top: 4px;">
-            Baseline 6.5 production triggers with Bilateral Opening Gap Envelope & Asymmetric Target (+3.00 ATR).
+            Baseline 7.4 production triggers with Dual-Velocity Target Routing (Sleeve A: +3.00 ATR / Sleeve B: +1.75 ATR).
           </p>
         </div>
         <span id="tier1-count-badge" class="badge-tier-1 tier-badge">0 Setups</span>
@@ -120,13 +120,13 @@
       </div>
     </section>
 
-    <!-- Section 3: Tier 2 Conviction Radar (Close to Buy) -->
+    <!-- Section 3: Tier 2 Close-to-Buy Radar -->
     <section>
       <div class="chart-header" style="margin-bottom: 14px;">
         <div>
-          <h2 class="section-title" style="color: #fbbf24;">🟡 Tier 2: Conviction Radar (Baseline 3.4 Fallback: 0.550 &le; P &lt; 0.575)</h2>
+          <h2 class="section-title" style="color: #fbbf24;">🟡 Tier 2: Close-to-Buy Radar (Decile 8–10 Leaders Coiling Near 20 EMA)</h2>
           <p style="font-size: 0.85rem; color: var(--text-muted); margin-top: 4px;">
-            Qualified pullbacks that just missed the 0.575 hurdle. Close to buy; monitor for confirmation.
+            High relative-strength decile 8–10 leaders coiling within 0.50 ATR of 20 EMA. Monitor for bounce trigger.
           </p>
         </div>
         <span id="tier2-count-badge" class="badge-tier-2 tier-badge">0 Setups</span>
@@ -136,13 +136,13 @@
       </div>
     </section>
 
-    <!-- Section 4: Tier 3 Coiling Watchlist -->
+    <!-- Section 4: Tier 3 Conviction Radar -->
     <section>
       <div class="chart-header" style="margin-bottom: 14px;">
         <div>
-          <h2 class="section-title" style="color: #38bdf8;">🔵 Tier 3: Coiling Watchlist (Pre-Signal 20 EMA Compression)</h2>
+          <h2 class="section-title" style="color: #38bdf8;">🔵 Tier 3: Conviction Radar (Near-Miss Pullback Setups)</h2>
           <p style="font-size: 0.85rem; color: var(--text-muted); margin-top: 4px;">
-            Consolidating within 0.5 ATR of 20 EMA with compressed 3-day RSI. Watch for bounce trigger.
+            Qualified pullbacks that just missed the regime-adaptive conviction hurdle.
           </p>
         </div>
         <span id="tier3-count-badge" class="badge-tier-3 tier-badge">0 Stocks</span>
@@ -152,7 +152,80 @@
       </div>
     </section>
 
-    <!-- Section 5: Tier 4 Dormant Blue Chips -->
+    <!-- Section 5: Candidate Rejection & Near-Miss Audit -->
+    <section>
+      <div class="chart-header" style="margin-bottom: 14px; display: flex; justify-content: space-between; align-items: flex-end; flex-wrap: wrap; gap: 12px;">
+        <div>
+          <h2 class="section-title" style="color: #f87171;">🛡️ Radar & Candidate Audit (Close But Disqualified)</h2>
+          <p style="font-size: 0.85rem; color: var(--text-muted); margin-top: 4px;">
+            High-density ledger of all watchlist leaders and near-misses rejected by institutional absorption or falling knife defense filters.
+          </p>
+        </div>
+        <div style="display: flex; align-items: center; gap: 10px;">
+          <input type="text" id="audit-filter-input" class="audit-search-input" placeholder="Search symbol, date, reason...">
+          <span id="audit-count-badge" class="meta-tag">0 Candidates</span>
+        </div>
+      </div>
+      <div id="candidate-audit-container">
+        <!-- Rendered reactively via papertrade.js as a high-density scrollable list -->
+      </div>
+    </section>
+
+    <!-- Section 6: Historical & Paper Performance Scorecard (Milestone 0042) -->
+    <section class="radar-card" style="border-top: 3px solid #38bdf8;">
+      <div class="radar-header" style="flex-wrap: wrap; gap: 12px;">
+        <div>
+          <div class="radar-title">
+            <span class="tier-pill" style="background: rgba(56, 189, 248, 0.15); color: #38bdf8; border: 1px solid rgba(56, 189, 248, 0.3);">
+              TRACK RECORD
+            </span>
+            📈 Historical & Paper Performance Scorecard
+          </div>
+          <div class="radar-subtitle">
+            Strict Net of All Statutory Charges (STT, GST, Stamp, Turnover) + 10 bps Slippage | Descriptive Past Only (BRD §8.2D)
+          </div>
+        </div>
+        <div style="display: flex; gap: 8px; align-items: center;">
+          <button id="scorecard-tab-historical" class="scorecard-tab-btn active" onclick="switchScorecardTab('historical')">
+            5-Year Benchmark (144 Trades)
+          </button>
+          <button id="scorecard-tab-paper" class="scorecard-tab-btn" onclick="switchScorecardTab('paper')">
+            Live Paper Trading
+          </button>
+        </div>
+      </div>
+
+      <!-- KPI Summary Cards -->
+      <div class="scorecard-kpi-grid">
+        <div class="metric-card">
+          <div class="metric-label">Completed Trades</div>
+          <div id="scorecard-kpi-trades" class="metric-value" style="font-size: 1.4rem;">--</div>
+          <div id="scorecard-kpi-wl" class="metric-subtext">-- Wins / -- Losses</div>
+        </div>
+        <div class="metric-card">
+          <div class="metric-label">Positive Frequency</div>
+          <div id="scorecard-kpi-winrate" class="metric-value val-positive" style="font-size: 1.4rem;">--%</div>
+          <div class="metric-subtext">SEBI Historical Positive Ratio</div>
+        </div>
+        <div class="metric-card">
+          <div class="metric-label">Net Realized P&L</div>
+          <div id="scorecard-kpi-pnl" class="metric-value val-positive" style="font-size: 1.4rem;">₹--</div>
+          <div id="scorecard-kpi-return" class="metric-subtext">+--% on ₹5,00,000 Capital</div>
+        </div>
+        <div class="metric-card">
+          <div class="metric-label">Profit Factor & Expectancy</div>
+          <div id="scorecard-kpi-pf" class="metric-value" style="font-size: 1.4rem; color: #a78bfa;">--</div>
+          <div id="scorecard-kpi-exp" class="metric-subtext">Avg +-- ATR / Trade</div>
+        </div>
+      </div>
+
+      <!-- Scorecard Tables Container -->
+      <div id="scorecard-tables-container" style="display: flex; flex-direction: column; gap: 20px; margin-top: 18px;">
+        <!-- Populated reactively via papertrade.js -->
+      </div>
+    </section>
+
+    <!-- Section 7: Tier 4 Dormant Blue Chips -->
     <section style="background: rgba(17, 24, 39, 0.4); border: 1px solid var(--border-color); border-radius: var(--radius-md); padding: 16px 20px;">
       <div style="display: flex; justify-content: space-between; align-items: center;">
         <span style="font-size: 0.9rem; color: var(--text-muted);">

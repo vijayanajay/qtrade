@@ -1,69 +1,69 @@
 {
-  "baseline_version": "7.2.0",
-  "description": "Baseline 7.2: Top 65 Liquid F&O Multi-Tier RS Leader Dip Engine, Acceleration Profit Ratchet & 3-Slot Elastic Sizing",
+  "baseline_version": "7.4.0",
+  "description": "Baseline 7.4: Top 65 Liquid F&O Dual-Velocity Capital Recycling & Regime-Adaptive Conformal Hurdle Engine",
   "metrics": {
-    "calmar_ratio": 2.26,
-    "max_drawdown_pct": 8.52,
-    "max_drawdown_rupees": 85769.61,
-    "net_expectancy_atr": 0.4258,
-    "cagr_pct": 19.29,
-    "profit_factor": 3.63,
-    "historical_positive_frequency": 72.32,
-    "average_duration_days": 4.0,
-    "annualized_sharpe": 1.68,
+    "calmar_ratio": 2.3,
+    "max_drawdown_pct": 8.43,
+    "max_drawdown_rupees": 86556.09,
+    "net_expectancy_atr": 0.3092,
+    "cagr_pct": 19.34,
+    "profit_factor": 3.31,
+    "historical_positive_frequency": 66.67,
+    "average_duration_days": 3.8,
+    "annualized_sharpe": 1.81,
     "deflated_sharpe_ratio": 1.0,
-    "sample_trade_count": 112,
+    "sample_trade_count": 144,
     "oos_profitable_years": 4
   },
   "walk_forward_metrics": {
-    "calmar_ratio": 1.58,
-    "max_drawdown_pct": 11.6,
-    "max_drawdown_rupees": 80631.49,
-    "net_expectancy_atr": 0.344,
-    "cagr_pct": 18.36,
-    "profit_factor": 2.62,
-    "historical_positive_frequency": 63.01,
-    "average_duration_days": 3.7,
-    "annualized_sharpe": 1.4,
+    "calmar_ratio": 1.35,
+    "max_drawdown_pct": 10.43,
+    "max_drawdown_rupees": 69283.07,
+    "net_expectancy_atr": 0.2295,
+    "cagr_pct": 14.07,
+    "profit_factor": 2.06,
+    "historical_positive_frequency": 59.18,
+    "average_duration_days": 3.6,
+    "annualized_sharpe": 1.21,
     "deflated_sharpe_ratio": 1.0,
-    "sample_trade_count": 73,
+    "sample_trade_count": 98,
     "oos_profitable_years": 2
   },
   "alpha_decay": {
-    "early_expectancy_atr": 0.3827,
-    "recent_expectancy_atr": 0.2853,
-    "delta_expectancy_atr": -0.0975,
-    "decay_ratio": 0.75,
-    "early_profit_factor": 2.26,
-    "recent_profit_factor": 3.21,
-    "early_trade_count": 44,
-    "recent_trade_count": 29,
+    "early_expectancy_atr": 0.415,
+    "recent_expectancy_atr": 0.0111,
+    "delta_expectancy_atr": -0.4039,
+    "decay_ratio": 0.03,
+    "early_profit_factor": 2.09,
+    "recent_profit_factor": 2.03,
+    "early_trade_count": 53,
+    "recent_trade_count": 45,
     "annual_breakdown": {
       "2024": {
-        "sample_trade_count": 40,
-        "net_expectancy_atr": 0.5022,
-        "profit_factor": 2.84,
-        "historical_positive_frequency": 65.0,
-        "net_pnl_rupees": 185734.38
+        "sample_trade_count": 47,
+        "net_expectancy_atr": 0.5016,
+        "profit_factor": 2.51,
+        "historical_positive_frequency": 65.96,
+        "net_pnl_rupees": 154576.45
       },
       "2025": {
-        "sample_trade_count": 13,
-        "net_expectancy_atr": 0.4259,
-        "profit_factor": 2.72,
-        "historical_positive_frequency": 61.54,
-        "net_pnl_rupees": 86085.81
+        "sample_trade_count": 23,
+        "net_expectancy_atr": -0.0324,
+        "profit_factor": 1.8,
+        "historical_positive_frequency": 43.48,
+        "net_pnl_rupees": 49279.44
       },
       "2026": {
-        "sample_trade_count": 17,
-        "net_expectancy_atr": 0.0937,
-        "profit_factor": 3.07,
-        "historical_positive_frequency": 64.71,
-        "net_pnl_rupees": 76226.07
+        "sample_trade_count": 23,
+        "net_expectancy_atr": 0.0044,
+        "profit_factor": 2.04,
+        "historical_positive_frequency": 60.87,
+        "net_pnl_rupees": 51688.98
       }
     },
-    "is_decay_acceptable": true,
-    "decay_status": "PASSED",
-    "decay_reason": "Alpha decay within acceptable limits"
+    "is_decay_acceptable": false,
+    "decay_status": "DECAY_DETECTED",
+    "decay_reason": "Decay Ratio 0.03 < 0.60 (Severe Alpha Decay)"
   },
   "folds_meta": [
     {
@@ -91,5 +91,5 @@
       "model_fit_cutoff": "2025-09-15"
     }
   ],
-  "sleeve_pnl_correlation": 0.0
+  "sleeve_pnl_correlation": 0.1119
 }

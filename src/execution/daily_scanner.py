@@ -1,5 +1,5 @@
 # src/execution/daily_scanner.py
-# Kailash Nadh Radical Simplicity & Baseline 7.2 Multi-Tier RS Conviction Radar Engine
+# Kailash Nadh Radical Simplicity & Baseline 7.4 Dual-Velocity Conviction Radar Engine
 # Ingests daily bars, scores Top 65 liquid F&O stocks with frozen LightGBM meta-model, and serializes paper dashboard state
 
 import sys
@@ -145,6 +145,129 @@ def update_daily_session_data(df: pl.DataFrame) -> pl.DataFrame:
     return df
 
 
+def evaluate_candidate_disqualifications(
+    row: Dict[str, Any],
+    was_on_radar: bool = False,
+) -> Optional[Dict[str, Any]]:
+    """Evaluates candidate stocks against absorption and microstructure filters, explaining disqualifications."""
+    sym = row["symbol"]
+    close_p = float(row.get("close", 0.0))
+    low_p = float(row.get("low", close_p))
+    high_p = float(row.get("high", close_p))
+    range_pos = float(row.get("range_pos", 0.5))
+    deliv_ratio = float(row.get("delivery_ratio", 1.0))
+    rsi3_val = float(row.get("rsi3", 50.0))
+    ema50_p = float(row.get("ema50", close_p * 0.95))
+    rank_rs = float(row.get("rank_rs_63", 0.50))
+
+    rejection_codes = []
+    notes = []
+
+    # 1. Falling Knife Defense (Sinclair Microstructure Law): Range position < 0.35
+    if range_pos < 0.35:
+        rejection_codes.append("REJECTED_FALLING_KNIFE")
+        notes.append(f"Range Pos {range_pos:.2f} < 0.35 (closed near dead low of day)")
+
+    # 2. Weak Delivery (Chan Institutional Absorption Law): Delivery ratio < 1.10
+    deliv_req = 1.08 if rank_rs >= 0.80 else 1.10
+    if deliv_ratio < deliv_req:
+        rejection_codes.append("REJECTED_WEAK_DELIVERY")
+        notes.append(f"Delivery ratio {deliv_ratio:.2f}x < {deliv_req:.2f}x hurdle")
+
+    # 3. RSI3 Breakdown (Loss of coiling support)
+    if was_on_radar and rsi3_val < 35.0:
+        rejection_codes.append("REJECTED_RSI3_BREAKDOWN")
+        notes.append(f"RSI3 {rsi3_val:.1f} collapsed below 35.0 support band")
+
+    # 4. Long-Term Downtrend (Below 50 EMA)
+    if close_p <= ema50_p:
+        rejection_codes.append("REJECTED_EMA50_DOWNTREND")
+        notes.append(f"Close Rs.{close_p:,.2f} <= 50 EMA Rs.{ema50_p:,.2f}")
+
+    if rejection_codes:
+        return {
+            "symbol": sym,
+            "status": "DISQUALIFIED",
+            "close": close_p,
+            "rejection_codes": rejection_codes,
+            "audit_note": f"Avoided falling knife: {'; '.join(notes)}.",
+            "range_pos": round(range_pos, 2),
+            "delivery_ratio": round(deliv_ratio, 2),
+            "rsi3": round(rsi3_val, 1),
+            "date": str(row.get("date", "")),
+        }
+
+    return None
+
+
+def run_catchup_replay(
+    ledger: PortfolioLedger,
+    df: pl.DataFrame,
+    target_end_date: Optional[str] = None,
+) -> Dict[str, Any]:
+    """Sequentially replays unplayed historical sessions between ledger.last_processed_date and target_end_date."""
+    all_dates = sorted(df["date"].unique().to_list())
+    if not all_dates:
+        return {"replayed_sessions_count": 0, "last_processed_date": None, "actions_logged": []}
+
+    target_dt = (
+        date.fromisoformat(str(target_end_date))
+        if target_end_date and isinstance(target_end_date, str)
+        else (target_end_date if target_end_date else all_dates[-1])
+    )
+
+    last_dt_raw = ledger.last_processed_date
+    if last_dt_raw:
+        last_dt = (
+            date.fromisoformat(str(last_dt_raw))
+            if isinstance(last_dt_raw, str)
+            else last_dt_raw
+        )
+        replay_dates = [d for d in all_dates if d > last_dt and d <= target_dt]
+    else:
+        replay_dates = [d for d in all_dates if d <= target_dt][-1:]
+
+    actions_logged: List[str] = []
+    if not replay_dates:
+        return {
+            "replayed_sessions_count": 0,
+            "last_processed_date": str(ledger.last_processed_date or all_dates[-1]),
+            "actions_logged": [],
+        }
+
+    for d in replay_dates:
+        d_str = str(d)
+        day_df = df.filter(pl.col("date") == d)
+        day_bars_map = {row["symbol"]: row for row in day_df.iter_rows(named=True)}
+
+        # 1. Morning check of pending orders
+        fills, expired = ledger.execute_pending_orders_at_open(day_bars_map, current_date=d_str)
+        for f in fills:
+            actions_logged.append(f"[{d_str}] Filled BUY {f['symbol']} x {f['shares']} @ Rs.{f['fill_price']:,.2f}")
+        for e in expired:
+            actions_logged.append(f"[{d_str}] Expired {e['symbol']}: {e['reason']} ({e.get('note', '')})")
+
+        # 2. Surveillance of open positions
+        sells, updates = ledger.evaluate_active_positions(day_bars_map)
+        for s in sells:
+            actions_logged.append(f"[{d_str}] Actionable Sell: {s['symbol']} -> {s['target_action']}")
+
+        # 3. Holding days increment for positions opened on earlier sessions
+        for sym, pos in ledger.open_positions.items():
+            if pos.get("entry_date") != d_str:
+                pos["holding_days"] = pos.get("holding_days", 1) + 1
+
+        ledger.last_processed_date = d_str
+        ledger._save_state()
+
+    return {
+        "replayed_sessions_count": len(replay_dates),
+        "last_processed_date": str(ledger.last_processed_date),
+        "actions_logged": actions_logged,
+    }
+
+
+
 def run_daily_conviction_scan(
     df: pl.DataFrame,
     portfolio_equity: float = 500000.0,
@@ -190,20 +313,18 @@ def run_daily_conviction_scan(
         latest_regime = "normal"
         latest_scaler = 1.00
 
-    # Baseline 7.2 3-Slot Elastic Allocation Parameters
+    # Baseline 7.3 4-Slot Elastic Allocation Parameters
     if active_position_count == 0:
         alloc_cap = 0.55 * latest_scaler
         base_risk = 0.028 * latest_scaler
-    elif active_position_count == 1:
-        alloc_cap = 0.40 * latest_scaler
-        base_risk = 0.022 * latest_scaler
     else:
         alloc_cap = 0.30 * latest_scaler
         base_risk = 0.018 * latest_scaler
 
     cash_pool = available_cash if available_cash is not None else portfolio_equity
 
-    tier1: List[Dict[str, Any]] = []
+    tier1_sleeve_a: List[Dict[str, Any]] = []
+    tier1_sleeve_b: List[Dict[str, Any]] = []
     tier2: List[Dict[str, Any]] = []
     tier3: List[Dict[str, Any]] = []
     tier4: List[Dict[str, Any]] = []
@@ -256,7 +377,18 @@ def run_daily_conviction_scan(
             f_vec = np.array([[d_ema50, d_sma20, n_atr, v_reg, deliv_q, deliv_p, r_pos, r3, r_rs, n_dist]])
             prob = float(meta_model.predict_proba(f_vec)[0, 1])
 
-            if prob >= 0.500:
+            # Baseline 7.4 Conformal Regime-Adaptive Hurdle & Dual-Velocity Routing
+            is_sleeve_a = (prob >= 0.480)
+            is_sleeve_b = False
+            if rank_rs >= 0.80:
+                is_sleeve_b = (prob >= 0.420)
+            elif rank_rs >= 0.65:
+                is_sleeve_b = (prob >= 0.460)
+            else:
+                is_sleeve_b = (prob >= 0.500)
+                is_sleeve_a = (prob >= 0.500)
+
+            if is_sleeve_a:
                 m = compute_convex_conviction_scalar(prob)
                 risk_budget = portfolio_equity * base_risk * (1.0 + m)
                 shares = int(risk_budget // (1.00 * atr14_val)) if atr14_val > 0 else 1
@@ -276,9 +408,10 @@ def run_daily_conviction_scan(
                     opening_floor_p = round(low_p, 2)
                     accel_trigger_p = round(close_p + (2.00 * atr14_val), 2)
 
-                    tier1.append({
+                    tier1_sleeve_a.append({
                         "symbol": sym,
                         "tier": "TIER_1_ACTIONABLE_BUY",
+                        "sleeve": "sleeve_a_swing",
                         "close_p": close_p,
                         "entry_price": close_p,
                         "low_p": low_p,
@@ -295,7 +428,7 @@ def run_daily_conviction_scan(
                         "risk_budget": round(risk_budget, 2),
                         "expected_holding_days": 6,
                         "gtt_guidance": (
-                            f"Buy at Open if Low_T (Rs.{opening_floor_p}) <= Open <= Ceiling (Rs.{opening_ceiling_p}). "
+                            f"[Sleeve A: Core Swing] Buy at Open if Low_T (Rs.{opening_floor_p}) <= Open <= Ceiling (Rs.{opening_ceiling_p}). "
                             f"SL: Rs.{stop_p} (-1.0 ATR). Target: Rs.{target_p} (+3.0 ATR). "
                             f"Acceleration Ratchet armed at +2.0 ATR (Rs.{accel_trigger_p}): locks min +1.0 ATR and trails at 0.50 ATR."
                         ),
@@ -306,17 +439,66 @@ def run_daily_conviction_scan(
                         "symbol": sym,
                         "tier": "TIER_4_DORMANT",
                         "close": close_p,
-                        "status_note": f"Qualified (prob={round(prob, 4)}), but single share price Rs.{close_p} exceeds cap.",
+                        "status_note": f"Qualified Sleeve A (prob={round(prob, 4)}), but single share price Rs.{close_p} exceeds cap.",
                     })
                     continue
-            elif 0.460 <= prob < 0.500:
+            elif is_sleeve_b:
+                # Sleeve B Tactical Quick-Exit sizing (18% cap, 1.0% risk)
+                risk_budget = portfolio_equity * 0.010 * latest_scaler
+                stop_dist = 0.80 * atr14_val
+                shares = int(risk_budget // stop_dist) if stop_dist > 0 else 1
+                max_cost = portfolio_equity * 0.18 * latest_scaler
+                if shares * close_p > max_cost:
+                    shares = int(max_cost // close_p)
+                if shares * close_p > cash_pool and cash_pool >= 0.06 * portfolio_equity:
+                    shares = int(cash_pool // close_p)
+
+                if shares > 0:
+                    target_p = round(close_p + (1.75 * atr14_val), 2)
+                    stop_p = round(close_p - (0.80 * atr14_val), 2)
+                    opening_ceiling_p = round(close_p + (0.60 * atr14_val), 2)
+                    opening_floor_p = round(low_p, 2)
+
+                    tier1_sleeve_b.append({
+                        "symbol": sym,
+                        "tier": "TIER_1_ACTIONABLE_BUY",
+                        "sleeve": "sleeve_b_tactical",
+                        "close_p": close_p,
+                        "entry_price": close_p,
+                        "low_p": low_p,
+                        "atr14": round(atr14_val, 2),
+                        "atr14_val": atr14_val,
+                        "meta_prob": round(prob, 4),
+                        "shares": shares,
+                        "invested_amount": round(shares * close_p, 2),
+                        "target_price": target_p,
+                        "initial_stop_price": stop_p,
+                        "opening_confirmation_floor": opening_floor_p,
+                        "opening_ceiling_price": opening_ceiling_p,
+                        "risk_budget": round(risk_budget, 2),
+                        "expected_holding_days": 3,
+                        "gtt_guidance": (
+                            f"[Sleeve B: Tactical Quick-Exit] Buy at Open if Low_T (Rs.{opening_floor_p}) <= Open <= Ceiling (Rs.{opening_ceiling_p}). "
+                            f"SL: Rs.{stop_p} (-0.80 ATR). Target: Rs.{target_p} (+1.75 ATR). Horizon: 3 days."
+                        ),
+                    })
+                    continue
+                else:
+                    tier4.append({
+                        "symbol": sym,
+                        "tier": "TIER_4_DORMANT",
+                        "close": close_p,
+                        "status_note": f"Qualified Sleeve B (prob={round(prob, 4)}), but single share price Rs.{close_p} exceeds cap.",
+                    })
+                    continue
+            elif 0.400 <= prob < 0.460:
                 tier3.append({
                     "symbol": sym,
                     "tier": "TIER_3_CONVICTION_RADAR",
                     "meta_prob": round(prob, 4),
                     "entry_price": close_p,
                     "atr14": round(atr14_val, 2),
-                    "status_note": "Near-miss setup (0.460 <= prob < 0.500), pruned to preserve expectancy.",
+                    "status_note": "Near-miss setup, pruned to preserve expectancy.",
                 })
                 continue
 
@@ -348,9 +530,25 @@ def run_daily_conviction_scan(
                 "dist_ema20_pct": round(dist_ema20, 2),
             })
 
-    tier1.sort(key=lambda x: x["meta_prob"], reverse=True)
+    tier1_sleeve_a.sort(key=lambda x: x["meta_prob"], reverse=True)
+    tier1_sleeve_b.sort(key=lambda x: x["meta_prob"], reverse=True)
+    tier1_all = tier1_sleeve_a + tier1_sleeve_b
     tier2.sort(key=lambda x: x["rank_rs_63"], reverse=True)
     tier3.sort(key=lambda x: x["meta_prob"], reverse=True)
+
+    # Evaluate candidate disqualifications for transparency log
+    candidate_audit_log = []
+    tier1_syms = {x["symbol"] for x in tier1_all}
+    tier2_syms = {x["symbol"] for x in tier2}
+    for row in latest_df.iter_rows(named=True):
+        sym = row["symbol"]
+        rank_rs = float(row.get("rank_rs_63", 0.50))
+        if sym not in tier1_syms and sym not in tier2_syms and rank_rs >= 0.65:
+            audit = evaluate_candidate_disqualifications(row, was_on_radar=True)
+            if audit:
+                candidate_audit_log.append(audit)
+
+    candidate_audit_log.sort(key=lambda x: x.get("range_pos", 0.0))
 
     scan_result = {
         "scan_date": str(latest_date),
@@ -358,9 +556,14 @@ def run_daily_conviction_scan(
         "market_realized_vol20": round(float(latest_vol20), 2),
         "vol_regime": latest_regime.lower(),
         "vol_scaler": latest_scaler,
-        "tier1_actionable_buys": tier1,
+        "tier1_actionable_buys": tier1_sleeve_a,
+        "tier1a_sleeve_a_swing": tier1_sleeve_a,
+        "tier1_tactical_buys": tier1_sleeve_b,
+        "tier1b_sleeve_b_tactical": tier1_sleeve_b,
+        "all_actionable_buys": tier1_all,
         "tier2_close_to_buy_radar": tier2,
         "tier3_conviction_radar": tier3,
+        "candidate_audit_log": candidate_audit_log,
         "tier4_dormant": tier4,
         # Backward-compatibility aliases
         "tier2_conviction_radar": tier3,
@@ -379,6 +582,9 @@ def export_papertrade_dashboard(
     """Exports unified paper-trading portfolio state and conviction radar into static dashboard JSON and preloaded JS."""
     out_path = Path(output_dir)
     out_path.mkdir(parents=True, exist_ok=True)
+
+    scorecard = ledger.get_performance_scorecard(include_historical=True)
+    scan_result["performance_scorecard"] = scorecard
 
     contract = {
         "timestamp": datetime.now().isoformat(),
@@ -400,9 +606,13 @@ def export_papertrade_dashboard(
             "vol_scaler": scan_result.get("vol_scaler", 1.00),
         },
         "open_positions": list(ledger.open_positions.values()),
-        "today_actionable_buys": scan_result.get("tier1_actionable_buys", []),
+        "today_actionable_buys": scan_result.get("all_actionable_buys", scan_result.get("tier1_actionable_buys", [])),
         "tier2_close_to_buy_radar": scan_result.get("tier2_close_to_buy_radar", []),
         "tier3_conviction_radar": scan_result.get("tier3_conviction_radar", []),
+        "candidate_audit_log": scan_result.get("candidate_audit_log", []),
+        "replay_summary": scan_result.get("replay_summary", {}),
+        "performance_scorecard": scorecard,
+        "pending_orders": ledger.get_pending_orders(),
         "conviction_radar_near_misses": scan_result.get("tier3_conviction_radar", []),
         "coiling_watchlist": scan_result.get("tier2_close_to_buy_radar", []),
         "actionable_sells": scan_result.get("actionable_sells", []),
@@ -430,8 +640,8 @@ def export_papertrade_dashboard(
 def run_full_daily_cycle(update_data: bool = True) -> Dict[str, Any]:
     """1-Command execution of the entire daily paper trading cycle."""
     print("=" * 75)
-    print("  QTRADE BASELINE 7.2 DAILY PAPER TRADING & ADVANCE RADAR ENGINE")
-    print("  Top 65 Liquid F&O Universe | 3-Slot Elastic Sizing | Acceleration Ratchet")
+    print("  QTRADE BASELINE 7.4 DAILY PAPER TRADING & ADVANCE RADAR ENGINE")
+    print("  Top 65 Liquid F&O Universe | Dual-Velocity Capital Recycling | 4-Slot Engine")
     print("=" * 75)
 
     # 1. Incremental Data Synchronization
@@ -454,12 +664,22 @@ def run_full_daily_cycle(update_data: bool = True) -> Dict[str, Any]:
 
     # 3. Portfolio Ledger & Open Positions Surveillance
     ledger = PortfolioLedger()
-    print(f"\n[2/4] Paper Portfolio: Equity = Rs.{ledger.total_equity:,.2f} | Cash = Rs.{ledger.cash:,.2f} | Active Positions = {len(ledger.open_positions)}/3")
+
+    # Catch-up replay for any unplayed sessions
+    replay_summary = run_catchup_replay(ledger=ledger, df=df, target_end_date=str(latest_dt))
+    if replay_summary.get("replayed_sessions_count", 0) > 1 or replay_summary.get("actions_logged"):
+        print("\n" + "-" * 75)
+        print(f"  [CATCH-UP REPLAY] Replayed {replay_summary['replayed_sessions_count']} Session(s) up to {replay_summary['last_processed_date']}")
+        print("-" * 75)
+        for act in replay_summary.get("actions_logged", []):
+            print(f"  * {act}")
+
+    print(f"\n[2/4] Paper Portfolio: Equity = Rs.{ledger.total_equity:,.2f} | Cash = Rs.{ledger.cash:,.2f} | Active Positions = {len(ledger.open_positions)}/{ledger.num_tranches}")
 
     actionable_sells = []
     if ledger.open_positions:
         print("\n" + "-" * 75)
-        print("  [SURVEILLANCE] Evaluating Open Positions against Baseline 7.2 Exits")
+        print("  [SURVEILLANCE] Evaluating Open Positions against Baseline 7.4 Exits")
         print("-" * 75)
         latest_bars_map = {}
         for row in df.filter(pl.col("date") == latest_dt).iter_rows(named=True):
@@ -472,7 +692,7 @@ def run_full_daily_cycle(update_data: bool = True) -> Dict[str, Any]:
             r_tag = " [ACCELERATION RATCHET ARMED]" if pos.get("ratchet_active") else ""
             pnl_sign = "+" if pos.get("unrealized_pnl", 0) >= 0 else ""
             print(f"  * {sym}: {pos['shares']} shares @ Entry Rs.{pos['entry_price']:,.2f} | Close: Rs.{pos.get('current_price', pos['entry_price']):,.2f}")
-            print(f"    P&L: {pnl_sign}Rs.{pos.get('unrealized_pnl', 0.0):,.2f} ({pos.get('unrealized_pnl_in_atr', 0.0):.2f} ATR) | Stop: Rs.{pos['current_stop_price']:,.2f}{r_tag} | Target (+3.0 ATR): Rs.{pos['target_price']:,.2f} | Day {pos.get('holding_days', 1)}/6")
+            print(f"    P&L: {pnl_sign}Rs.{pos.get('unrealized_pnl', 0.0):,.2f} ({pos.get('unrealized_pnl_in_atr', 0.0):.2f} ATR) | Stop: Rs.{pos['current_stop_price']:,.2f}{r_tag} | Target: Rs.{pos['target_price']:,.2f} | Day {pos.get('holding_days', 1)}/{pos.get('vertical_days', 6)}")
 
         if actionable_sells:
             print("\n  " + "!" * 71)
@@ -482,7 +702,7 @@ def run_full_daily_cycle(update_data: bool = True) -> Dict[str, Any]:
                 print(f"  * SELL {s['symbol']} x {s['shares']} shares -> {s['target_action']}")
 
     # 4. Conviction Scan & Advance Radar
-    print(f"\n[3/4] Scanning Top 65 Liquid F&O Stocks on Baseline 7.2 Multi-Tier RS Engine...")
+    print(f"\n[3/4] Scanning Top 65 Liquid F&O Stocks on Baseline 7.4 Dual-Velocity Engine...")
     scan_result = run_daily_conviction_scan(
         df=df,
         portfolio_equity=ledger.total_equity,
@@ -490,16 +710,37 @@ def run_full_daily_cycle(update_data: bool = True) -> Dict[str, Any]:
         available_cash=ledger.cash,
     )
     scan_result["actionable_sells"] = actionable_sells
+    scan_result["replay_summary"] = replay_summary
     print(f"      Regime: {scan_result['vol_regime'].upper()} (Vol20: {scan_result['market_realized_vol20']}%, Position Scaler: {scan_result['vol_scaler']}x)")
+
+    # Auto-queue new Tier 1 Actionable Buys for next session open
+    t1 = scan_result.get("all_actionable_buys", scan_result.get("tier1_actionable_buys", []))
+    t2 = scan_result.get("tier2_close_to_buy_radar", [])
+    for buy in t1:
+        ledger.queue_pending_order({
+            "symbol": buy["symbol"],
+            "scan_date": str(latest_dt),
+            "target_open_date": "NEXT_SESSION",
+            "shares": buy["shares"],
+            "entry_price": buy["entry_price"],
+            "atr14": buy["atr14_val"],
+            "opening_floor": buy["opening_confirmation_floor"],
+            "opening_ceiling": buy["opening_ceiling_price"],
+            "initial_stop": buy["initial_stop_price"],
+            "target_price": buy["target_price"],
+            "sleeve": buy.get("sleeve", "sleeve_a_swing"),
+        })
+
+    # Record monthly cadence
+    ledger.record_scan_cadence(scan_date=str(latest_dt), tier1_count=len(t1), tier2_count=len(t2))
 
     # 5. Export Dashboard Contracts
     export_path = export_papertrade_dashboard(ledger, scan_result)
     print(f"\n[4/4] Exported Paper Cockpit State: {export_path}")
 
     # Display Terminal Output
-    t1 = scan_result.get("tier1_actionable_buys", [])
-    t2 = scan_result.get("tier2_close_to_buy_radar", [])
     t3 = scan_result.get("tier3_conviction_radar", [])
+    audit_log = scan_result.get("candidate_audit_log", [])
 
     print("\n" + "=" * 75)
     print(f"  [TIER 1] ACTIONABLE BUY ORDERS FOR TOMORROW OPEN (Count: {len(t1)})")
@@ -530,6 +771,14 @@ def run_full_daily_cycle(update_data: bool = True) -> Dict[str, Any]:
         for item in t3:
             print(f"  * {item['symbol']}: Conviction {item['meta_prob']:.4f} | Close Rs.{item['entry_price']:,.2f} | {item['status_note']}")
 
+    if audit_log:
+        print("\n" + "-" * 75)
+        print(f"  [RADAR & CANDIDATE AUDIT] CLOSE BUT DISQUALIFIED (Count: {len(audit_log)})")
+        print("-" * 75)
+        for item in audit_log[:5]:
+            d_tag = f"[{item.get('date', '')}] " if item.get("date") else ""
+            print(f"  * {d_tag}{item['symbol']}: Close Rs.{item['close']:,.2f} | {item['audit_note']}")
+
     print("\n" + "=" * 75)
     print("  Offline Paper Cockpit: double-click file:///D:/Code/qtrade/data/static/papertrade.html")
     print("=" * 75)
@@ -537,12 +786,84 @@ def run_full_daily_cycle(update_data: bool = True) -> Dict[str, Any]:
     return scan_result
 
 
+def print_performance_scorecard_cli(ledger: PortfolioLedger):
+    """Prints a clean ASCII scorecard of yearly and monthly performance metrics for CLI users."""
+    scorecard = ledger.get_performance_scorecard(include_historical=True)
+    paper = scorecard.get("paper", {})
+    p_summary = paper.get("summary", {})
+    hist = scorecard.get("historical", {})
+    h_summary = hist.get("summary", {})
+
+    print("=" * 80)
+    print("  QTRADE BASELINE 7.4 PERFORMANCE SCORECARD & MONTHLY CADENCE")
+    print("  Strict Net of All Statutory Charges (STT, GST, Stamp, Turnover) + Slippage")
+    print("=" * 80)
+
+    # 1. Live Paper Trading Performance
+    p_trades = p_summary.get("total_trades", 0)
+    print(f"\n[1] LIVE PAPER TRADING PORTFOLIO ({p_trades} Realized Closed Trades)")
+    print("-" * 80)
+    if p_trades == 0:
+        active_cnt = len(ledger.open_positions)
+        unrealized = sum(p.get("unrealized_pnl", 0.0) for p in ledger.open_positions.values())
+        print(f"  No closed paper trades yet.")
+        print(f"  Portfolio Equity: Rs.{ledger.total_equity:,.2f} | Uninvested Cash: Rs.{ledger.cash:,.2f}")
+        print(f"  Active Positions: {active_cnt} / 4 | In-Flight Unrealized P&L: {unrealized:+,.2f}")
+        for sym, p in ledger.open_positions.items():
+            print(f"  * {sym}: {p['shares']} shs @ Rs.{p['entry_price']:,.2f} -> Current: Rs.{p.get('current_price', p['entry_price']):,.2f} ({p.get('unrealized_pnl', 0.0):+,.2f})")
+    else:
+        print(f"  Total Trades: {p_trades} | Wins: {p_summary.get('wins', 0)} | Losses: {p_summary.get('losses', 0)} | Pos Freq: {p_summary.get('win_rate_pct', 0.0):.1f}%")
+        print(f"  Total Net Realized P&L: Rs.{p_summary.get('total_net_pnl', 0.0):+,.2f} ({p_summary.get('total_return_pct', 0.0):+.2f}% on Rs.5L)")
+        p_exp = p_summary.get('net_expectancy_atr', p_summary.get('avg_expectancy_atr', 0.0))
+        print(f"  Profit Factor: {p_summary.get('profit_factor', 0.0):.2f} | Avg Expectancy: {p_exp:+.2f} ATR")
+
+    # 2. 5-Year Historical Benchmark Prior
+    h_trades = h_summary.get("total_trades", 0)
+    print(f"\n[2] BASELINE 7.4 5-YEAR BENCHMARK PRIOR (2021-2026 Ground Truth - {h_trades} Trades)")
+    print("-" * 80)
+    if h_trades > 0:
+        print(f"  Total Trades: {h_trades} | Wins: {h_summary.get('wins', 0)} | Losses: {h_summary.get('losses', 0)} | Pos Freq: {h_summary.get('win_rate_pct', 0.0):.1f}%")
+        print(f"  Total Net Realized P&L: Rs.{h_summary.get('total_net_pnl', 0.0):+,.2f} ({h_summary.get('total_return_pct', 0.0):+.2f}% on Rs.5L)")
+        h_exp = h_summary.get('net_expectancy_atr', h_summary.get('avg_expectancy_atr', 0.0))
+        print(f"  Profit Factor: {h_summary.get('profit_factor', 0.0):.2f} | Avg Expectancy: {h_exp:+.2f} ATR")
+
+        # Yearly Table
+        yearly = hist.get("yearly", [])
+        if yearly:
+            print("\n  YEARLY BREAKDOWN:")
+            print(f"  {'Year':<6} | {'Trades':<6} | {'Wins':<5} | {'Loss':<5} | {'Pos Freq':<8} | {'Net P&L (Rs.)':<16} | {'Return %':<10} | {'Expectancy':<10}")
+            print("  " + "-" * 76)
+            for y in yearly:
+                sign_pnl = f"{y['net_pnl']:+,.2f}"
+                sign_ret = f"{y['return_pct']:+.2f}%"
+                sign_exp = f"{y['net_expectancy_atr']:+.2f} ATR"
+                print(f"  {y['year']:<6} | {y['trades_count']:<6} | {y['wins']:<5} | {y['losses']:<5} | {y['win_rate_pct']:>6.1f}%  | {sign_pnl:>16} | {sign_ret:>10} | {sign_exp:>10}")
+
+        # Monthly Table (Recent 12 Months)
+        monthly = hist.get("monthly", [])
+        if monthly:
+            recent_m = monthly[-12:]
+            print("\n  RECENT MONTHLY BREAKDOWN (Last 12 Active Months):")
+            print(f"  {'Month':<7} | {'Trades':<6} | {'Wins':<5} | {'Loss':<5} | {'Pos Freq':<8} | {'Net P&L (Rs.)':<16} | {'Expectancy':<10} | {'Setups':<8}")
+            print("  " + "-" * 76)
+            for m in recent_m:
+                sign_pnl = f"{m['net_pnl']:+,.2f}"
+                sign_exp = f"{m['net_expectancy_atr']:+.2f} ATR"
+                setups_str = str(m.get('total_identified', 0)) if m.get('total_identified', 0) > 0 else "-"
+                print(f"  {m['month']:<7} | {m['trades_count']:<6} | {m['wins']:<5} | {m['losses']:<5} | {m['win_rate_pct']:>6.1f}%  | {sign_pnl:>16} | {sign_exp:>10} | {setups_str:>8}")
+
+    print("\n" + "=" * 80)
+    print("  Offline Paper Cockpit: double-click file:///D:/Code/qtrade/data/static/papertrade.html")
+    print("=" * 80)
+
+
 def main():
     import argparse
-    parser = argparse.ArgumentParser(description="Qtrade Baseline 7.2 Paper Trading Scanner & Cockpit")
+    parser = argparse.ArgumentParser(description="Qtrade Baseline 7.4 Paper Trading Scanner & Cockpit")
     parser.add_argument("--buy", type=str, help="1-Line Buy: open position for SYMBOL using today's scan")
     parser.add_argument("--close", type=str, help="1-Line Close: close open position for SYMBOL")
     parser.add_argument("--status", action="store_true", help="Display current portfolio holdings and balance")
+    parser.add_argument("--stats", action="store_true", help="Display monthly and yearly performance scorecard")
     parser.add_argument("--skip-update", action="store_true", help="Skip incremental Bhavcopy check from NSE")
     args = parser.parse_args()
 
@@ -560,15 +881,18 @@ def main():
         print("=" * 60)
         print(f"  Total Portfolio Equity: Rs.{ledger.total_equity:,.2f}")
         print(f"  Uninvested Cash:        Rs.{ledger.cash:,.2f}")
-        print(f"  Active Positions:       {len(ledger.open_positions)} / 3")
+        print(f"  Active Positions:       {len(ledger.open_positions)} / {ledger.num_tranches}")
         print("-" * 60)
         if not ledger.open_positions:
             print("  No active positions. 100% capital safe in cash.")
         for sym, p in ledger.open_positions.items():
             r_tag = " [ACCELERATION RATCHET ARMED]" if p.get("ratchet_active") else ""
             print(f"  * {sym}: {p['shares']} shares @ Rs.{p['entry_price']:,.2f} | Current: Rs.{p.get('current_price', p['entry_price']):,.2f}")
-            print(f"    Stop: Rs.{p['current_stop_price']:,.2f}{r_tag} | Target (+3.0 ATR): Rs.{p['target_price']:,.2f} | Day {p.get('holding_days', 1)}/6")
+            print(f"    Stop: Rs.{p['current_stop_price']:,.2f}{r_tag} | Target: Rs.{p['target_price']:,.2f} | Day {p.get('holding_days', 1)}/{p.get('vertical_days', 6)}")
         print("=" * 60)
+        return
+    elif args.stats:
+        print_performance_scorecard_cli(ledger)
         return
 
     run_full_daily_cycle(update_data=not args.skip_update)
