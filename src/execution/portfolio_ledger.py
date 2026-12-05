@@ -195,6 +195,7 @@ class PortfolioLedger:
         sleeve: str = "sleeve_a_swing",
         target_price: Optional[float] = None,
         initial_stop_price: Optional[float] = None,
+        min_fill_cash_pct: float = 0.06,
     ) -> Optional[Dict[str, Any]]:
         """Opens a new position enforcing max 4 slots, 55% solo cap, and friction deduction."""
         clean_sym = symbol.strip().upper()
@@ -228,6 +229,9 @@ class PortfolioLedger:
         total_entry_cost = invested_amount + entry_friction.total_statutory_charges / 2.0
 
         if total_entry_cost > self.cash:
+            # Enforce minimum residual cash floor (6% of equity) to prevent dust fills
+            if self.cash < (self.total_equity * min_fill_cash_pct):
+                return None
             shares = int((self.cash * 0.99) // entry_price)
             if shares <= 0:
                 return None
@@ -269,10 +273,6 @@ class PortfolioLedger:
             "unrealized_pnl": 0.0,
             "unrealized_pnl_in_atr": 0.0,
         }
-
-        self.open_positions[clean_sym] = pos_data
-        self._save_state()
-        return pos_data
 
         self.open_positions[clean_sym] = pos_data
         self._save_state()
@@ -443,6 +443,47 @@ class PortfolioLedger:
             json.dump(trades, f, indent=2)
 
         return trade_record
+
+    def get_active_stopout_cooldowns(
+        self,
+        trading_dates: List[Any],
+        as_of_date: Any,
+        cooldown_days: int = 10,
+    ) -> Dict[str, int]:
+        """Returns {symbol: trading_days_elapsed} for symbols with an un-ratcheted stop-out within cooldown_days."""
+        if cooldown_days <= 0 or not self.trades_file.exists():
+            return {}
+        try:
+            with open(self.trades_file, "r", encoding="utf-8") as f:
+                trades = json.load(f)
+        except Exception:
+            return {}
+
+        sorted_dates = sorted({str(d) for d in trading_dates})
+        date_to_idx = {d: i for i, d in enumerate(sorted_dates)}
+        as_of_str = str(as_of_date)
+        if as_of_str not in date_to_idx:
+            return {}
+        as_of_idx = date_to_idx[as_of_str]
+
+        last_stop_idx: Dict[str, int] = {}
+        for t in trades:
+            net_pnl = float(t.get("net_pnl", 0.0))
+            is_ratcheted = bool(t.get("is_ratcheted", False))
+            if net_pnl < 0.0 and not is_ratcheted:
+                ex_str = str(t.get("exit_date", ""))
+                if ex_str in date_to_idx:
+                    sym = str(t.get("symbol", "")).upper().strip()
+                    ex_idx = date_to_idx[ex_str]
+                    if sym not in last_stop_idx or ex_idx > last_stop_idx[sym]:
+                        last_stop_idx[sym] = ex_idx
+
+        active: Dict[str, int] = {}
+        for sym, ex_idx in last_stop_idx.items():
+            elapsed = as_of_idx - ex_idx
+            if 0 <= elapsed < cooldown_days:
+                active[sym] = elapsed
+        return active
 
     def execute_cli_buy(
         self,

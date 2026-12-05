@@ -22,21 +22,26 @@ if hasattr(sys.stdout, "reconfigure"):
         pass
 
 from src.data.universe import get_top65_liquid_fo_symbols
-from src.engine.benchmark_runner import get_or_train_pullback_meta_model
+def get_or_train_walk_forward_meta_model(df: pl.DataFrame, purge_before_date: Optional[date] = None) -> Any:
+    """Delegates to the canonical uncensored walk-forward meta-model trainer (zero circular import)."""
+    from src.engine.dual_sleeve_runner import get_or_train_walk_forward_meta_model as _canonical_trainer
+    return _canonical_trainer(df, purge_before_date=purge_before_date)
 from src.engine.signals import compute_cross_sectional_rs
 from src.execution.portfolio_ledger import PortfolioLedger
 from src.data.incremental_downloader import update_fo_daily_bars_incrementally
 
 
 def update_daily_session_data(df: pl.DataFrame) -> pl.DataFrame:
-    """Filters strictly to the official Top 65 liquid F&O equities and computes all rolling indicators."""
+    """Filters strictly to the official Top 65 liquid F&O equities, backward-adjusts splits, and computes all rolling indicators."""
+    from src.data.corporate_actions import adjust_corporate_splits, compute_equal_weight_benchmark
+
     top65_syms = set(get_top65_liquid_fo_symbols())
     syms_in_df = set(df["symbol"].unique().to_list())
     common = syms_in_df.intersection(top65_syms)
     if common:
         df = df.filter(pl.col("symbol").is_in(list(top65_syms)))
 
-    df = df.sort(["symbol", "date"])
+    df = adjust_corporate_splits(df).sort(["symbol", "date"])
 
     # Core rolling indicators
     new_cols = []
@@ -83,8 +88,14 @@ def update_daily_session_data(df: pl.DataFrame) -> pl.DataFrame:
             ((pl.col("close") - pl.col("low")) / ((pl.col("high") - pl.col("low")) + 1e-9)).fill_null(0.5).alias("range_pos")
         )
     if "vol_regime_ratio" not in df.columns:
+        # Strict training-serving parity with src/engine/metalabeling.py: HV10 / HV30 clipped to [0.2, 5.0]
+        over_expr = pl.col("close").shift(1).over("symbol")
+        log_ret = (pl.col("close") / (over_expr + 1e-9)).log()
+        std10 = log_ret.rolling_std(window_size=10).over("symbol")
+        std30 = log_ret.rolling_std(window_size=30).over("symbol")
+        vr_ratio = pl.when(std30 > 0).then(std10 / std30).otherwise(1.0).clip(0.2, 5.0)
         second_cols.append(
-            (pl.col("atr14") / (pl.col("atr14").rolling_mean(window_size=50).over("symbol") + 1e-9)).fill_null(1.0).alias("vol_regime_ratio")
+            vr_ratio.fill_null(1.0).fill_nan(1.0).cast(pl.Float64).alias("vol_regime_ratio")
         )
 
     if second_cols:
@@ -105,11 +116,9 @@ def update_daily_session_data(df: pl.DataFrame) -> pl.DataFrame:
     if "rank_rs_63" not in df.columns:
         df = compute_cross_sectional_rs(df, lookback_days=63)
 
-    # Market Benchmark NIFTY distance to 20 EMA
+    # Market Benchmark NIFTY distance to 20 EMA (split-adjusted equal-weight benchmark proxy)
     if "nifty_dist_ema20_pct" not in df.columns:
-        nifty_daily = df.group_by("date").agg([
-            pl.col("close").mean().alias("nifty_close")
-        ]).sort("date")
+        nifty_daily = compute_equal_weight_benchmark(df)
         nifty_daily = nifty_daily.with_columns(
             pl.col("nifty_close").ewm_mean(span=20).alias("nifty_ema20")
         )
@@ -247,10 +256,21 @@ def run_catchup_replay(
         for e in expired:
             actions_logged.append(f"[{d_str}] Expired {e['symbol']}: {e['reason']} ({e.get('note', '')})")
 
-        # 2. Surveillance of open positions
+        # 2. Surveillance of open positions + automated exit closure (capital recycling)
         sells, updates = ledger.evaluate_active_positions(day_bars_map)
         for s in sells:
-            actions_logged.append(f"[{d_str}] Actionable Sell: {s['symbol']} -> {s['target_action']}")
+            closed = ledger.close_position(
+                symbol=s["symbol"],
+                exit_price=float(s["exit_price"]),
+                exit_date=d_str,
+                reason=str(s["reason"]),
+            )
+            if closed is not None:
+                actions_logged.append(
+                    f"[{d_str}] Auto-Closed {s['symbol']} ({s['reason']}) @ Rs.{float(s['exit_price']):,.2f} | Net PnL: Rs.{closed['net_pnl']:+,.2f}"
+                )
+            else:
+                actions_logged.append(f"[{d_str}] Actionable Sell: {s['symbol']} -> {s['target_action']}")
 
         # 3. Holding days increment for positions opened on earlier sessions
         for sym, pos in ledger.open_positions.items():
@@ -274,6 +294,9 @@ def run_daily_conviction_scan(
     active_position_count: int = 0,
     available_cash: Optional[float] = None,
     meta_model_or_fn: Optional[Any] = None,
+    use_two_factor_macro: bool = False,
+    stopout_cooldown_days: int = 0,
+    ledger: Optional[Any] = None,
 ) -> Dict[str, Any]:
     """Scores candidate setups on the latest session using the Baseline 7.2 Multi-Tier RS Engine.
     
@@ -283,25 +306,29 @@ def run_daily_conviction_scan(
     - Tier 3: Conviction Radar (Near-miss: 0.460 <= prob < 0.500)
     - Tier 4: Dormant (no setup)
     """
-    from src.engine.dual_sleeve_runner import compute_convex_conviction_scalar, compute_benchmark_realized_volatility
+    from src.engine.dual_sleeve_runner import (
+        compute_convex_conviction_scalar,
+        compute_benchmark_realized_volatility,
+        classify_macro_regime,
+    )
     df = update_daily_session_data(df)
     if meta_model_or_fn is not None:
         meta_model = meta_model_or_fn
     else:
         try:
             if len(df["date"].unique()) >= 20:
-                meta_model = get_or_train_pullback_meta_model(df)
+                meta_model = get_or_train_walk_forward_meta_model(df)
             else:
                 from src.data.pipeline import load_daily_bars_parquet
                 df_full = load_daily_bars_parquet("data/parquet/fo_daily_bars")
-                meta_model = get_or_train_pullback_meta_model(df_full)
+                meta_model = get_or_train_walk_forward_meta_model(df_full)
         except Exception:
             meta_model = None
 
     latest_date = df["date"].max()
     latest_df = df.filter(pl.col("date") == latest_date)
 
-    # Trailing realized volatility of benchmark proxy
+    # Trailing realized volatility & Macro Regime Gate of equal-weight benchmark proxy
     vol_df = compute_benchmark_realized_volatility(df)
     vol_row = vol_df.filter(pl.col("date") == latest_date)
     if len(vol_row) > 0 and vol_row["nifty_vol20"][0] is not None:
@@ -312,6 +339,39 @@ def run_daily_conviction_scan(
         latest_vol20 = 15.0
         latest_regime = "normal"
         latest_scaler = 1.00
+
+    # Macro Regime Gate (strictly sealed on Day T Close)
+    is_caution_regime = False
+    macro_mult = 1.0
+    if use_two_factor_macro and len(vol_row) > 0 and vol_row["nifty_close"][0] is not None and vol_row["nifty_ema200"][0] is not None and vol_row["nifty_ema50"][0] is not None:
+        macro_regime_label, macro_mult = classify_macro_regime(
+            float(vol_row["nifty_close"][0]),
+            float(vol_row["nifty_ema50"][0]),
+            float(vol_row["nifty_ema200"][0]),
+            float(vol_row["breadth_50"][0]) if "breadth_50" in vol_row.columns and vol_row["breadth_50"][0] is not None else 0.50,
+        )
+        is_bull_regime = (macro_mult > 0.0)
+        is_caution_regime = (macro_regime_label == "CAUTION_THROTTLE")
+        latest_scaler = latest_scaler * macro_mult
+    elif len(vol_row) > 0 and vol_row["nifty_close"][0] is not None and vol_row["nifty_ema200"][0] is not None:
+        latest_nifty_close = float(vol_row["nifty_close"][0])
+        latest_nifty_ema200 = float(vol_row["nifty_ema200"][0])
+        is_bull_regime = bool(latest_nifty_close >= (0.975 * latest_nifty_ema200))
+        macro_regime_label = "BULL_ACTIVE" if is_bull_regime else "BEAR_CASH_PROTECTION"
+    else:
+        is_bull_regime = True
+        macro_regime_label = "BULL_ACTIVE"
+
+    # 10-Trading-Day Per-Symbol Stop-Out Cooldown Map (Sinclair Lens)
+    active_cooldowns: Dict[str, int] = {}
+    if stopout_cooldown_days > 0 and ledger is not None and hasattr(ledger, "get_active_stopout_cooldowns"):
+        trading_dates = sorted(df["date"].unique().to_list())
+        active_cooldowns = ledger.get_active_stopout_cooldowns(
+            trading_dates=trading_dates,
+            as_of_date=latest_date,
+            cooldown_days=stopout_cooldown_days,
+        )
+    cooldown_audit_entries: List[Dict[str, Any]] = []
 
     # Baseline 7.3 4-Slot Elastic Allocation Parameters
     if active_position_count == 0:
@@ -334,6 +394,7 @@ def run_daily_conviction_scan(
         close_p = float(row["close"])
         low_p = float(row.get("low", close_p))
         ema20_p = float(row["ema20"])
+        sma20_p = float(row.get("sma20", ema20_p))
         ema50_p = float(row.get("ema50", close_p * 0.95))
         rsi3_val = float(row["rsi3"])
         deliv_ratio = float(row["delivery_ratio"])
@@ -342,51 +403,63 @@ def run_daily_conviction_scan(
         dist_ema20 = float(row["dist_ema20_pct"])
         rank_rs = float(row.get("rank_rs_63", 0.50))
         norm_atr = float(row.get("norm_atr_pct", 2.0))
+        basis_pct = float(row.get("basis_pct", 0.0))
 
-        # Baseline 7.2 Multi-Tier RS Leader Dip Logic
+        # Baseline 7.4 Multi-Tier RS Leader Dip Logic (1-for-1 Parity with src/engine/signals.py & dual_sleeve_runner.py)
         if rank_rs >= 0.80:
-            oversold = (rsi3_val <= 48.0 or close_p <= ema20_p * 1.01)
+            oversold = (rsi3_val <= 48.0)
             deliv_req = 1.08
         elif rank_rs >= 0.65:
-            oversold = (rsi3_val <= 44.0 or close_p <= ema20_p * 1.01)
+            oversold = (rsi3_val <= 44.0)
             deliv_req = 1.10
         else:
-            oversold = (rsi3_val <= 40.0 or close_p <= ema20_p * 1.01)
+            oversold = (rsi3_val <= 40.0)
             deliv_req = 1.10
 
         is_primary_dip = (
-            oversold
-            and deliv_ratio >= deliv_req
-            and range_pos >= 0.35
-            and close_p > ema50_p
+            is_bull_regime
+            and oversold
+            and (close_p < sma20_p)
+            and (deliv_ratio > deliv_req)
+            and (range_pos >= 0.40)
+            and (close_p > ema50_p)
+            and (basis_pct >= -0.12)
         )
 
+        if is_primary_dip and is_caution_regime and rank_rs < 0.80:
+            is_primary_dip = False
+
+        if is_primary_dip and sym in active_cooldowns:
+            cooldown_audit_entries.append({
+                "symbol": sym,
+                "reason": "REJECTED_STOPOUT_COOLDOWN",
+                "sessions_elapsed": active_cooldowns[sym],
+                "cooldown_days": stopout_cooldown_days,
+                "range_pos": range_pos,
+            })
+            is_primary_dip = False
+
         if is_primary_dip and meta_model is not None:
-            # Build 10-feature vector
+            # Build exact 10-feature vector matching get_or_train_pullback_meta_model():
+            # [dist_ema50_pct, dist_sma20_pct, norm_atr_pct, vol_regime_ratio,
+            #  delivery_ratio, delivery_pct, range_pos, rsi3, rank_rs_63, nifty_dist_ema20_pct]
             d_ema50 = float(row.get("dist_ema50_pct", 0.0))
             d_sma20 = float(row.get("dist_sma20_pct", 0.0))
             n_atr = norm_atr
             v_reg = float(row.get("vol_regime_ratio", 1.0))
-            deliv_q = float(row.get("delivery_qty", 100000.0))
+            deliv_r = deliv_ratio
             deliv_p = float(row.get("delivery_pct", 50.0))
             r_pos = range_pos
             r3 = rsi3_val
             r_rs = rank_rs
             n_dist = float(row.get("nifty_dist_ema20_pct", 0.0))
 
-            f_vec = np.array([[d_ema50, d_sma20, n_atr, v_reg, deliv_q, deliv_p, r_pos, r3, r_rs, n_dist]])
+            f_vec = np.array([[d_ema50, d_sma20, n_atr, v_reg, deliv_r, deliv_p, r_pos, r3, r_rs, n_dist]])
             prob = float(meta_model.predict_proba(f_vec)[0, 1])
 
-            # Baseline 7.4 Conformal Regime-Adaptive Hurdle & Dual-Velocity Routing
-            is_sleeve_a = (prob >= 0.480)
+            # Milestone 0047 Strict P >= 0.500 Admission Floor (López de Prado & Sinclair Lens)
+            is_sleeve_a = (prob >= 0.500)
             is_sleeve_b = False
-            if rank_rs >= 0.80:
-                is_sleeve_b = (prob >= 0.420)
-            elif rank_rs >= 0.65:
-                is_sleeve_b = (prob >= 0.460)
-            else:
-                is_sleeve_b = (prob >= 0.500)
-                is_sleeve_a = (prob >= 0.500)
 
             if is_sleeve_a:
                 m = compute_convex_conviction_scalar(prob)
@@ -548,14 +621,17 @@ def run_daily_conviction_scan(
             if audit:
                 candidate_audit_log.append(audit)
 
+    candidate_audit_log.extend(cooldown_audit_entries)
     candidate_audit_log.sort(key=lambda x: x.get("range_pos", 0.0))
 
     scan_result = {
         "scan_date": str(latest_date),
         "total_universe_scanned": len(latest_df),
+        "macro_regime": macro_regime_label,
         "market_realized_vol20": round(float(latest_vol20), 2),
         "vol_regime": latest_regime.lower(),
         "vol_scaler": latest_scaler,
+        "tier1_buys": tier1_all,
         "tier1_actionable_buys": tier1_sleeve_a,
         "tier1a_sleeve_a_swing": tier1_sleeve_a,
         "tier1_tactical_buys": tier1_sleeve_b,

@@ -434,3 +434,42 @@ def evaluate_experiment_win_rule(
             "rejection_reason": ", ".join(reasons),
             "delta_calmar_pct": round(delta_calmar, 2),
         }
+
+
+def compute_combined_sample_weights(events_df: pl.DataFrame) -> pl.DataFrame:
+    """Computes AFML Ch. 4 harmonic sample uniqueness combined with linear chronological time-decay.
+
+    For N training events:
+      - u_i = harmonic sample uniqueness in (0, 1] via src.engine.uniqueness.compute_sample_uniqueness()
+      - d_i = 0.5 + 0.5 * (rank(entry_date) / N) in [0.5, 1.0]
+      - w_i = N * (u_i * d_i) / sum(u_j * d_j), guaranteeing sum(w_i) == N
+    """
+    from src.engine.uniqueness import compute_sample_uniqueness
+
+    n = len(events_df)
+    if n == 0:
+        return events_df.with_columns([
+            pl.lit(0.0).alias("uniqueness"),
+            pl.lit(0.0).alias("time_decay"),
+            pl.lit(0.0).alias("sample_weight"),
+        ])
+
+    df_u = compute_sample_uniqueness(events_df)
+    ranks = df_u.select(
+        pl.col("entry_date").cast(pl.Date).rank(method="average").alias("_rank")
+    )["_rank"].to_numpy()
+    d = np.clip(0.5 + 0.5 * (ranks / float(n)), 0.5, 1.0)
+    u = df_u["uniqueness"].to_numpy()
+
+    raw_w = u * d
+    total_w = float(np.sum(raw_w))
+    if total_w > 0.0:
+        w = (raw_w / total_w) * float(n)
+    else:
+        w = np.ones(n, dtype=np.float64)
+
+    return df_u.with_columns([
+        pl.Series("time_decay", d, dtype=pl.Float64),
+        pl.Series("sample_weight", w, dtype=pl.Float64),
+    ])
+

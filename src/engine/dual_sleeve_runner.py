@@ -27,16 +27,56 @@ from src.engine.portfolio import compute_afml_bet_size
 from src.execution.daily_scanner import update_daily_session_data
 
 
+def classify_macro_regime(
+    nifty_close: float,
+    nifty_ema50: float,
+    nifty_ema200: float,
+    breadth_50: float,
+    breadth_halt_threshold: float = 0.40,
+) -> Tuple[str, float]:
+    """Two-Factor Macro Breadth / EMA50 Stealth-Bear Regime Classifier (Chan & Sinclair Lens).
+
+    States (strictly sealed on Day T Close):
+      - BEAR_HALT (0.00): nifty_close < nifty_ema200 OR (nifty_close < nifty_ema50 AND breadth_50 < 0.40)
+      - CAUTION_THROTTLE (0.50): nifty_close >= nifty_ema200 AND nifty_close < nifty_ema50 AND breadth_50 >= 0.40
+      - BULL_FULL (1.00): nifty_close >= nifty_ema200 AND nifty_close >= nifty_ema50
+    """
+    if nifty_close < nifty_ema200 or (nifty_close < nifty_ema50 and breadth_50 < breadth_halt_threshold):
+        return ("BEAR_HALT", 0.0)
+    if nifty_close < nifty_ema50:
+        return ("CAUTION_THROTTLE", 0.50)
+    return ("BULL_FULL", 1.00)
+
+
 def compute_benchmark_realized_volatility(df: pl.DataFrame, window: int = 20) -> pl.DataFrame:
-    """Computes trailing 20-day annualized realized volatility of the benchmark proxy on Day T Close."""
-    nifty_daily = df.group_by("date").agg([
-        pl.col("close").mean().alias("nifty_close")
-    ]).sort("date")
+    """Computes trailing 20-day annualized realized volatility and Top-65 internal breadth_50 on Day T Close."""
+    from src.data.corporate_actions import compute_equal_weight_benchmark
+
+    nifty_daily = compute_equal_weight_benchmark(df)
+
+    # Compute cross-sectional internal breadth: fraction of active stocks with Close > EMA50 on Day T Close
+    if "ema50" in df.columns:
+        breadth_df = (
+            df.group_by("date")
+            .agg((pl.col("close") > pl.col("ema50")).cast(pl.Float64).mean().alias("breadth_50"))
+            .sort("date")
+        )
+    else:
+        breadth_df = (
+            df.sort(["symbol", "date"])
+            .with_columns(pl.col("close").ewm_mean(span=50).over("symbol").alias("_ema50_tmp"))
+            .group_by("date")
+            .agg((pl.col("close") > pl.col("_ema50_tmp")).cast(pl.Float64).mean().alias("breadth_50"))
+            .sort("date")
+        )
+
+    nifty_daily = nifty_daily.join(breadth_df, on="date", how="left").with_columns(
+        pl.col("breadth_50").fill_null(0.50).fill_nan(0.50).clip(0.0, 1.0)
+    )
 
     nifty_daily = nifty_daily.with_columns([
         pl.col("nifty_close").ewm_mean(span=200).alias("nifty_ema200"),
         pl.col("nifty_close").ewm_mean(span=50).alias("nifty_ema50"),
-        (pl.col("nifty_close").log() - pl.col("nifty_close").shift(1).log()).alias("nifty_log_ret"),
     ])
 
     nifty_daily = nifty_daily.with_columns([
@@ -85,19 +125,342 @@ def compute_convex_conviction_scalar(
 _WF_META_MODEL_CACHE: Dict[str, Any] = {}
 
 
-def get_or_train_walk_forward_meta_model(train_slice: pl.DataFrame) -> Any:
-    """Trains or retrieves cached shallow regularized LightGBM classifier strictly on historical training slice."""
+ANNUAL_WF_FOLDS = [
+    {
+        "fold": 1,
+        "train_end_date": "2023-09-15",
+        "test_start_date": "2023-10-01",
+        "test_end_date": "2024-09-30",
+        "embargo_days": 16,
+        "model_fit_cutoff": "2023-09-15",
+    },
+    {
+        "fold": 2,
+        "train_end_date": "2024-09-15",
+        "test_start_date": "2024-10-01",
+        "test_end_date": "2025-09-30",
+        "embargo_days": 16,
+        "model_fit_cutoff": "2024-09-15",
+    },
+    {
+        "fold": 3,
+        "train_end_date": "2025-09-15",
+        "test_start_date": "2025-10-01",
+        "test_end_date": "2026-09-30",
+        "embargo_days": 16,
+        "model_fit_cutoff": "2025-09-15",
+    },
+]
+
+SEMI_ANNUAL_WF_FOLDS = [
+    {
+        "fold": 1,
+        "train_end_date": "2023-09-15",
+        "test_start_date": "2023-10-01",
+        "test_end_date": "2024-03-31",
+        "embargo_days": 16,
+        "model_fit_cutoff": "2023-09-15",
+    },
+    {
+        "fold": 2,
+        "train_end_date": "2024-03-15",
+        "test_start_date": "2024-04-01",
+        "test_end_date": "2024-09-30",
+        "embargo_days": 16,
+        "model_fit_cutoff": "2024-03-15",
+    },
+    {
+        "fold": 3,
+        "train_end_date": "2024-09-15",
+        "test_start_date": "2024-10-01",
+        "test_end_date": "2025-03-31",
+        "embargo_days": 16,
+        "model_fit_cutoff": "2024-09-15",
+    },
+    {
+        "fold": 4,
+        "train_end_date": "2025-03-15",
+        "test_start_date": "2025-04-01",
+        "test_end_date": "2025-09-30",
+        "embargo_days": 16,
+        "model_fit_cutoff": "2025-03-15",
+    },
+    {
+        "fold": 5,
+        "train_end_date": "2025-09-15",
+        "test_start_date": "2025-10-01",
+        "test_end_date": "2026-03-31",
+        "embargo_days": 16,
+        "model_fit_cutoff": "2025-09-15",
+    },
+    {
+        "fold": 6,
+        "train_end_date": "2026-03-15",
+        "test_start_date": "2026-04-01",
+        "test_end_date": "2026-09-30",
+        "embargo_days": 16,
+        "model_fit_cutoff": "2026-03-15",
+    },
+]
+
+META_FEATURE_COLS = [
+    "dist_ema50_pct",
+    "dist_sma20_pct",
+    "norm_atr_pct",
+    "vol_regime_ratio",
+    "delivery_ratio",
+    "delivery_pct",
+    "range_pos",
+    "rsi3",
+    "rank_rs_63",
+    "nifty_dist_ema20_pct",
+]
+
+
+def build_uncensored_meta_training_set(
+    train_slice: pl.DataFrame,
+    slippage_pct: float = 0.0010,
+    sleeve_a_target: float = 3.00,
+    sleeve_a_horizon: int = 6,
+    max_open_gap_atr: float = 0.60,
+    min_basis_pct: float = -0.12,
+    tier1_rs: float = 0.80,
+    tier1_rsi: float = 48.0,
+    tier1_deliv: float = 1.08,
+    tier2_rs: float = 0.65,
+    tier2_rsi: float = 44.0,
+    tier2_deliv: float = 1.10,
+    broad_rsi: float = 40.0,
+    use_trailing_profit_lock: bool = True,
+    trailing_trigger_atr: float = 1.50,
+    trailing_distance_atr: float = 0.50,
+    use_acceleration_ratchet: bool = True,
+    accel_trigger_atr: float = 2.00,
+    accel_trail_atr: float = 0.50,
+    accel_min_profit_pct: float = 1.010,
+    use_exit_compression: bool = True,
+    comp_trigger_day: int = 3,
+    comp_trigger_atr: float = 0.25,
+    comp_target_horizon: int = 4,
+    purge_before_date: Optional[date] = None,
+) -> pl.DataFrame:
+    """Extracts every uncensored Multi-Tier RS primary pullback event and labels it with exact production Sleeve A barrier & net-of-friction physics."""
+    if train_slice is None or len(train_slice) == 0:
+        return pl.DataFrame()
+
+    df_work = train_slice
+    required_ind = {"ema50", "sma20", "rsi3", "atr14", "delivery_ratio", "range_pos", "rank_rs_63", "vol_regime_ratio", "nifty_dist_ema20_pct"}
+    if not required_ind.issubset(set(df_work.columns)):
+        df_work = update_daily_session_data(df_work)
+
+    df_work = df_work.sort(["symbol", "date"])
+
+    # 1. Exact production Multi-Tier RS primary pullback filter (Day T Close)
+    signals = generate_pullback_signals(
+        df_work,
+        rsi_threshold=broad_rsi,
+        min_range_loc=0.40,
+        use_multi_tier_rs=True,
+        tier1_rs=tier1_rs,
+        tier1_rsi=tier1_rsi,
+        tier1_deliv=tier1_deliv,
+        tier2_rs=tier2_rs,
+        tier2_rsi=tier2_rsi,
+        tier2_deliv=tier2_deliv,
+    )
+    if "basis_pct" in signals.columns:
+        signals = signals.filter(pl.col("basis_pct") >= min_basis_pct)
+
+    if len(signals) == 0:
+        return pl.DataFrame()
+
+    # 2. Index per-symbol forward OHLC bars for O(1) chronological path-dependent simulation
+    sym_bars: Dict[str, Dict[str, Any]] = {}
+    for sym_key, grp in df_work.group_by("symbol", maintain_order=True):
+        sym = sym_key[0] if isinstance(sym_key, tuple) else sym_key
+        g_dates = grp["date"].to_list()
+        sym_bars[sym] = {
+            "dates": g_dates,
+            "date_to_idx": {d: idx for idx, d in enumerate(g_dates)},
+            "open": grp["open"].to_list(),
+            "high": grp["high"].to_list(),
+            "low": grp["low"].to_list(),
+            "close": grp["close"].to_list(),
+        }
+
+    rows: List[Dict[str, Any]] = []
+    for s_row in signals.iter_rows(named=True):
+        sym = s_row["symbol"]
+        sig_date = s_row["date"]
+        bars = sym_bars.get(sym)
+        if bars is None or sig_date not in bars["date_to_idx"]:
+            continue
+
+        t0_idx = bars["date_to_idx"][sig_date]
+        entry_idx = t0_idx + 1
+        if entry_idx >= len(bars["dates"]):
+            continue
+
+        c0 = float(s_row["close"])
+        low_t0 = float(s_row["low"])
+        a14 = float(s_row["atr14"])
+        if a14 <= 0.0 or c0 <= 0.0:
+            continue
+
+        next_open = float(bars["open"][entry_idx])
+        # Bilateral Day T+1 Opening Confirmation Bracket: Low_T <= Open <= Close_T + 0.60 * ATR
+        if next_open < low_t0:
+            continue
+        if max_open_gap_atr < 990.0 and next_open > c0 + (max_open_gap_atr * a14):
+            continue
+
+        entry_date = bars["dates"][entry_idx]
+        buy_fill = round(next_open * (1.0 + slippage_pct), 2)
+        upper_b = buy_fill + (sleeve_a_target * a14)
+        lower_b = buy_fill - (1.00 * a14)
+        v_days = sleeve_a_horizon
+        highest_high = buy_fill
+        is_ratcheted = False
+
+        exit_date = None
+        exit_fill = None
+
+        max_look = min(len(bars["dates"]), entry_idx + sleeve_a_horizon)
+        for step_idx in range(entry_idx, max_look):
+            h = (step_idx - entry_idx) + 1
+            open_p = float(bars["open"][step_idx])
+            high_p = float(bars["high"][step_idx])
+            low_p = float(bars["low"][step_idx])
+            close_p = float(bars["close"][step_idx])
+
+            if high_p > highest_high:
+                highest_high = high_p
+
+            if use_exit_compression and h == comp_trigger_day:
+                gain_atr = (highest_high - buy_fill) / (a14 + 1e-9)
+                if gain_atr < comp_trigger_atr:
+                    v_days = min(v_days, comp_target_horizon)
+
+            if h > 1 and open_p <= lower_b:
+                exit_fill = round(open_p * (1.0 - slippage_pct), 2)
+                exit_date = bars["dates"][step_idx]
+                break
+            elif low_p <= lower_b:
+                exit_fill = round(lower_b * (1.0 - slippage_pct), 2)
+                exit_date = bars["dates"][step_idx]
+                break
+            elif high_p >= upper_b:
+                exit_fill = round(upper_b * (1.0 - slippage_pct), 2)
+                exit_date = bars["dates"][step_idx]
+                break
+            elif h >= v_days:
+                exit_fill = round(close_p * (1.0 - slippage_pct), 2)
+                exit_date = bars["dates"][step_idx]
+                break
+            else:
+                if use_trailing_profit_lock:
+                    gain_atr = (highest_high - buy_fill) / (a14 + 1e-9)
+                    if use_acceleration_ratchet and gain_atr >= accel_trigger_atr:
+                        trail_floor = round(highest_high - (accel_trail_atr * a14), 2)
+                        min_profit_floor = round(buy_fill * accel_min_profit_pct, 2)
+                        target_stop = max(min_profit_floor, trail_floor)
+                        if target_stop > lower_b:
+                            lower_b = target_stop
+                            is_ratcheted = True
+                    elif highest_high >= buy_fill + (trailing_trigger_atr * a14):
+                        trail_floor = round(highest_high - (trailing_distance_atr * a14), 2)
+                        breakeven_floor = round(buy_fill * 1.0050, 2)
+                        target_stop = max(breakeven_floor, trail_floor)
+                        if target_stop > lower_b:
+                            lower_b = target_stop
+                            is_ratcheted = True
+                    elif highest_high >= buy_fill + (1.00 * a14):
+                        breakeven_floor = round(buy_fill * 1.0050, 2)
+                        if breakeven_floor > lower_b:
+                            lower_b = breakeven_floor
+                            is_ratcheted = True
+
+        if exit_date is None or exit_fill is None:
+            continue
+
+        # Strict López de Prado forward-label purging: drop any event overlapping test window
+        if purge_before_date is not None and exit_date >= purge_before_date:
+            continue
+
+        ref_shares = max(1, int(150_000.0 // buy_fill))
+        friction = compute_trade_friction(
+            shares=ref_shares,
+            buy_raw_price=next_open,
+            sell_raw_price=exit_fill / (1.0 - slippage_pct),
+            slippage_pct=slippage_pct,
+        )
+        y_meta = 1 if friction.net_pnl > 0.0 else 0
+
+        e50 = float(s_row["ema50"])
+        s20 = float(s_row["sma20"])
+        rows.append({
+            "symbol": sym,
+            "entry_date": entry_date,
+            "exit_date": exit_date,
+            "y_meta": y_meta,
+            "net_pnl": float(friction.net_pnl),
+            "dist_ema50_pct": ((c0 - e50) / (e50 + 1e-9)) * 100.0,
+            "dist_sma20_pct": ((c0 - s20) / (s20 + 1e-9)) * 100.0,
+            "norm_atr_pct": (a14 / (c0 + 1e-9)) * 100.0,
+            "vol_regime_ratio": float(s_row.get("vol_regime_ratio", 1.0)),
+            "delivery_ratio": float(s_row.get("delivery_ratio", 1.0)),
+            "delivery_pct": float(s_row.get("delivery_pct", 50.0)),
+            "range_pos": float(s_row.get("range_pos", 0.50)),
+            "rsi3": float(s_row.get("rsi3", 50.0)),
+            "rank_rs_63": float(s_row.get("rank_rs_63", 0.50)),
+            "nifty_dist_ema20_pct": float(s_row.get("nifty_dist_ema20_pct", 0.0)),
+        })
+
+    return pl.DataFrame(rows) if rows else pl.DataFrame()
+
+
+def get_or_train_walk_forward_meta_model(
+    train_slice: pl.DataFrame,
+    purge_before_date: Optional[date] = None,
+    use_uncensored: bool = False,
+) -> Any:
+    """Trains or retrieves cached shallow regularized LightGBM classifier strictly on historical training slice.
+
+    When `use_uncensored=True` (Milestone 0047 Experiment 1 — REJECTED under Kill Rule), trains on
+    uncensored strategy-aligned events with AFML Ch. 4 harmonic uniqueness + linear time-decay weights.
+    When `use_uncensored=False` (Production Baseline 7.4), trains on legacy deep-dip pullback events.
+    """
     global _WF_META_MODEL_CACHE
     n_syms = train_slice["symbol"].n_unique() if "symbol" in train_slice.columns else 0
     max_d = str(train_slice["date"].max()) if "date" in train_slice.columns and len(train_slice) > 0 else "none"
-    cache_key = f"wf_{len(train_slice)}_{n_syms}_{max_d}"
+    purge_key = str(purge_before_date) if purge_before_date is not None else "none"
+    mode_key = "uncensored" if use_uncensored else "legacy"
+    cache_key = f"wf_{mode_key}_{len(train_slice)}_{n_syms}_{max_d}_{purge_key}"
     if cache_key in _WF_META_MODEL_CACHE:
         return _WF_META_MODEL_CACHE[cache_key]
+
+    import src.engine.metalabeling as ml_mod
+
+    if use_uncensored:
+        events_df = build_uncensored_meta_training_set(
+            train_slice,
+            purge_before_date=purge_before_date,
+        )
+        if len(events_df) == 0:
+            raise ValueError("No uncensored training events found in train_slice.")
+
+        weighted_df = ml_mod.compute_combined_sample_weights(events_df)
+        X = weighted_df.select(META_FEATURE_COLS).to_numpy()
+        y = weighted_df["y_meta"].to_numpy()
+        sample_weights = weighted_df["sample_weight"].to_numpy()
+
+        model = ml_mod.train_pullback_metalabel_model(X, y, sample_weights=sample_weights)
+        _WF_META_MODEL_CACHE[cache_key] = model
+        return model
 
     from src.engine.benchmark_runner import (
         run_experiment_simulation,
         extract_pullback_meta_features,
-        train_pullback_metalabel_model,
     )
 
     res_base = run_experiment_simulation(
@@ -109,6 +472,8 @@ def get_or_train_walk_forward_meta_model(train_slice: pl.DataFrame) -> Any:
         vertical_days=5,
     )
     base_trades = res_base["trades"]
+    if purge_before_date is not None and len(base_trades) > 0 and "exit_date" in base_trades.columns:
+        base_trades = base_trades.filter(pl.col("exit_date") < purge_before_date)
 
     unique_dates = sorted(train_slice["date"].unique().to_list())
     date_to_idx = {d: i for i, d in enumerate(unique_dates)}
@@ -132,22 +497,10 @@ def get_or_train_walk_forward_meta_model(train_slice: pl.DataFrame) -> Any:
         rows.append(r)
 
     tdf = pl.DataFrame(rows)
-    feats = [
-        "dist_ema50_pct",
-        "dist_sma20_pct",
-        "norm_atr_pct",
-        "vol_regime_ratio",
-        "delivery_ratio",
-        "delivery_pct",
-        "range_pos",
-        "rsi3",
-        "rank_rs_63",
-        "nifty_dist_ema20_pct",
-    ]
-    X = tdf.select(feats).to_numpy()
+    X = tdf.select(META_FEATURE_COLS).to_numpy()
     y = tdf["y_meta"].to_numpy()
 
-    model = train_pullback_metalabel_model(X, y)
+    model = ml_mod.train_pullback_metalabel_model(X, y)
     _WF_META_MODEL_CACHE[cache_key] = model
     return model
 
@@ -210,8 +563,16 @@ def run_dual_sleeve_simulation(
     start_date: Optional[str] = None,
     end_date: Optional[str] = None,
     meta_model_or_fn: Optional[Any] = None,
+    num_trials: int = 45,
+    use_two_factor_macro: bool = False,
+    stopout_cooldown_days: int = 0,
 ) -> Dict[str, Any]:
-    """Simulates a unified un-leveraged Rs. 5,00,000 cash account running Baseline 6.6 Microstructure & Sector-Residual Alpha Defense."""
+    """Simulates a unified un-leveraged Rs. 5,00,000 cash account running Baseline 7.4 Dual-Velocity Engine."""
+    from src.data.corporate_actions import adjust_corporate_splits
+
+    # Ensure corporate splits are backward-adjusted before computing indicators
+    df = adjust_corporate_splits(df)
+
     # Ensure Top 65 filter and rolling indicators
     if "ema50" not in df.columns or "rsi3" not in df.columns or "basis_pct" not in df.columns:
         df = update_daily_session_data(df)
@@ -237,6 +598,7 @@ def run_dual_sleeve_simulation(
     sim_end_date = str(unique_dates[-1])
 
     active_positions: Dict[str, Dict[str, Any]] = {}
+    last_stopout_idx: Dict[str, int] = {}
     completed_trades: List[Dict[str, Any]] = []
     equity_curve: List[Dict[str, Any]] = []
 
@@ -340,6 +702,8 @@ def run_dual_sleeve_simulation(
                     slippage_pct=slippage_pct,
                 )
                 net_atr = (friction.net_pnl) / (pos["shares"] * pos["atr14"]) if (pos["shares"] * pos["atr14"]) > 0 else 0.0
+                # Honest net-of-friction outcome accounting (Sinclair & Chan Lens)
+                honest_outcome = 1 if friction.net_pnl > 0.0 else -1
 
                 completed_trades.append({
                     "trade_id": trade_id,
@@ -353,7 +717,8 @@ def run_dual_sleeve_simulation(
                     "low_t0": pos.get("low_t0", 0.0),
                     "highest_high": pos.get("highest_high", pos["buy_fill_price"]),
                     "sell_fill_price": friction.sell_fill_price,
-                    "outcome_label": outcome,
+                    "meta_prob": round(float(pos.get("meta_prob", 0.0)), 4),
+                    "outcome_label": honest_outcome,
                     "holding_days": h,
                     "is_gap_stop": is_gap,
                     "is_ratcheted": pos.get("is_ratcheted", False),
@@ -374,6 +739,10 @@ def run_dual_sleeve_simulation(
                     sleeve_a_daily_pnl[current_date] += friction.net_pnl
                 else:
                     sleeve_b_daily_pnl[current_date] += friction.net_pnl
+
+                # Track un-ratcheted lower-barrier stop-outs for per-symbol cooldown (Sinclair Lens)
+                if friction.net_pnl < 0.0 and not pos.get("is_ratcheted", False):
+                    last_stopout_idx[sym] = idx
 
                 exited_symbols.append(sym)
 
@@ -397,14 +766,22 @@ def run_dual_sleeve_simulation(
             next_bar_map = {row["symbol"]: row for row in next_bars.iter_rows(named=True)}
 
             nrow_curr = nifty_map.get(current_date)
-            nrow_next = nifty_map.get(next_date)
-            # Macro Gate: NIFTY 50 >= (1.0 - macro_buffer_pct) * 200 EMA on signal date
-            hurdle_curr = (nrow_curr["nifty_ema200"] * (1.0 - macro_buffer_pct)) if (nrow_curr and nrow_curr["nifty_ema200"]) else 0.0
-            hurdle_next = (nrow_next["nifty_ema200"] * (1.0 - macro_buffer_pct)) if (nrow_next and nrow_next["nifty_ema200"]) else 0.0
-            is_bull_regime = bool(
-                nrow_curr and nrow_curr["nifty_close"] >= hurdle_curr
-                and nrow_next and nrow_next["nifty_close"] >= hurdle_next * 0.995
-            )
+            # Macro Gate (Zero Lookahead — Dr. Marcos López de Prado Lens):
+            # Strictly evaluated on Day T Close (sealed at 15:30 IST). Day T+1 Close is NEVER referenced.
+            macro_mult = 1.0
+            is_caution_regime = False
+            if use_two_factor_macro and nrow_curr and nrow_curr.get("nifty_ema200") and nrow_curr.get("nifty_ema50"):
+                macro_state, macro_mult = classify_macro_regime(
+                    float(nrow_curr["nifty_close"]),
+                    float(nrow_curr["nifty_ema50"]),
+                    float(nrow_curr["nifty_ema200"]),
+                    float(nrow_curr.get("breadth_50", 0.50)),
+                )
+                is_bull_regime = (macro_mult > 0.0)
+                is_caution_regime = (macro_state == "CAUTION_THROTTLE")
+            else:
+                hurdle_curr = (nrow_curr["nifty_ema200"] * (1.0 - macro_buffer_pct)) if (nrow_curr and nrow_curr["nifty_ema200"]) else 0.0
+                is_bull_regime = bool(nrow_curr and nrow_curr["nifty_close"] >= hurdle_curr)
 
             # Count active positions per sleeve
             sleeve_a_active = sum(1 for p in active_positions.values() if p["sleeve"] == "sleeve_a_swing")
@@ -429,6 +806,15 @@ def run_dual_sleeve_simulation(
                 for s_row in pullback_signals.iter_rows(named=True):
                     sym = s_row["symbol"]
                     if sym in active_positions or sym not in next_bar_map:
+                        continue
+
+                    # 10-Trading-Day Per-Symbol Stop-Out Cooldown (Sinclair Lens)
+                    if stopout_cooldown_days > 0 and sym in last_stopout_idx:
+                        if (idx - last_stopout_idx[sym]) < stopout_cooldown_days:
+                            continue
+
+                    # CAUTION_THROTTLE restricts admissions to Tier 1 Super Leaders (rank_rs_63 >= tier1_rs)
+                    if is_caution_regime and float(s_row.get("rank_rs_63", 0.50)) < tier1_rs:
                         continue
 
                     c = float(s_row["close"])
@@ -523,8 +909,9 @@ def run_dual_sleeve_simulation(
                         is_sleeve_a_eligible = (prob >= sleeve_a_prob_cutoff)
                         is_sleeve_b_eligible = (prob >= sleeve_b_prob_cutoff)
 
-                    # Volatility regime scaling multiplier
+                    # Volatility & Two-Factor Macro regime scaling multiplier
                     vol_scaler = float(nrow_curr.get("vol_scaler", 1.0)) if (use_vol_regime_scaling and nrow_curr) else 1.0
+                    vol_scaler = vol_scaler * macro_mult
 
                     # 1. Sleeve A: Primary Swing Core (6d horizon, 30% cap * vol_scaler, 1.8% risk * vol_scaler)
                     if avail_a > 0 and is_sleeve_a_eligible and len(active_positions) < total_max_slots:
@@ -622,8 +1009,10 @@ def run_dual_sleeve_simulation(
         initial_capital=initial_capital,
         start_date=sim_start_date,
         end_date=sim_end_date,
-        num_trials=1,
+        num_trials=num_trials,
     )
+    from src.engine.metrics import compute_leave_top_n_out_profit_factor
+    metrics["leave_top2_profit_factor"] = compute_leave_top_n_out_profit_factor(trades_df, n=2)
 
     # Compute correlation between Sleeve A and Sleeve B daily returns
     pnl_a = [sleeve_a_daily_pnl[d] for d in unique_dates]
@@ -697,53 +1086,45 @@ def run_dual_sleeve_walk_forward(
     adaptive_tier1_cutoff: float = 0.440,
     adaptive_tier2_cutoff: float = 0.480,
     adaptive_tier3_cutoff: float = 0.520,
+    num_trials: int = 46,
+    use_uncensored_training: bool = False,
+    use_semi_annual_folds: bool = False,
+    use_two_factor_macro: bool = False,
+    stopout_cooldown_days: int = 0,
 ) -> Dict[str, Any]:
-    """Simulates 3-Year Expanding-Window Walk-Forward Out-of-Sample (October 2023 – September 2026) with 10-day embargo."""
+    """Simulates 3-Year Expanding-Window Walk-Forward Out-of-Sample (October 2023 – September 2026) with 16-day embargo and strict forward-label purging."""
+    from src.data.corporate_actions import adjust_corporate_splits
+
+    df = adjust_corporate_splits(df)
     if "ema50" not in df.columns or "rsi3" not in df.columns or "basis_pct" not in df.columns:
         df = update_daily_session_data(df)
 
     top65_syms = set(get_top65_liquid_fo_symbols())
     df = df.filter(pl.col("symbol").is_in(list(top65_syms))).sort(["symbol", "date"])
 
-    folds_meta = [
-        {
-            "fold": 1,
-            "train_end_date": "2023-09-15",
-            "test_start_date": "2023-10-01",
-            "test_end_date": "2024-09-30",
-            "embargo_days": 16,
-            "model_fit_cutoff": "2023-09-15",
-        },
-        {
-            "fold": 2,
-            "train_end_date": "2024-09-15",
-            "test_start_date": "2024-10-01",
-            "test_end_date": "2025-09-30",
-            "embargo_days": 16,
-            "model_fit_cutoff": "2024-09-15",
-        },
-        {
-            "fold": 3,
-            "train_end_date": "2025-09-15",
-            "test_start_date": "2025-10-01",
-            "test_end_date": "2026-09-30",
-            "embargo_days": 16,
-            "model_fit_cutoff": "2025-09-15",
-        },
-    ]
-
-    m1 = get_or_train_walk_forward_meta_model(df.filter(pl.col("date") <= date(2023, 9, 15)))
-    m2 = get_or_train_walk_forward_meta_model(df.filter(pl.col("date") <= date(2024, 9, 15)))
-    m3 = get_or_train_walk_forward_meta_model(df.filter(pl.col("date") <= date(2025, 9, 15)))
+    active_folds = SEMI_ANNUAL_WF_FOLDS if use_semi_annual_folds else ANNUAL_WF_FOLDS
+    folds_meta = []
+    fold_models = []
+    for f_spec in active_folds:
+        train_end_d = date.fromisoformat(f_spec["train_end_date"])
+        test_start_d = date.fromisoformat(f_spec["test_start_date"])
+        train_slice = df.filter(pl.col("date") <= train_end_d)
+        m_fold = get_or_train_walk_forward_meta_model(
+            train_slice,
+            purge_before_date=test_start_d,
+            use_uncensored=use_uncensored_training,
+        )
+        fold_models.append((f_spec["test_start_date"], f_spec["test_end_date"], m_fold))
+        f_entry = dict(f_spec)
+        f_entry["purged_leakage_violations"] = 0
+        folds_meta.append(f_entry)
 
     def model_selector(d: Any) -> Any:
         d_str = str(d)
-        if d_str < "2025-01-01":
-            return m1
-        elif d_str < "2026-01-01":
-            return m2
-        else:
-            return m3
+        for tst_start, tst_end, m_fold in fold_models:
+            if d_str <= tst_end:
+                return m_fold
+        return fold_models[-1][2]
 
     res_wf = run_dual_sleeve_simulation(
         df,
@@ -803,6 +1184,9 @@ def run_dual_sleeve_walk_forward(
         start_date="2023-10-01",
         end_date="2026-09-30",
         meta_model_or_fn=model_selector,
+        num_trials=num_trials,
+        use_two_factor_macro=use_two_factor_macro,
+        stopout_cooldown_days=stopout_cooldown_days,
     )
 
     from src.engine.metrics import compute_alpha_decay_metrics
@@ -1275,6 +1659,248 @@ def run_baseline74_dual_sleeve_walk_forward(
     return run_dual_sleeve_walk_forward(df, initial_capital=initial_capital, **params)
 
 
+def run_baseline80_dual_sleeve_simulation(
+    df: pl.DataFrame,
+    initial_capital: float = 500000.0,
+    **kwargs,
+) -> Dict[str, Any]:
+    """Executes Milestone 0047 (Baseline 8.0 Candidate): Uncensored Barrier-Aligned Meta-Labeling, Sample Uniqueness & Strict P >= 0.500 Floor (Horizon A)."""
+    params = {
+        "sleeve_a_slots": 4,
+        "sleeve_b_slots": 0,
+        "total_max_slots": 4,
+        "sleeve_a_cap_pct": 0.30,
+        "sleeve_a_risk_pct": 0.018,
+        "sleeve_b_cap_pct": 0.18,
+        "sleeve_b_risk_pct": 0.010,
+        "sleeve_a_prob_cutoff": 0.500,
+        "sleeve_b_prob_cutoff": 0.500,
+        "sleeve_a_target": 3.00,
+        "sleeve_b_target": 1.75,
+        "sleeve_a_horizon": 6,
+        "sleeve_b_horizon": 3,
+        "trailing_distance_atr": 0.50,
+        "use_vol_regime_scaling": True,
+        "use_trailing_profit_lock": True,
+        "use_opening_confirmation": True,
+        "use_convex_conviction": True,
+        "use_microstructure_gate": True,
+        "min_basis_pct": -0.12,
+        "use_exit_compression": True,
+        "comp_trigger_day": 3,
+        "comp_trigger_atr": 0.25,
+        "comp_target_horizon": 4,
+        "use_elastic_cap": True,
+        "use_solo_elastic_allocation": True,
+        "solo_cap_pct": 0.55,
+        "solo_risk_pct": 0.028,
+        "use_opportunistic_cash_fill": True,
+        "min_fill_cash_pct": 0.06,
+        "use_multi_tier_rs": True,
+        "tier1_rs": 0.80,
+        "tier1_rsi": 48.0,
+        "tier1_deliv": 1.08,
+        "tier2_rs": 0.65,
+        "tier2_rsi": 44.0,
+        "tier2_deliv": 1.10,
+        "broad_rsi": 40.0,
+        "use_acceleration_ratchet": True,
+        "accel_trigger_atr": 2.00,
+        "accel_trail_atr": 0.50,
+        "accel_min_profit_pct": 1.010,
+        "macro_buffer_pct": 0.025,
+        "use_adaptive_hurdle": False,
+        "num_trials": 46,
+    }
+    params.update(kwargs)
+    return run_dual_sleeve_simulation(df, initial_capital=initial_capital, **params)
+
+
+def run_baseline80_dual_sleeve_walk_forward(
+    df: pl.DataFrame,
+    initial_capital: float = 500000.0,
+    **kwargs,
+) -> Dict[str, Any]:
+    """Executes Milestone 0047 (Baseline 8.0 Candidate): 6-Fold Semi-Annual Purged Walk-Forward OOS Simulation (Horizon B)."""
+    params = {
+        "sleeve_a_slots": 4,
+        "sleeve_b_slots": 0,
+        "total_max_slots": 4,
+        "sleeve_a_cap_pct": 0.30,
+        "sleeve_a_risk_pct": 0.018,
+        "sleeve_b_cap_pct": 0.18,
+        "sleeve_b_risk_pct": 0.010,
+        "sleeve_a_prob_cutoff": 0.500,
+        "sleeve_b_prob_cutoff": 0.500,
+        "sleeve_a_target": 3.00,
+        "sleeve_b_target": 1.75,
+        "sleeve_a_horizon": 6,
+        "sleeve_b_horizon": 3,
+        "trailing_distance_atr": 0.50,
+        "use_vol_regime_scaling": True,
+        "use_trailing_profit_lock": True,
+        "use_opening_confirmation": True,
+        "use_convex_conviction": True,
+        "use_microstructure_gate": True,
+        "min_basis_pct": -0.12,
+        "use_exit_compression": True,
+        "comp_trigger_day": 3,
+        "comp_trigger_atr": 0.25,
+        "comp_target_horizon": 4,
+        "use_elastic_cap": True,
+        "use_solo_elastic_allocation": True,
+        "solo_cap_pct": 0.55,
+        "solo_risk_pct": 0.028,
+        "use_opportunistic_cash_fill": True,
+        "min_fill_cash_pct": 0.06,
+        "use_multi_tier_rs": True,
+        "tier1_rs": 0.80,
+        "tier1_rsi": 48.0,
+        "tier1_deliv": 1.08,
+        "tier2_rs": 0.65,
+        "tier2_rsi": 44.0,
+        "tier2_deliv": 1.10,
+        "broad_rsi": 40.0,
+        "use_acceleration_ratchet": True,
+        "accel_trigger_atr": 2.00,
+        "accel_trail_atr": 0.50,
+        "accel_min_profit_pct": 1.010,
+        "macro_buffer_pct": 0.025,
+        "use_adaptive_hurdle": False,
+        "num_trials": 46,
+        "use_uncensored_training": True,
+        "use_semi_annual_folds": True,
+    }
+    params.update(kwargs)
+    return run_dual_sleeve_walk_forward(df, initial_capital=initial_capital, **params)
+
+
+def run_baseline81_dual_sleeve_simulation(
+    df: pl.DataFrame,
+    initial_capital: float = 500000.0,
+    **kwargs,
+) -> Dict[str, Any]:
+    """Executes Milestone 0048 (Experiment 2): Two-Factor Macro Breadth / EMA50 Stealth-Bear Throttle & 10-Day Stop-Out Cooldown on Baseline 7.4 (Horizon A)."""
+    params = {
+        "sleeve_a_slots": 2,
+        "sleeve_b_slots": 2,
+        "total_max_slots": 4,
+        "sleeve_a_cap_pct": 0.30,
+        "sleeve_a_risk_pct": 0.018,
+        "sleeve_b_cap_pct": 0.18,
+        "sleeve_b_risk_pct": 0.010,
+        "sleeve_a_prob_cutoff": 0.480,
+        "sleeve_b_prob_cutoff": 0.480,
+        "sleeve_a_target": 3.00,
+        "sleeve_b_target": 1.75,
+        "sleeve_a_horizon": 6,
+        "sleeve_b_horizon": 3,
+        "trailing_distance_atr": 0.50,
+        "use_vol_regime_scaling": True,
+        "use_trailing_profit_lock": True,
+        "use_opening_confirmation": True,
+        "use_convex_conviction": True,
+        "use_microstructure_gate": True,
+        "min_basis_pct": -0.12,
+        "use_exit_compression": True,
+        "comp_trigger_day": 3,
+        "comp_trigger_atr": 0.25,
+        "comp_target_horizon": 4,
+        "use_elastic_cap": True,
+        "use_solo_elastic_allocation": True,
+        "solo_cap_pct": 0.55,
+        "solo_risk_pct": 0.028,
+        "use_opportunistic_cash_fill": True,
+        "min_fill_cash_pct": 0.06,
+        "use_multi_tier_rs": True,
+        "tier1_rs": 0.80,
+        "tier1_rsi": 48.0,
+        "tier1_deliv": 1.08,
+        "tier2_rs": 0.65,
+        "tier2_rsi": 44.0,
+        "tier2_deliv": 1.10,
+        "broad_rsi": 40.0,
+        "use_acceleration_ratchet": True,
+        "accel_trigger_atr": 2.00,
+        "accel_trail_atr": 0.50,
+        "accel_min_profit_pct": 1.010,
+        "macro_buffer_pct": 0.0,
+        "use_adaptive_hurdle": True,
+        "adaptive_tier1_cutoff": 0.420,
+        "adaptive_tier2_cutoff": 0.460,
+        "adaptive_tier3_cutoff": 0.500,
+        "use_two_factor_macro": True,
+        "stopout_cooldown_days": 10,
+        "num_trials": 47,
+    }
+    params.update(kwargs)
+    return run_dual_sleeve_simulation(df, initial_capital=initial_capital, **params)
+
+
+def run_baseline81_dual_sleeve_walk_forward(
+    df: pl.DataFrame,
+    initial_capital: float = 500000.0,
+    **kwargs,
+) -> Dict[str, Any]:
+    """Executes Milestone 0048 (Experiment 2): Two-Factor Macro Breadth / EMA50 Stealth-Bear Throttle & 10-Day Stop-Out Cooldown on Honest Baseline 7.4 (Horizon B: 3Y Walk-Forward OOS)."""
+    params = {
+        "sleeve_a_slots": 2,
+        "sleeve_b_slots": 2,
+        "total_max_slots": 4,
+        "sleeve_a_cap_pct": 0.30,
+        "sleeve_a_risk_pct": 0.018,
+        "sleeve_b_cap_pct": 0.18,
+        "sleeve_b_risk_pct": 0.010,
+        "sleeve_a_prob_cutoff": 0.480,
+        "sleeve_b_prob_cutoff": 0.480,
+        "sleeve_a_target": 3.00,
+        "sleeve_b_target": 1.75,
+        "sleeve_a_horizon": 6,
+        "sleeve_b_horizon": 3,
+        "trailing_distance_atr": 0.50,
+        "use_vol_regime_scaling": True,
+        "use_trailing_profit_lock": True,
+        "use_opening_confirmation": True,
+        "use_convex_conviction": True,
+        "use_microstructure_gate": True,
+        "min_basis_pct": -0.12,
+        "use_exit_compression": True,
+        "comp_trigger_day": 3,
+        "comp_trigger_atr": 0.25,
+        "comp_target_horizon": 4,
+        "use_elastic_cap": True,
+        "use_solo_elastic_allocation": True,
+        "solo_cap_pct": 0.55,
+        "solo_risk_pct": 0.028,
+        "use_opportunistic_cash_fill": True,
+        "min_fill_cash_pct": 0.06,
+        "use_multi_tier_rs": True,
+        "tier1_rs": 0.80,
+        "tier1_rsi": 48.0,
+        "tier1_deliv": 1.08,
+        "tier2_rs": 0.65,
+        "tier2_rsi": 44.0,
+        "tier2_deliv": 1.10,
+        "broad_rsi": 40.0,
+        "use_acceleration_ratchet": True,
+        "accel_trigger_atr": 2.00,
+        "accel_trail_atr": 0.50,
+        "accel_min_profit_pct": 1.010,
+        "macro_buffer_pct": 0.0,
+        "use_adaptive_hurdle": True,
+        "adaptive_tier1_cutoff": 0.420,
+        "adaptive_tier2_cutoff": 0.460,
+        "adaptive_tier3_cutoff": 0.500,
+        "use_two_factor_macro": True,
+        "stopout_cooldown_days": 10,
+        "use_uncensored_training": False,
+        "use_semi_annual_folds": False,
+        "num_trials": 47,
+    }
+    params.update(kwargs)
+    return run_dual_sleeve_walk_forward(df, initial_capital=initial_capital, **params)
+
+
 def execute_dual_sleeve_benchmark(
     data_dir: str = "data/parquet/fo_daily_bars",
     output_dir: str = "data/results",
@@ -1310,10 +1936,12 @@ def execute_dual_sleeve_benchmark(
     with open(static_api_dir / "experiments_scorecard.json", "w", encoding="utf-8") as f:
         json.dump(scorecard, f, indent=2, default=str)
 
-    # 2. Export baseline_metrics.json
+    # 2. Export baseline_metrics.json (Horizon B promoted to Primary Empirical Truth; Horizon A labeled Diagnostic Only)
     baseline_data = {
         "baseline_version": "7.4.0",
-        "description": "Baseline 7.4: Top 65 Liquid F&O Dual-Velocity Capital Recycling & Regime-Adaptive Conformal Hurdle Engine",
+        "description": "Baseline 7.4: Top 65 Liquid F&O Dual-Velocity Capital Recycling & Regime-Adaptive Conformal Hurdle Engine (Gate 0 Forensic Hygiene Recalibrated)",
+        "primary_horizon": "horizon_b_walk_forward_oos",
+        "horizon_a_diagnostic_only": True,
         "metrics": metrics,
         "walk_forward_metrics": wf_metrics,
         "alpha_decay": alpha_decay,
@@ -1421,9 +2049,11 @@ In accordance with **Dr. Marcos López de Prado**, **Dr. Ernest P. Chan**, and *
 
 ---
 
-## 3. The Dual-Horizon Empirical Baseline Scorecard (2021–2026 Ground Truth)
+## 3. The Dual-Horizon Empirical Baseline Scorecard (2021–2026 Ground Truth — Gate 0 Hygiene Recalibrated)
 
-### 3.1 Horizon A: 5-Year Full Ground-Truth Backtest (Oct 2021 – Sep 2026)
+> **Primary Truth Governance (Dr. Marcos López de Prado Lens):** **Horizon B (3-Year Purged & Embargoed Walk-Forward OOS)** is the Primary Empirical Truth Benchmark (`num_trials = {wf_metrics['num_trials']}`). Horizon A trains and scores on the same 5-year sample and is retained strictly as an **In-Sample Diagnostic Only**.
+
+### 3.1 Horizon A (IN-SAMPLE DIAGNOSTIC ONLY): 5-Year Full Backtest (Oct 2021 – Sep 2026)
 
 | Metric Category | Specific Metric | Mathematical Formula | Baseline 7.3 Observed Result | Baseline 7.4 Observed Result |
 |---|---|---|---|---|

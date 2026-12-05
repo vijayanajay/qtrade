@@ -75,6 +75,7 @@ def compute_performance_metrics(
             "historical_positive_frequency": 0.0,
             "average_duration_days": 0.0,
             "deflated_sharpe_ratio": 0.0,
+            "num_trials": int(num_trials),
             "sample_trade_count": 0,
             "oos_profitable_years": 0,
         }
@@ -172,6 +173,7 @@ def compute_performance_metrics(
         "average_duration_days": round(avg_duration, 1),
         "annualized_sharpe": round(ann_sharpe, 2),
         "deflated_sharpe_ratio": round(dsr, 4),
+        "num_trials": int(num_trials),
         "sample_trade_count": n_trades,
         "oos_profitable_years": profitable_years,
     }
@@ -460,4 +462,22 @@ def compute_monthly_yearly_performance(
         "yearly": yearly_list,
         "monthly": monthly_list,
     }
+
+
+def compute_leave_top_n_out_profit_factor(trades_df: pl.DataFrame, n: int = 2) -> float:
+    """Computes net Profit Factor after dropping the top `n` highest net_pnl outlier trades."""
+    if trades_df is None or len(trades_df) <= n or "net_pnl" not in trades_df.columns:
+        return 0.0
+
+    pnls = sorted([float(x) for x in trades_df["net_pnl"].to_list() if x is not None], reverse=True)
+    if len(pnls) <= n:
+        return 0.0
+
+    trimmed = pnls[n:]
+    gross_win = sum(p for p in trimmed if p > 0.0)
+    gross_loss = abs(sum(p for p in trimmed if p < 0.0))
+    if gross_loss > 0.0:
+        return round(gross_win / gross_loss, 4)
+    return round(gross_win, 4) if gross_win > 0.0 else 0.0
+
 

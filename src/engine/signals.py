@@ -71,12 +71,13 @@ def compute_cross_sectional_rs(df: pl.DataFrame, lookback_days: int = 63) -> pl.
     )
     sorted_df = sorted_df.with_columns(ret_expr.alias("ret_63d"))
     
-    # 2. NIFTY benchmark index proxy (cross-sectional mean close)
-    nifty_daily = sorted_df.group_by("date").agg(pl.col("close").mean().alias("nifty_mean_close")).sort("date")
+    # 2. NIFTY benchmark index proxy (split-adjusted equal-weight compounded index)
+    from src.data.corporate_actions import compute_equal_weight_benchmark
+    nifty_daily = compute_equal_weight_benchmark(sorted_df)
     nifty_daily = nifty_daily.with_columns(
         (
-            (pl.col("nifty_mean_close") - pl.col("nifty_mean_close").shift(lookback_days))
-            / (pl.col("nifty_mean_close").shift(lookback_days) + 1e-9)
+            (pl.col("nifty_close") - pl.col("nifty_close").shift(lookback_days))
+            / (pl.col("nifty_close").shift(lookback_days) + 1e-9)
             * 100.0
         ).alias("nifty_ret_63d")
     )
